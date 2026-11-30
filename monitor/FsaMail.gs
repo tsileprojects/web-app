@@ -8,7 +8,7 @@
  *
  * Nothing in the FSA reports themselves is changed: only the Mail_Queue tab rows are updated.
  */
-const FSA_MAIL_RESERVE = 5;   // keep a few mails free for the monitor's own alerts
+const FSA_MAIL_RESERVE = 25;  // keep mails free for the monitor's own alerts + Production Control (CEO escalations)
 
 function fsaMailFlush() {
   const lock = LockService.getScriptLock();

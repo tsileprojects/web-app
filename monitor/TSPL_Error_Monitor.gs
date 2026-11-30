@@ -379,6 +379,8 @@ function doGet(e) {
       case 'deep_write': out = deepWrite_(p); break;
       case 'today': out = todayLive_(p.fresh); break;
       case 'ndl_dash': out = ndlDash_(p); break;
+      case 'pc_dash': out = pcDash_(p); break;
+      case 'pc_fsa': out = pcFsa_(p); break;
       case 'smp_data': out = smpData_(p); break;
       case 'smp_report': out = smpReport_(p); break;
       case 'smp_add': out = smpAdd_(p); break;
