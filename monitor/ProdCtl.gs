@@ -38,6 +38,8 @@ const PC_DEF = [
   ['start_date', '2026-11-30', 'First day of control']
 ];
 const PC_UNITS = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'];
+const PC_DPR = { FIPL: '1unmW6na_mnjW0eiMDjTv0DhEetiALnC1TCeIZ4dIWZE', TS2: '10qAXKEyirFodDMSn9vEOyK3GGwWwOSEcYMz42yzyKNI', TS4: '1tpRTDRU-KvBz8oCXEecW14T1oTftux_tAUwWL8uLMYI',
+  TS9: '1eYtbYh6Oje4zRgpK3q5V4_wRgkwEGWBdZ-jnaTQfa_Q', AP2: '19gl11gAXMK3W7HYgPBYGj4bZduxEPfP4TggMp3eSCB0' };   // 0x_DPR_<unit>_Live_1.0, tab DPR
 const PC_NICE = { AP2: 'AP' };
 
 function pcSs_() { return ss_(); }
@@ -87,8 +89,11 @@ function pcSnapPut_(date, row, s) {
 function pcDpr_(date) {
   // D unit F line G buyer H style X target Z status AB..AJ hours AK today pro AL cum pro O cum load AN downtime BE GM BF FM BG PM BH floor IC BI supervisor
   const q = "select D, F, G, H, X, Z, AB, AC, AD, AE, AF, AG, AH, AI, AJ, AK, AL, O, AN, BE, BF, BG, BH, BI where C = date '" + date + "' and E = 'Sew'";
-  const r = appCsv_(kpiSrc_('PROD'), q);
-  if (r.error) throw new Error('DPR read failed: ' + r.error);
+  // read each unit's live DPR sheet directly (no sync delay); fall back to the datamaster if a unit sheet cannot be read
+  const rows0 = [], bad = [];
+  Object.keys(PC_DPR).forEach(u => { const r = appCsv_({ id: PC_DPR[u], sheet: 'DPR' }, q); if (r.error) bad.push(u); else r.rows.forEach(x => rows0.push(x)); });
+  if (bad.length) { const r = appCsv_(kpiSrc_('PROD'), q); if (r.error) throw new Error('DPR read failed: ' + r.error); r.rows.forEach(x => { if (bad.indexOf(String(x[0]).trim().toUpperCase()) > -1) rows0.push(x); }); }
+  const r = { rows: rows0 };
   const num = v => { const s = String(v == null ? '' : v).trim(); if (s === '') return null; const n = Number(s.replace(/,/g, '')); return isNaN(n) ? null : n; };
   const out = [];
   r.rows.forEach(c => {
@@ -165,7 +170,6 @@ function pcEval_(st, s, date, nowMin) {
     if (ent.length >= 4) { const last = ent[ent.length - 1][1], prev = ent.slice(0, -1).map(x => x[1]), avg = prev.reduce((a, b) => a + b, 0) / prev.length; if (avg > 0 && last > avg * 2 && last - avg > 30) fl.push('Last hour ' + last + ' pcs is more than double the earlier average ' + Math.round(avg) + ' (dump)'); }
     const sum = L.h.reduce((a, v) => a + (v || 0), 0);
     if (L.ak != null && L.ak !== sum && (L.ak || sum)) fl.push('Today Pro ' + L.ak + ' does not match the hourly total ' + sum);
-    if (L.al != null && L.o != null && L.o > 0 && L.al > L.o) fl.push('Cumulative output ' + L.al + ' is more than cumulative loading ' + L.o + ' (sewn more than loaded)');
     if (!(L.x > 0) && L.exp && now > pcLock_(st, 0)) fl.push('Target not entered for today');
     if (L.x > 0 && sum > L.x * 1.3 && sum - L.x > 50) fl.push('Day output ' + sum + ' is ' + Math.round(sum / L.x * 100) + '% of target ' + L.x);
     L.e.forEach(e => fl.push('Hour ' + e[0] + ' changed after lock: ' + e[1] + ' -> ' + (e[2] == null ? 'blank' : e[2]) + ' at ' + e[3]));

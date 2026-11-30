@@ -137,7 +137,7 @@ tr.ug td{background:#0B2545;color:#fff;font-weight:700;padding:6px 8px}
     h += '<div class="card rules"><h2>Rules this page enforces (CEO mail, 29-Nov-2026)</h2>' +
       '<b>Hourly entry:</b> every DPR hour must be entered within ' + D.grace + ' minutes of the hour ending. Empty slots turn red. A unit head is mailed when a line misses 2 hours in a row; anything still missing at ' + esc(D.ceoTimes) + ' goes directly to Mr. Barinder Singh Basan with the line and responsible staff.<br>' +
       '<b>No silent changes:</b> any hour changed after it is locked is recorded with the old value, new value and time, and reported to the CEO at day end.<br>' +
-      '<b>Bogus checks:</b> hour far above target, last-hour dumping, output above loading, Today Pro not matching the hours, 0 output without a downtime reason.<br>' +
+      '<b>Bogus checks:</b> hour far above target, last-hour dumping, Today Pro not matching the hours, 0 output without a downtime reason.<br>' +
       '<b>Packed = full ratio carton / blister only (point B):</b> half cartons, non-ratio and MD-passed goods are not packed goods and must not be declared.<br>' +
       '<b>FSA (points A &amp; C):</b> factory declares packed-not-offered daily; the FSA auditor count is final. Backlog above one day of production is flagged. Goods waiting for price tickets / cartons are kept separately (point E).</div>';
     $('app').innerHTML = h;
