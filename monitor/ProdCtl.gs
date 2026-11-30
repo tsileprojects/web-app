@@ -245,7 +245,7 @@ function pcHeadMail_(st, date, u, at) {
     '<p><b>Get these entered now.</b> Anything still missing at the next check time (' + st.ceo_times + ') goes directly to Mr. Barinder Singh Basan (CEO &amp; Director) with your unit name and the responsible staff.</p>' +
     '<p>Note: values changed after an hour is locked are recorded and reported to the CEO in the end-of-day scorecard.</p>' +
     '<p>Live view: <a href="' + PC_LINK + '?unit=' + u.u + '">Production Control - ' + hu + '</a></p></div>';
-  return pcSend_(st, st['head_' + u.u], st.admin_cc, subject, h);
+  return pcSend_(st, st['head_' + u.u], [st.ceo_to, st.admin_cc].join(','), subject, h);   // Mr. Basan is copied on every mail
 }
 function pcEodMail_(st, date, ev) {
   const flags = ev.lines.filter(l => l.fl.length);
