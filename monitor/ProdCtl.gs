@@ -217,10 +217,10 @@ function pcCeoMail_(st, date, ev, at) {
     'As of <b>' + at + '</b> today the following has <b style="color:#b91c1c">NOT been updated</b>, even after the ' + st.grace + '-minute grace time:</p>' +
     pcMissTable_(st, bad) +
     '<p><b>Unit-wise compliance today (hours entered on time):</b></p>' + pcScoreTable_(ev) +
-    '<p>The factory heads concerned have already been alerted by the system. This is the CEO-level escalation.</p>' +
+    '<p>The factory heads concerned were already alerted by the system and warned that this would be escalated to you.</p>' +
     '<p>Live view: <a href="' + PC_LINK + '">Production Control</a></p>' +
     '<p style="color:#555;font-size:12px">Automatic mail from TSPL Production Control. Data source: DPR datamaster. Program admin: Rahul Kumar (' + PC.ADMIN + ').</p></div>';
-  return pcSend_(st, st.ceo_to, [st.admin_cc, st.ho_cc, pcHeads_(st, bad.map(u => u.u))].join(','), subject, h);
+  return pcSend_(st, st.ceo_to, [st.admin_cc, st.ho_cc].join(','), subject, h);   // heads were already mailed; keeps the daily mail limit safe
 }
 function pcScoreTable_(ev) {
   let h = '<table style="border-collapse:collapse;margin:6px 0 12px"><tr><th ' + PC_TH + '>Unit</th><th ' + PC_TH + '>Lines</th><th ' + PC_TH + '>On time %</th><th ' + PC_TH + '>Late</th><th ' + PC_TH + '>Not updated</th><th ' + PC_TH + '>Changed after lock</th><th ' + PC_TH + '>Red flags</th></tr>';
@@ -270,13 +270,13 @@ function pcTick() {
     const now = pcNowMin_(); if (now < st0.hourEnd[0] - 30 || now > pcMin_(st0.eod_time) + 90) return;
     const u = pcUpdate_(date, true), st = u.st, s = u.s, ev = pcEval_(st, s, date, now), at = pcHm_(now);
     s.mail = s.mail || {}; let changed = false;
-    // 1) unit heads: a line missing head_after+ hours in a row; once per newly locked hour, max 4 a day per unit
+    // 1) unit heads: a line missing head_after+ hours in a row; once per newly locked hour, max 2 a day per unit
     const ha = Number(st.head_after) || 2;
     let lastLocked = -1; for (let i = 0; i < 9; i++) if (now > pcLock_(st, i)) lastLocked = i;
     PC_UNITS.forEach(k => {
       const un = ev.units[k], key = 'head_' + k, cnt = 'headn_' + k;
       const hit = un.noDpr || un.missNow.some(m => m.run >= ha);
-      if (hit && s.mail[key] !== lastLocked && (s.mail[cnt] || 0) < 4) {
+      if (hit && s.mail[key] !== lastLocked && (s.mail[cnt] || 0) < 2) {
         const show = Object.assign({}, un, { missNow: un.missNow.filter(m => m.run >= ha) });
         try { if (pcHeadMail_(st, date, show, at)) { s.mail[cnt] = (s.mail[cnt] || 0) + 1; } } catch (e) { pcLog_('ERR', k, '', 'head mail: ' + e.message); }
         s.mail[key] = lastLocked; changed = true;
