@@ -291,12 +291,12 @@ function pcTick() {
 }
 
 /* ---------- FSA: factory declared vs FSA auditor ---------- */
-const PC_FSA_HEAD = ['Date', 'Unit', 'Declared packed not offered (pcs)', 'Declared by', 'Declared at', 'FSA auditor count (pcs)', 'Audited by', 'Audited at', 'Remarks'];
+const PC_FSA_HEAD = ['Date', 'Unit', 'Declared packed not offered (pcs)', 'Declared by', 'Declared at', 'FSA auditor count (pcs)', 'Audited by', 'Audited at', 'Remarks', 'Packed - awaiting price tickets / cartons (pcs)'];
 function pcFsaRows_() {
   const sh = pcSheet_(PC.FSA, PC_FSA_HEAD), n = sh.getLastRow() - 1; if (n < 1) return [];
-  const v = sh.getRange(2, 1, n, 9).getValues(), d = sh.getRange(2, 1, n, 1).getDisplayValues();
+  const v = sh.getRange(2, 1, n, 10).getValues(), d = sh.getRange(2, 1, n, 1).getDisplayValues();
   const num = x => x === '' || x == null ? null : Number(x);
-  return v.map((r, i) => ({ row: i + 2, date: d[i][0], unit: String(r[1]), decl: num(r[2]), declBy: String(r[3]), declAt: r[4] ? axFmt_(new Date(r[4])) : '', aud: num(r[5]), audBy: String(r[6]), audAt: r[7] ? axFmt_(new Date(r[7])) : '', note: String(r[8]) }));
+  return v.map((r, i) => ({ row: i + 2, date: d[i][0], unit: String(r[1]), decl: num(r[2]), declBy: String(r[3]), declAt: r[4] ? axFmt_(new Date(r[4])) : '', aud: num(r[5]), audBy: String(r[6]), audAt: r[7] ? axFmt_(new Date(r[7])) : '', note: String(r[8]), trim: num(r[9]) }));
 }
 function pcFsa_(p) {
   const u = axUser_(p.token); if (!u) return { ok: false, error: 'signin' };
@@ -305,9 +305,9 @@ function pcFsa_(p) {
   const today = pcToday_(), date = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) ? p.date : today;
   if (date > today) return { ok: false, error: 'Date cannot be in the future' };
   if (!admin && date !== today) return { ok: false, error: 'Only today can be entered' };
-  const kind = p.kind === 'aud' ? 'aud' : 'decl', qty = Math.round(Number(p.qty));
+  const kind = p.kind === 'aud' ? 'aud' : p.kind === 'trim' ? 'trim' : 'decl', qty = Math.round(Number(p.qty));
   if (!(qty >= 0 && qty <= 5000000)) return { ok: false, error: 'Enter the quantity in pieces' };
-  if (kind === 'decl' && !admin && u.unit && String(u.unit).toUpperCase() !== unit && !/^(HO|ALL)$/i.test(u.unit)) return { ok: false, error: 'You can declare only for ' + u.unit };
+  if (kind !== 'aud' && !admin && u.unit && String(u.unit).toUpperCase() !== unit && !/^(HO|ALL)$/i.test(u.unit)) return { ok: false, error: 'You can declare only for ' + u.unit };
   if (kind === 'aud' && !admin && pcEmails_(st.fsa_auditors).indexOf(email) < 0) return { ok: false, error: 'Only FSA auditors can enter the audited count. Ask the admin to add you.' };
   const lk = LockService.getScriptLock(); lk.waitLock(15000);
   try {
@@ -316,11 +316,11 @@ function pcFsa_(p) {
     if (r && kind === 'decl' && r.decl != null && !admin) return { ok: false, error: 'Already declared (' + r.decl + ') by ' + r.declBy + '. Only the admin can change it.' };
     if (r && kind === 'aud' && r.aud != null && !admin) return { ok: false, error: 'Auditor count already entered (' + r.aud + ') by ' + r.audBy + '. Only the admin can change it.' };
     if (r) {
-      if (kind === 'decl') sh.getRange(r.row, 3, 1, 3).setValues([[qty, who, now]]); else sh.getRange(r.row, 6, 1, 3).setValues([[qty, who, now]]);
+      if (kind === 'decl') sh.getRange(r.row, 3, 1, 3).setValues([[qty, who, now]]); else if (kind === 'aud') sh.getRange(r.row, 6, 1, 3).setValues([[qty, who, now]]); else sh.getRange(r.row, 10).setValue(qty);
       if (note) sh.getRange(r.row, 9).setValue((r.note ? r.note + ' | ' : '') + note);
-      pcLog_('FSA-' + kind.toUpperCase(), unit, '', date + ': ' + (kind === 'decl' ? r.decl : r.aud) + ' -> ' + qty + ' by ' + who);
+      pcLog_('FSA-' + kind.toUpperCase(), unit, '', date + ': ' + (kind === 'decl' ? r.decl : kind === 'aud' ? r.aud : r.trim) + ' -> ' + qty + ' by ' + who);
     } else {
-      sh.appendRow(["'" + date, unit, kind === 'decl' ? qty : '', kind === 'decl' ? who : '', kind === 'decl' ? now : '', kind === 'aud' ? qty : '', kind === 'aud' ? who : '', kind === 'aud' ? now : '', note]);
+      sh.appendRow(["'" + date, unit, kind === 'decl' ? qty : '', kind === 'decl' ? who : '', kind === 'decl' ? now : '', kind === 'aud' ? qty : '', kind === 'aud' ? who : '', kind === 'aud' ? now : '', note, kind === 'trim' ? qty : '']);
       pcLog_('FSA-' + kind.toUpperCase(), unit, '', date + ': ' + qty + ' by ' + who);
     }
     return { ok: true };

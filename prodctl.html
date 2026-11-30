@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="js/unitlock.js?v=1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSPL | Production Control</title>
+<link rel="icon" href="img/tsilfaviconn.png" type="image/png" sizes="32x32">
+<style>
+:root{--bg:#F3F5F9;--line:#E3E8F0;--ink:#0F172A;--mute:#475569;--navy:#0B2545;--gold:#C8962E;--r:#B42318;--g:#067647;--a:#B45309;--p:#7C3AED}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:var(--navy);color:#fff}
+.hw{max-width:1600px;margin:0 auto;padding:12px 22px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--gold);color:var(--navy);font-weight:800;display:flex;align-items:center;justify-content:center}
+.hw h1{margin:0;font-size:19px}.hw h1 span{color:var(--gold)}.sub{font-size:12px;color:#B8C6DA;margin-top:2px}
+.hb{height:38px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.bar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bw{max-width:1600px;margin:0 auto;padding:10px 22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input,select,textarea{height:38px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:inherit;background:#fff;color:var(--ink)}
+.seg{display:flex;gap:4px;background:#EEF2F7;padding:4px;border-radius:10px;flex-wrap:wrap}
+.seg button{height:30px;padding:0 12px;border:0;border-radius:7px;background:transparent;font:inherit;font-weight:600;color:#334155;cursor:pointer}
+.seg button.on{background:var(--navy);color:#fff}
+main{max-width:1600px;margin:0 auto;padding:16px 22px 60px}
+.warn{background:#FEF3F2;border:1px solid #FECDCA;color:#7A271A;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13px}
+.ucards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.uc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;border-top:5px solid var(--c,#94A3B8);cursor:pointer}
+.uc .t{display:flex;justify-content:space-between;align-items:center}.uc .t b{font-size:16px}
+.uc .pct{font-size:34px;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums;line-height:1.1;margin-top:4px}
+.uc .pl{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.uc .row{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px;text-align:center}
+.uc .row div{background:#F8FAFC;border-radius:8px;padding:5px 2px}.uc .row b{display:block;font-size:16px}.uc .row span{font-size:10.5px;color:var(--mute)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;min-width:0}
+.card h2{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.card h2 small{font-weight:500;font-size:12px;color:var(--mute)}
+.card.red{border:2px solid #FDA29B}.card.red h2{color:var(--r)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.scroll{max-height:520px;overflow:auto}
+table{border-collapse:collapse;width:100%}
+th{position:sticky;top:0;background:#F1F5F9;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute);text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);z-index:1;white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #EEF2F7;font-size:13px;vertical-align:top}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+td.h{text-align:center;font-variant-numeric:tabular-nums;font-weight:700;min-width:46px;border-left:2px solid #fff;border-radius:4px}
+.ok{background:#DCFCE7;color:#14532D}.late{background:#FEF0C7;color:#7A2E0E}.edit{background:#EDE9FE;color:#4C1D95}.miss{background:#FEE4E2;color:#B42318}.wait{background:#F8FAFC;color:#94A3B8}.na{background:#fff;color:#CBD5E1}
+.lg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute)}.lg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:4px}
+tr.ug td{background:#0B2545;color:#fff;font-weight:700;padding:6px 8px}
+.flag{color:var(--a)}.bad{color:var(--r);font-weight:700}.good{color:var(--g);font-weight:700}
+.form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:var(--mute);text-transform:uppercase}
+.btn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--navy);background:var(--navy);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.btn.alt{background:#fff;color:var(--navy)}
+.msg{font-size:13px;margin-top:8px;min-height:18px}
+.rules{font-size:13px;line-height:1.55}.rules b{color:var(--navy)}
+.load{padding:50px;text-align:center;color:var(--mute)}
+@media (max-width:1100px){.ucards{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{header,.bar,.form,.noprint{display:none!important}.scroll{max-height:none}}
+</style>
+</head>
+<body>
+<header><div class="hw"><div class="logo">TS</div><div><h1><span id="uName">All units</span> · Production Control</h1><div class="sub" id="sub">Hourly production update &amp; bogus-entry watch · as per CEO mail of 29-Nov-2026</div></div>
+  <div style="margin-left:auto;display:flex;gap:8px"><button class="hb" id="btnRef" type="button">Refresh</button><button class="hb" id="btnPrint" type="button">Print</button></div></div></header>
+<div class="bar"><div class="bw">
+  <div class="seg" id="useg"></div>
+  <input type="date" id="dDate" aria-label="Date">
+  <span id="stamp" style="font-size:12px;color:var(--mute)"></span>
+</div></div>
+<main id="app"><div class="load">Loading production control…</div></main>
+<script src="security.js"></script>
+<script src="js/tspl-config.js?v=20261122e"></script>
+<script src="js/tspl-app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var UNITS = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'], NICE = { AP2: 'AP' };
+  var qs = new URLSearchParams(location.search), LOCK = window.TSPL_LOCK && UNITS.indexOf(window.TSPL_LOCK) > -1 ? window.TSPL_LOCK : null;
+  var F = { unit: LOCK || (UNITS.indexOf((qs.get('unit') || '').toUpperCase()) > -1 ? qs.get('unit').toUpperCase() : ''), date: '' }, D = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function n0(v) { return v == null || v === '' ? '–' : (+v || 0).toLocaleString('en-IN'); }
+  function nu(u) { return NICE[u] || u; }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function jsonp(params, cb, ms) {
+    var name = '__pc' + Date.now() + Math.floor(Math.random() * 1e4), s = document.createElement('script'), done = false;
+    window[name] = function (r) { if (done) return; done = true; window[name] = function () {}; cb(r); };
+    s.src = window.TSPL_MONITOR_URL + '?' + Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&') + '&callback=' + name + '&_=' + Date.now();
+    s.onerror = function () { if (!done) { done = true; cb(null); } };
+    setTimeout(function () { if (!done) { done = true; window[name] = function () {}; cb(null); } }, ms || 90000);
+    document.body.appendChild(s);
+  }
+  function seg() {
+    var b = LOCK ? [LOCK] : [''].concat(UNITS);
+    $('useg').innerHTML = b.map(function (u) { return '<button type="button" data-u="' + (u || 'ALL') + '" data-v="' + u + '" class="' + (F.unit === u ? 'on' : '') + '">' + (u ? nu(u) : 'All units') + '</button>'; }).join('');
+    $('uName').textContent = F.unit ? nu(F.unit) : 'All units';
+  }
+  function col(p) { return p == null ? '#94A3B8' : p >= 95 ? '#067647' : p >= 80 ? '#B45309' : '#B42318'; }
+  function who(l) { return [l.fm && 'FM ' + l.fm, l.pm && 'PM ' + l.pm, l.ic && 'Floor IC ' + l.ic, l.sup && 'Sup ' + l.sup].filter(Boolean).join(' · ') || '–'; }
+
+  function render() {
+    seg(); if (!D) return;
+    var us = D.units.filter(function (u) { return !F.unit || u.u === F.unit; });
+    var lines = D.lines.filter(function (l) { return !F.unit || l.u === F.unit; });
+    var h = '';
+    if (!LOCK && (!D.ceoSet || D.headsSet.length < 5 || !D.mailOn)) h += '<div class="warn noprint"><b>Mail setup:</b> ' + [!D.mailOn ? 'mails are OFF' : '', !D.ceoSet ? 'CEO email not set yet (escalations will go to the admin only)' : '', D.headsSet.length < 5 ? 'factory head email missing for ' + UNITS.filter(function (u) { return D.headsSet.indexOf(u) < 0; }).map(nu).join(', ') : ''].filter(Boolean).join(' · ') + '. Fill them in the PC_Settings tab.</div>';
+    // unit cards
+    h += '<div class="ucards">' + us.map(function (u) {
+      var c = u.noDpr ? '#B42318' : col(u.pct);
+      return '<div class="uc" data-go="' + u.u + '" style="--c:' + c + '"><div class="t"><b>' + nu(u.u) + '</b><span style="font-size:12px;color:var(--mute)">' + (u.noDpr ? '<span class="bad">NO DPR</span>' : u.lines + ' lines') + '</span></div>' +
+        '<div class="pct">' + (u.noDpr ? '0%' : u.pct == null ? '–' : u.pct + '%') + '</div><div class="pl">hours updated on time</div>' +
+        '<div class="row"><div><b class="' + (u.missNow.length ? 'bad' : '') + '">' + u.miss + '</b><span>not updated</span></div><div><b>' + u.late + '</b><span>late</span></div><div><b class="' + (u.edits ? 'bad' : '') + '">' + u.edits + '</b><span>changed after lock</span></div><div><b class="' + (u.flags ? 'flag' : '') + '">' + u.flags + '</b><span>red flags</span></div></div></div>';
+    }).join('') + '</div>';
+    // not updated now
+    var miss = []; us.forEach(function (u) { if (u.noDpr) miss.push('<tr><td><b>' + nu(u.u) + '</b></td><td colspan="4" class="bad">No production entered for any line today</td></tr>'); u.missNow.forEach(function (m) { miss.push('<tr><td><b>' + nu(u.u) + '</b></td><td>' + esc(m.l) + '</td><td>' + esc(m.s) + '</td><td class="bad">' + m.hrs.map(function (i) { return 'H' + i + ' (' + D.hourEnd[i - 1] + ')'; }).join(', ') + (m.run >= 2 ? ' · ' + m.run + ' in a row' : '') + '</td><td>' + esc(m.who || '–') + '</td></tr>'); }); });
+    var mailed = Object.keys(D.mails || {}).filter(function (k) { return /^ceo_/.test(k); }).map(function (k) { return k.slice(4) + ' (checked ' + D.mails[k] + ')'; });
+    h += '<div class="card ' + (miss.length ? 'red' : '') + '"><h2>' + (miss.length ? 'Production NOT updated – ' + miss.length + ' line(s)' : 'All due hours are updated') + '<small>slot locks ' + D.grace + ' min after the hour · CEO is mailed at ' + esc(D.ceoTimes) + (mailed.length ? ' · CEO checks done: ' + esc(mailed.join(', ')) : '') + '</small></h2>' +
+      (miss.length ? '<div class="scroll"><table><thead><tr><th>Unit</th><th>Line</th><th>Style</th><th>Hours not updated</th><th>Responsible</th></tr></thead><tbody>' + miss.join('') + '</tbody></table></div>' : '<div class="good">Nothing pending right now.</div>') + '</div>';
+    // hour grid
+    var hdr = '<tr><th>Line</th><th>Buyer · Style</th><th class="n">Target</th>' + D.hourEnd.map(function (t, i) { return '<th style="text-align:center">H' + (i + 1) + '<br><span style="font-weight:500;text-transform:none">' + t + '</span></th>'; }).join('') + '<th class="n">Total</th><th>Flags</th></tr>';
+    var body = '', cu = '';
+    lines.forEach(function (l) {
+      if (l.u !== cu) { cu = l.u; body += '<tr class="ug"><td colspan="' + (D.hourEnd.length + 5) + '">' + nu(cu) + '</td></tr>'; }
+      body += '<tr><td><b>' + esc(l.l) + '</b>' + (l.z ? ' <span style="font-size:11px;color:var(--mute)">' + esc(l.z) + '</span>' : '') + '</td><td>' + esc(l.b) + ' · ' + esc(l.s) + '</td><td class="n">' + n0(l.x) + '</td>' +
+        l.c.map(function (c, i) { var v = l.h[i]; var tip = c === 'late' ? 'Entered late (' + (l.t[i] || '') + ')' : c === 'edit' ? 'Changed after the hour was locked' : c === 'miss' ? 'Not updated' : c === 'ok' ? 'On time (' + (l.t[i] || '') + ')' : ''; return '<td class="h ' + c + '" title="' + tip + '">' + (v == null ? (c === 'miss' ? '✕' : '') : v) + '</td>'; }).join('') +
+        '<td class="n"><b>' + n0(l.sum) + '</b></td><td>' + (l.fl.length ? '<span class="flag">⚑ ' + l.fl.length + '</span>' : '') + '</td></tr>';
+    });
+    h += '<div class="card"><h2>Hour-by-hour entry status<small class="lg"><span><i class="ok"></i>on time</span><span><i class="late"></i>entered late</span><span><i class="edit"></i>changed after lock</span><span><i class="miss"></i>not updated</span><span><i class="wait"></i>not due yet</span></small></h2>' +
+      (lines.length ? '<div class="scroll"><table><thead>' + hdr + '</thead><tbody>' + body + '</tbody></table></div>' : '<div class="load">No DPR lines for this date.</div>') + '</div>';
+    // flags
+    var fl = lines.filter(function (l) { return l.fl.length; });
+    h += '<div class="card"><h2>Red flags – possible bogus or wrong entries <small>' + fl.length + ' line(s) · go to the CEO in the end-of-day scorecard at ' + esc(D.eod) + '</small></h2>' +
+      (fl.length ? '<div class="scroll" style="max-height:380px"><table><thead><tr><th>Unit</th><th>Line</th><th>Style</th><th>What was found</th><th>Responsible</th></tr></thead><tbody>' + fl.map(function (l) { return '<tr><td>' + nu(l.u) + '</td><td><b>' + esc(l.l) + '</b></td><td>' + esc(l.s) + '</td><td>' + l.fl.map(esc).join('<br>') + '</td><td>' + esc(who(l)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="good">No red flags.</div>') + '</div>';
+    // FSA
+    h += fsaHtml();
+    // scorecard history
+    var hist = D.hist.slice(-7);
+    if (hist.length) {
+      h += '<div class="card"><h2>Compliance scorecard – last ' + hist.length + ' day(s) <small>% of hours updated on time · ✕ = not updated · ✎ = changed after lock</small></h2><div class="scroll"><table><thead><tr><th>Unit</th>' + hist.map(function (x) { return '<th style="text-align:center">' + x.date.slice(8) + '-' + x.date.slice(5, 7) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        UNITS.filter(function (u) { return !F.unit || u === F.unit; }).map(function (u, ui) { var k = UNITS.indexOf(u); return '<tr><td><b>' + nu(u) + '</b></td>' + hist.map(function (x) { var r = x.units[k]; return '<td style="text-align:center"><b style="color:' + col(r[6] ? 0 : r[1]) + '">' + (r[6] ? 'no DPR' : r[1] == null ? '–' : r[1] + '%') + '</b><br><span style="font-size:11px;color:var(--mute)">' + (r[2] ? '✕' + r[2] + ' ' : '') + (r[4] ? '✎' + r[4] : '') + '</span></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
+    }
+    h += '<div class="card rules"><h2>Rules this page enforces (CEO mail, 29-Nov-2026)</h2>' +
+      '<b>Hourly entry:</b> every DPR hour must be entered within ' + D.grace + ' minutes of the hour ending. Empty slots turn red. A unit head is mailed when a line misses 2 hours in a row; anything still missing at ' + esc(D.ceoTimes) + ' goes directly to Mr. Barinder Singh Basan with the line and responsible staff.<br>' +
+      '<b>No silent changes:</b> any hour changed after it is locked is recorded with the old value, new value and time, and reported to the CEO at day end.<br>' +
+      '<b>Bogus checks:</b> hour far above target, last-hour dumping, output above loading, Today Pro not matching the hours, 0 output without a downtime reason.<br>' +
+      '<b>Packed = full ratio carton / blister only (point B):</b> half cartons, non-ratio and MD-passed goods are not packed goods and must not be declared.<br>' +
+      '<b>FSA (points A &amp; C):</b> factory declares packed-not-offered daily; the FSA auditor count is final. Backlog above one day of production is flagged. Goods waiting for price tickets / cartons are kept separately (point E).</div>';
+    $('app').innerHTML = h;
+    $('stamp').textContent = (D.date === D.today ? 'Live · ' : '') + 'updated ' + (D.at || '–') + ' · next check every 10 min';
+    bindFsa();
+  }
+
+  function fsaHtml() {
+    var rows = D.fsa.filter(function (r) { return r.date === D.date && (!F.unit || r.unit === F.unit); }), by = {};
+    rows.forEach(function (r) { by[r.unit] = r; });
+    var out = {}; D.lines.forEach(function (l) { out[l.u] = (out[l.u] || 0) + (l.sum || 0); });
+    var t = '<table><thead><tr><th>Unit</th><th class="n">Backlog 29-Nov (published)</th><th class="n">Factory declared packed, not offered</th><th class="n">Awaiting tickets / cartons</th><th class="n">FSA auditor count (final)</th><th class="n">Difference</th><th class="n">Backlog days*</th><th>Declared by / Audited by</th></tr></thead><tbody>' +
+      UNITS.filter(function (u) { return !F.unit || u === F.unit; }).map(function (u) {
+        var r = by[u] || {}, base = D.baseline.v[u], dif = r.decl != null && r.aud != null ? r.decl - r.aud : null, fin = r.aud != null ? r.aud : r.decl, days = fin != null && out[u] ? fin / out[u] : null;
+        return '<tr><td><b>' + nu(u) + '</b></td><td class="n">' + n0(base) + '</td><td class="n">' + (r.decl == null ? '<span class="bad">not declared</span>' : n0(r.decl)) + '</td><td class="n">' + n0(r.trim) + '</td><td class="n">' + (r.aud == null ? '<i style="color:var(--mute)">pending</i>' : '<b>' + n0(r.aud) + '</b>') + '</td>' +
+          '<td class="n">' + (dif == null ? '–' : '<b class="' + (dif > 0 ? 'bad' : 'good') + '">' + n0(dif) + '</b>') + '</td><td class="n">' + (days == null ? '–' : '<b class="' + (days > 1 ? 'bad' : 'good') + '">' + days.toFixed(1) + '</b>') + '</td>' +
+          '<td style="font-size:12px">' + esc(r.declBy ? r.declBy.replace(/<.*>/, '') + ' ' + r.declAt : '') + (r.audBy ? '<br>' + esc(r.audBy.replace(/<.*>/, '') + ' ' + r.audAt) : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    var opts = (LOCK ? [LOCK] : UNITS).map(function (u) { return '<option value="' + u + '"' + (F.unit === u ? ' selected' : '') + '>' + nu(u) + '</option>'; }).join('');
+    return '<div class="card"><h2>FSA – packed but not offered: factory declared vs FSA auditor <small>' + esc(D.date) + ' · auditor count is final · * backlog days = pieces ÷ today’s sewing output (must be ≤ 1)</small></h2><div class="scroll" style="max-height:none">' + t + '</div>' +
+      (D.date === D.today ? '<div class="form noprint" style="margin-top:12px"><label>Unit<select id="fUnit">' + opts + '</select></label><label>Packed, not offered (pcs)<input id="fDecl" type="number" min="0" inputmode="numeric" placeholder="full cartons only"></label><label>Awaiting tickets / cartons<input id="fTrim" type="number" min="0" inputmode="numeric"></label><label>FSA auditor count (pcs)<input id="fAud" type="number" min="0" inputmode="numeric" placeholder="FSA auditors only"></label><label>Remark<input id="fNote" maxlength="200"></label><button class="btn" id="fSave" type="button">Save (sign-in)</button></div><div class="msg" id="fMsg"></div>' +
+        '<div style="font-size:12px;color:var(--mute)">Declared quantity must be <b>full ratio cartons / blister packs ready to load on the truck</b>. Half cartons, non-ratio and MD-machine-passed goods are semi-finished. Each entry is saved with the person’s name and time and cannot be changed later except by the admin.</div>' : '') + '</div>';
+  }
+  function bindFsa() {
+    var b = $('fSave'); if (!b) return;
+    b.onclick = function () {
+      var A = window.TSPL_APP, unit = $('fUnit').value, jobs = [];
+      if ($('fDecl').value !== '') jobs.push({ kind: 'decl', qty: $('fDecl').value });
+      if ($('fTrim').value !== '') jobs.push({ kind: 'trim', qty: $('fTrim').value });
+      if ($('fAud').value !== '') jobs.push({ kind: 'aud', qty: $('fAud').value });
+      if (!jobs.length) { $('fMsg').innerHTML = '<span class="bad">Enter a quantity</span>'; return; }
+      b.disabled = true; $('fMsg').textContent = 'Saving…'; var errs = [];
+      (function next() {
+        var j = jobs.shift(); if (!j) { b.disabled = false; $('fMsg').innerHTML = errs.length ? '<span class="bad">' + esc(errs.join(' · ')) + '</span>' : '<span class="good">Saved.</span>'; load(true); return; }
+        A.call({ action: 'pc_fsa', unit: unit, kind: j.kind, qty: j.qty, note: $('fNote').value }, function (r) { if (!r || !r.ok) errs.push((r && r.error) || 'Network error'); next(); });
+      })();
+    };
+  }
+  function load(fresh) {
+    $('stamp').textContent = 'Loading…';
+    var p = { action: 'pc_dash' }; if (F.date) p.date = F.date; if (fresh) p.fresh = 1;
+    jsonp(p, function (r) {
+      if (!r || !r.ok) { $('app').innerHTML = '<div class="load">Could not load (' + esc(r && r.error || 'network') + '). Press Refresh.</div>'; return; }
+      D = r; if (!F.date) $('dDate').value = r.date; render();
+    });
+  }
+  $('useg').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b) return; F.unit = b.getAttribute('data-v'); render(); });
+  $('app').addEventListener('click', function (e) { var c = e.target.closest('[data-go]'); if (c && !LOCK) { F.unit = F.unit === c.getAttribute('data-go') ? '' : c.getAttribute('data-go'); render(); } });
+  $('dDate').addEventListener('change', function () { F.date = this.value; load(false); });
+  $('btnRef').addEventListener('click', function () { load(true); });
+  $('btnPrint').addEventListener('click', function () { window.print(); });
+  $('dDate').max = ymd(new Date());
+  seg(); load(false);
+  setInterval(function () { if (!document.hidden && (!F.date || F.date === ymd(new Date()))) load(false); }, 5 * 60000);
+})();
+</script>
+</body>
+</html>
