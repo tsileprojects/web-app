@@ -148,7 +148,7 @@ tr.ug td{background:#0B2545;color:#fff;font-weight:700;padding:6px 8px}
   function fsaHtml() {
     var rows = D.fsa.filter(function (r) { return r.date === D.date && (!F.unit || r.unit === F.unit); }), by = {};
     rows.forEach(function (r) { by[r.unit] = r; });
-    var out = {}; D.lines.forEach(function (l) { out[l.u] = (out[l.u] || 0) + (l.sum || 0); });
+    var out = {}; D.lines.forEach(function (l) { out[l.u] = (out[l.u] || 0) + (l.x || 0); });
     var t = '<table><thead><tr><th>Unit</th><th class="n">Backlog 29-Nov (published)</th><th class="n">Factory declared packed, not offered</th><th class="n">Awaiting tickets / cartons</th><th class="n">FSA auditor count (final)</th><th class="n">Difference</th><th class="n">Backlog days*</th><th>Declared by / Audited by</th></tr></thead><tbody>' +
       UNITS.filter(function (u) { return !F.unit || u === F.unit; }).map(function (u) {
         var r = by[u] || {}, base = D.baseline.v[u], dif = r.decl != null && r.aud != null ? r.decl - r.aud : null, fin = r.aud != null ? r.aud : r.decl, days = fin != null && out[u] ? fin / out[u] : null;
@@ -157,7 +157,7 @@ tr.ug td{background:#0B2545;color:#fff;font-weight:700;padding:6px 8px}
           '<td style="font-size:12px">' + esc(r.declBy ? r.declBy.replace(/<.*>/, '') + ' ' + r.declAt : '') + (r.audBy ? '<br>' + esc(r.audBy.replace(/<.*>/, '') + ' ' + r.audAt) : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
     var opts = (LOCK ? [LOCK] : UNITS).map(function (u) { return '<option value="' + u + '"' + (F.unit === u ? ' selected' : '') + '>' + nu(u) + '</option>'; }).join('');
-    return '<div class="card"><h2>FSA – packed but not offered: factory declared vs FSA auditor <small>' + esc(D.date) + ' · auditor count is final · * backlog days = pieces ÷ today’s sewing output (must be ≤ 1)</small></h2><div class="scroll" style="max-height:none">' + t + '</div>' +
+    return '<div class="card"><h2>FSA – packed but not offered: factory declared vs FSA auditor <small>' + esc(D.date) + ' · auditor count is final · * backlog days = pieces ÷ today’s planned sewing target (must be ≤ 1, point C)</small></h2><div class="scroll" style="max-height:none">' + t + '</div>' +
       (D.date === D.today ? '<div class="form noprint" style="margin-top:12px"><label>Unit<select id="fUnit">' + opts + '</select></label><label>Packed, not offered (pcs)<input id="fDecl" type="number" min="0" inputmode="numeric" placeholder="full cartons only"></label><label>Awaiting tickets / cartons<input id="fTrim" type="number" min="0" inputmode="numeric"></label><label>FSA auditor count (pcs)<input id="fAud" type="number" min="0" inputmode="numeric" placeholder="FSA auditors only"></label><label>Remark<input id="fNote" maxlength="200"></label><button class="btn" id="fSave" type="button">Save (sign-in)</button></div><div class="msg" id="fMsg"></div>' +
         '<div style="font-size:12px;color:var(--mute)">Declared quantity must be <b>full ratio cartons / blister packs ready to load on the truck</b>. Half cartons, non-ratio and MD-machine-passed goods are semi-finished. Each entry is saved with the person’s name and time and cannot be changed later except by the admin.</div>' : '') + '</div>';
   }
