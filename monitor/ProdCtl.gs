@@ -317,13 +317,14 @@ function pcFsa_(p) {
   const kind = p.kind === 'aud' ? 'aud' : p.kind === 'trim' ? 'trim' : 'decl', qty = Math.round(Number(p.qty));
   if (!(qty >= 0 && qty <= 5000000)) return { ok: false, error: 'Enter the quantity in pieces' };
   if (kind !== 'aud' && !admin && u.unit && String(u.unit).toUpperCase() !== unit && !/^(HO|ALL)$/i.test(u.unit)) return { ok: false, error: 'You can declare only for ' + u.unit };
-  if (kind === 'aud' && !admin && pcEmails_(st.fsa_auditors).indexOf(email) < 0) return { ok: false, error: 'Only FSA auditors can enter the audited count. Ask the admin to add you.' };
+  const audList = pcEmails_(st.fsa_auditors);   // empty list = auditor count open to any signed-in user (changes still logged)
+  if (kind === 'aud' && !admin && audList.length && audList.indexOf(email) < 0) return { ok: false, error: 'Only FSA auditors can enter the audited count. Ask the admin to add you.' };
   const lk = LockService.getScriptLock(); lk.waitLock(15000);
   try {
     const rows = pcFsaRows_(), r = rows.filter(x => x.date === date && x.unit === unit)[0], sh = pcSheet_(PC.FSA, PC_FSA_HEAD), now = new Date();
     const who = (u.name || email) + ' <' + email + '>', note = axClean_(p.note, 200);
     if (r && kind === 'decl' && r.decl != null && !admin) return { ok: false, error: 'Already declared (' + r.decl + ') by ' + r.declBy + '. Only the admin can change it.' };
-    if (r && kind === 'aud' && r.aud != null && !admin) return { ok: false, error: 'Auditor count already entered (' + r.aud + ') by ' + r.audBy + '. Only the admin can change it.' };
+    if (r && kind === 'aud' && r.aud != null && !admin && audList.length) return { ok: false, error: 'Auditor count already entered (' + r.aud + ') by ' + r.audBy + '. Only the admin can change it.' };
     if (r) {
       if (kind === 'decl') sh.getRange(r.row, 3, 1, 3).setValues([[qty, who, now]]); else if (kind === 'aud') sh.getRange(r.row, 6, 1, 3).setValues([[qty, who, now]]); else sh.getRange(r.row, 10).setValue(qty);
       if (note) sh.getRange(r.row, 9).setValue((r.note ? r.note + ' | ' : '') + note);
