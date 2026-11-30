@@ -238,12 +238,12 @@ function pcScoreTable_(ev) {
 }
 function pcHeadMail_(st, date, u, at) {
   const hu = PC_NICE[u.u] || u.u, n = u.missNow.length;
-  const subject = 'URGENT: ' + hu + ' production NOT updated - ' + n + ' line(s) - ' + at + ' - escalates to CEO at next check';
+  const subject = 'URGENT: ' + hu + ' production NOT updated - ' + n + ' line(s) - ' + at + ' - escalates to CEO & Director at next check';
   const h = '<div style="' + PC_CSS + '"><p>Dear ' + hu + ' Factory Head,</p>' +
-    '<p>As per the CEO mail of <b>29-Nov-2026</b>, production must be entered every hour. The lines below have <b style="color:#b91c1c">missed ' + st.head_after + ' or more hours in a row</b>:</p>' +
+    '<p>As per the CEO &amp; Director mail of <b>29-Nov-2026</b>, production must be entered every hour. The lines below have <b style="color:#b91c1c">missed ' + st.head_after + ' or more hours in a row</b>:</p>' +
     pcMissTable_(st, [u]) +
     '<p><b>Get these entered now.</b> Anything still missing at the next check time (' + st.ceo_times + ') goes directly to Mr. Barinder Singh Basan (CEO &amp; Director) with your unit name and the responsible staff.</p>' +
-    '<p>Note: values changed after an hour is locked are recorded and reported to the CEO in the end-of-day scorecard.</p>' +
+    '<p>Note: values changed after an hour is locked are recorded and reported to the CEO &amp; Director in the end-of-day scorecard.</p>' +
     '<p>Live view: <a href="' + PC_LINK + '?unit=' + u.u + '">Production Control - ' + hu + '</a></p></div>';
   return pcSend_(st, st['head_' + u.u], [st.ceo_to, st.admin_cc].join(','), subject, h);   // Mr. Basan is copied on every mail
 }

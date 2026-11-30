@@ -55,7 +55,7 @@ tr.ug td{background:#0B2545;color:#fff;font-weight:700;padding:6px 8px}
 </style>
 </head>
 <body>
-<header><div class="hw"><div class="logo">TS</div><div><h1><span id="uName">All units</span> · Production Control</h1><div class="sub" id="sub">Hourly production update &amp; bogus-entry watch · as per CEO mail of 29-Nov-2026</div></div>
+<header><div class="hw"><div class="logo">TS</div><div><h1><span id="uName">All units</span> · Production Control</h1><div class="sub" id="sub">Hourly production update &amp; bogus-entry watch · as per CEO &amp; Director mail of 29-Nov-2026</div></div>
   <div style="margin-left:auto;display:flex;gap:8px"><button class="hb" id="btnRef" type="button">Refresh</button><button class="hb" id="btnPrint" type="button">Print</button></div></div></header>
 <div class="bar"><div class="bw">
   <div class="seg" id="useg"></div>
@@ -98,7 +98,7 @@ tr.ug td{background:#0B2545;color:#fff;font-weight:700;padding:6px 8px}
     var us = D.units.filter(function (u) { return !F.unit || u.u === F.unit; });
     var lines = D.lines.filter(function (l) { return !F.unit || l.u === F.unit; });
     var h = '';
-    if (!LOCK && (!D.ceoSet || D.headsSet.length < 5 || !D.mailOn)) h += '<div class="warn noprint"><b>Mail setup:</b> ' + [!D.mailOn ? 'mails are OFF' : '', !D.ceoSet ? 'CEO email not set yet (escalations will go to the admin only)' : '', D.headsSet.length < 5 ? 'factory head email missing for ' + UNITS.filter(function (u) { return D.headsSet.indexOf(u) < 0; }).map(nu).join(', ') : ''].filter(Boolean).join(' · ') + '. Fill them in the PC_Settings tab.</div>';
+    if (!LOCK && (!D.ceoSet || D.headsSet.length < 5 || !D.mailOn)) h += '<div class="warn noprint"><b>Mail setup:</b> ' + [!D.mailOn ? 'mails are OFF' : '', !D.ceoSet ? 'CEO & Director email not set yet (escalations will go to the admin only)' : '', D.headsSet.length < 5 ? 'factory head email missing for ' + UNITS.filter(function (u) { return D.headsSet.indexOf(u) < 0; }).map(nu).join(', ') : ''].filter(Boolean).join(' · ') + '. Fill them in the PC_Settings tab.</div>';
     // unit cards
     h += '<div class="ucards">' + us.map(function (u) {
       var c = u.noDpr ? '#B42318' : col(u.pct);
@@ -109,7 +109,7 @@ tr.ug td{background:#0B2545;color:#fff;font-weight:700;padding:6px 8px}
     // not updated now
     var miss = []; us.forEach(function (u) { if (u.noDpr) miss.push('<tr><td><b>' + nu(u.u) + '</b></td><td colspan="4" class="bad">No production entered for any line today</td></tr>'); u.missNow.forEach(function (m) { miss.push('<tr><td><b>' + nu(u.u) + '</b></td><td>' + esc(m.l) + '</td><td>' + esc(m.s) + '</td><td class="bad">' + m.hrs.map(function (i) { return 'H' + i + ' (' + D.hourEnd[i - 1] + ')'; }).join(', ') + (m.run >= 2 ? ' · ' + m.run + ' in a row' : '') + '</td><td>' + esc(m.who || '–') + '</td></tr>'); }); });
     var mailed = Object.keys(D.mails || {}).filter(function (k) { return /^ceo_/.test(k); }).map(function (k) { return k.slice(4) + ' (checked ' + D.mails[k] + ')'; });
-    h += '<div class="card ' + (miss.length ? 'red' : '') + '"><h2>' + (miss.length ? 'Production NOT updated – ' + miss.length + ' line(s)' : 'All due hours are updated') + '<small>slot locks ' + D.grace + ' min after the hour · CEO is mailed at ' + esc(D.ceoTimes) + (mailed.length ? ' · CEO checks done: ' + esc(mailed.join(', ')) : '') + '</small></h2>' +
+    h += '<div class="card ' + (miss.length ? 'red' : '') + '"><h2>' + (miss.length ? 'Production NOT updated – ' + miss.length + ' line(s)' : 'All due hours are updated') + '<small>slot locks ' + D.grace + ' min after the hour · CEO &amp; Director is mailed at ' + esc(D.ceoTimes) + (mailed.length ? ' · CEO & Director checks done: ' + esc(mailed.join(', ')) : '') + '</small></h2>' +
       (miss.length ? '<div class="scroll"><table><thead><tr><th>Unit</th><th>Line</th><th>Style</th><th>Hours not updated</th><th>Responsible</th></tr></thead><tbody>' + miss.join('') + '</tbody></table></div>' : '<div class="good">Nothing pending right now.</div>') + '</div>';
     // hour grid
     var hdr = '<tr><th>Line</th><th>Buyer · Style</th><th class="n">Target</th>' + D.hourEnd.map(function (t, i) { return '<th style="text-align:center">H' + (i + 1) + '<br><span style="font-weight:500;text-transform:none">' + t + '</span></th>'; }).join('') + '<th class="n">Total</th><th>Flags</th></tr>';
@@ -124,7 +124,7 @@ tr.ug td{background:#0B2545;color:#fff;font-weight:700;padding:6px 8px}
       (lines.length ? '<div class="scroll"><table><thead>' + hdr + '</thead><tbody>' + body + '</tbody></table></div>' : '<div class="load">No DPR lines for this date.</div>') + '</div>';
     // flags
     var fl = lines.filter(function (l) { return l.fl.length; });
-    h += '<div class="card"><h2>Red flags – possible bogus or wrong entries <small>' + fl.length + ' line(s) · go to the CEO in the end-of-day scorecard at ' + esc(D.eod) + '</small></h2>' +
+    h += '<div class="card"><h2>Red flags – possible bogus or wrong entries <small>' + fl.length + ' line(s) · go to the CEO &amp; Director in the end-of-day scorecard at ' + esc(D.eod) + '</small></h2>' +
       (fl.length ? '<div class="scroll" style="max-height:380px"><table><thead><tr><th>Unit</th><th>Line</th><th>Style</th><th>What was found</th><th>Responsible</th></tr></thead><tbody>' + fl.map(function (l) { return '<tr><td>' + nu(l.u) + '</td><td><b>' + esc(l.l) + '</b></td><td>' + esc(l.s) + '</td><td>' + l.fl.map(esc).join('<br>') + '</td><td>' + esc(who(l)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="good">No red flags.</div>') + '</div>';
     // FSA
     h += fsaHtml();
@@ -134,9 +134,9 @@ tr.ug td{background:#0B2545;color:#fff;font-weight:700;padding:6px 8px}
       h += '<div class="card"><h2>Compliance scorecard – last ' + hist.length + ' day(s) <small>% of hours updated on time · ✕ = not updated · ✎ = changed after lock</small></h2><div class="scroll"><table><thead><tr><th>Unit</th>' + hist.map(function (x) { return '<th style="text-align:center">' + x.date.slice(8) + '-' + x.date.slice(5, 7) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         UNITS.filter(function (u) { return !F.unit || u === F.unit; }).map(function (u, ui) { var k = UNITS.indexOf(u); return '<tr><td><b>' + nu(u) + '</b></td>' + hist.map(function (x) { var r = x.units[k]; return '<td style="text-align:center"><b style="color:' + col(r[6] ? 0 : r[1]) + '">' + (r[6] ? 'no DPR' : r[1] == null ? '–' : r[1] + '%') + '</b><br><span style="font-size:11px;color:var(--mute)">' + (r[2] ? '✕' + r[2] + ' ' : '') + (r[4] ? '✎' + r[4] : '') + '</span></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
     }
-    h += '<div class="card rules"><h2>Rules this page enforces (CEO mail, 29-Nov-2026)</h2>' +
+    h += '<div class="card rules"><h2>Rules this page enforces (CEO &amp; Director mail, 29-Nov-2026)</h2>' +
       '<b>Hourly entry:</b> every DPR hour must be entered within ' + D.grace + ' minutes of the hour ending. Empty slots turn red. A unit head is mailed when a line misses 2 hours in a row; anything still missing at ' + esc(D.ceoTimes) + ' goes directly to Mr. Barinder Singh Basan with the line and responsible staff.<br>' +
-      '<b>No silent changes:</b> any hour changed after it is locked is recorded with the old value, new value and time, and reported to the CEO at day end.<br>' +
+      '<b>No silent changes:</b> any hour changed after it is locked is recorded with the old value, new value and time, and reported to the CEO &amp; Director at day end.<br>' +
       '<b>Bogus checks:</b> hour far above target, last-hour dumping, Today Pro not matching the hours, 0 output without a downtime reason.<br>' +
       '<b>Packed = full ratio carton / blister only (point B):</b> half cartons, non-ratio and MD-passed goods are not packed goods and must not be declared.<br>' +
       '<b>FSA (points A &amp; C):</b> factory declares packed-not-offered daily; the FSA auditor count is final. Backlog above one day of production is flagged. Goods waiting for price tickets / cartons are kept separately (point E).</div>';
