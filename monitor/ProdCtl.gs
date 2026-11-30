@@ -50,10 +50,14 @@ function pcSheet_(name, head) {
 }
 function pcSettings_() {
   const sh = pcSheet_(PC.SET, ['Key', 'Value', 'What it is']);
-  const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues() : [];
+  // display values: the sheet turns 2026-11-30 / 19:00 into dates and times otherwise
+  const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues() : [];
   const o = {}; v.forEach(r => { if (r[0]) o[String(r[0]).trim()] = String(r[1] == null ? '' : r[1]).trim(); });
   const miss = PC_DEF.filter(d => !(d[0] in o));
   if (miss.length) { sh.getRange(sh.getLastRow() + 1, 1, miss.length, 3).setValues(miss); miss.forEach(d => o[d[0]] = d[1]); }
+  const dm = String(o.start_date).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if (dm) o.start_date = dm[3] + '-' + ('0' + dm[2]).slice(-2) + '-' + ('0' + dm[1]).slice(-2);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(o.start_date)) o.start_date = '2026-11-30';
   o.hourEnd = String(o.hour_end).split(',').map(s => pcMin_(s));
   o.grace = Math.max(0, Number(o.grace_min) || 20);
   return o;
@@ -268,7 +272,9 @@ function pcEodMail_(st, date, ev) {
 function pcTick() {
   const date = pcToday_(), dow = pcDow_(date);
   if (dow === 0) return;
-  const l = LockService.getScriptLock(); if (!l.tryLock(20000)) return;
+  // own guard instead of the shared script lock (other monitor triggers hold that lock every minute)
+  const cache = CacheService.getScriptCache(); if (cache.get('pc_tick_busy')) return; cache.put('pc_tick_busy', '1', 300);
+  PropertiesService.getScriptProperties().setProperty('pc_last_tick', new Date().toISOString());
   try {
     const st0 = pcSettings_(); if (date < st0.start_date) return;
     const now = pcNowMin_(); if (now < st0.hourEnd[0] - 30 || now > pcMin_(st0.eod_time) + 90) return;
@@ -296,7 +302,7 @@ function pcTick() {
     if (!s.mail.eod && now >= eod && now < eod + 90) { try { pcEodMail_(st, date, ev); } catch (e) { pcLog_('ERR', '', '', 'eod mail: ' + e.message); } s.mail.eod = at; changed = true; }
     if (changed) { const g = pcSnapGet_(date); pcSnapPut_(date, g.row, s); }
   } catch (e) { pcLog_('ERR', '', '', e.message); }
-  finally { l.releaseLock(); }
+  finally { cache.remove('pc_tick_busy'); }
 }
 
 /* ---------- FSA: factory declared vs FSA auditor ---------- */
