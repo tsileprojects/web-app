@@ -94,13 +94,16 @@ function pcDpr_(date) {
   r.rows.forEach(c => {
     const u = String(c[0] || '').trim().toUpperCase(); if (PC_UNITS.indexOf(u) < 0) return;
     const l = String(c[1] || '').trim(); if (!l) return;
+    const an0 = String(c[18] || '').trim(), hh = c.slice(6, 15).map(num).map(v => v === 0 && !an0 ? null : v);
     out.push({ u: u, l: l, b: String(c[2] || '').trim(), s: String(c[3] || '').replace(/^#\s*/, '').trim(), x: num(c[4]) || 0, z: String(c[5] || '').trim(),
-      h: c.slice(6, 15).map(num), ak: num(c[15]), al: num(c[16]), o: num(c[17]), an: String(c[18] || '').trim(),
+      h: hh, ak: num(c[15]), al: num(c[16]), o: num(c[17]), an: String(c[18] || '').trim(),
       gm: String(c[19] || '').trim(), fm: String(c[20] || '').trim(), pm: String(c[21] || '').trim(), ic: String(c[22] || '').trim(), sup: String(c[23] || '').trim() });
   });
   return out;
 }
-function pcExpected_(r) { return r.x > 0 && !/off/i.test(r.z); }
+// a line is expected to report when it is not marked Line Off and has a style or a target.
+// The DPR sheet shows 0 in empty hours, so 0 counts as NOT entered unless a downtime reason (AN) is given.
+function pcExpected_(r) { return !/off/i.test(r.z) && (r.x > 0 || !!r.s); }
 
 /* ---------- update the snapshot (no mails) ---------- */
 function pcUpdate_(date, force) {
@@ -162,6 +165,7 @@ function pcEval_(st, s, date, nowMin) {
     const sum = L.h.reduce((a, v) => a + (v || 0), 0);
     if (L.ak != null && L.ak !== sum && (L.ak || sum)) fl.push('Today Pro ' + L.ak + ' does not match the hourly total ' + sum);
     if (L.al != null && L.o != null && L.o > 0 && L.al > L.o) fl.push('Cumulative output ' + L.al + ' is more than cumulative loading ' + L.o + ' (sewn more than loaded)');
+    if (!(L.x > 0) && L.exp && now > pcLock_(st, 0)) fl.push('Target not entered for today');
     if (L.x > 0 && sum > L.x * 1.3 && sum - L.x > 50) fl.push('Day output ' + sum + ' is ' + Math.round(sum / L.x * 100) + '% of target ' + L.x);
     L.e.forEach(e => fl.push('Hour ' + e[0] + ' changed after lock: ' + e[1] + ' -> ' + (e[2] == null ? 'blank' : e[2]) + ' at ' + e[3]));
     u.edits += L.e.length; u.flags += fl.length;
