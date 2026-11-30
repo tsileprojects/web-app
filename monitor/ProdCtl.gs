@@ -94,7 +94,7 @@ function pcDpr_(date) {
   r.rows.forEach(c => {
     const u = String(c[0] || '').trim().toUpperCase(); if (PC_UNITS.indexOf(u) < 0) return;
     const l = String(c[1] || '').trim(); if (!l) return;
-    const an0 = String(c[18] || '').trim(), hh = c.slice(6, 15).map(num).map(v => v === 0 && !an0 ? null : v);
+    const an0 = String(c[18] || '').trim(), hh = c.slice(6, 15).map(num).map(v => v === 0 && !pcReason_(an0) ? null : v);
     out.push({ u: u, l: l, b: String(c[2] || '').trim(), s: String(c[3] || '').replace(/^#\s*/, '').trim(), x: num(c[4]) || 0, z: String(c[5] || '').trim(),
       h: hh, ak: num(c[15]), al: num(c[16]), o: num(c[17]), an: String(c[18] || '').trim(),
       gm: String(c[19] || '').trim(), fm: String(c[20] || '').trim(), pm: String(c[21] || '').trim(), ic: String(c[22] || '').trim(), sup: String(c[23] || '').trim() });
@@ -103,6 +103,7 @@ function pcDpr_(date) {
 }
 // a line is expected to report when it is not marked Line Off and has a style or a target.
 // The DPR sheet shows 0 in empty hours, so 0 counts as NOT entered unless a downtime reason (AN) is given.
+function pcReason_(an) { return !/^\s*(na|n\/a|-+|0|nil|none|no|ok)?\s*$/i.test(String(an || '')); }   // a real downtime reason, not the NA default
 function pcExpected_(r) { return !/off/i.test(r.z) && (r.x > 0 || !!r.s); }
 
 /* ---------- update the snapshot (no mails) ---------- */
@@ -158,7 +159,7 @@ function pcEval_(st, s, date, nowMin) {
       if (must && (c === 'ok' || c === 'late' || c === 'edit' || c === 'miss')) { u.slots++; if (c === 'ok') u.ontime++; else if (c === 'miss') u.miss++; else u.late++; }
       if (c === 'miss') { run++; maxRun = Math.max(maxRun, run); } else if (c !== 'wait' && c !== 'na') run = 0;
       if (v != null && hrTgt > 0 && v > hrTgt * sx && v - hrTgt > 20) fl.push('Hour ' + (i + 1) + ': ' + v + ' pcs vs hourly target ' + Math.round(hrTgt) + ' (spike)');
-      if (v === 0 && !L.an && must) fl.push('Hour ' + (i + 1) + ': 0 pcs with no downtime reason');
+      if (v === 0 && !pcReason_(L.an) && must) fl.push('Hour ' + (i + 1) + ': 0 pcs with no downtime reason');
     }
     const ent = L.h.map((v, i) => [i, v]).filter(x => x[1] != null && x[1] > 0);
     if (ent.length >= 4) { const last = ent[ent.length - 1][1], prev = ent.slice(0, -1).map(x => x[1]), avg = prev.reduce((a, b) => a + b, 0) / prev.length; if (avg > 0 && last > avg * 2 && last - avg > 30) fl.push('Last hour ' + last + ' pcs is more than double the earlier average ' + Math.round(avg) + ' (dump)'); }
