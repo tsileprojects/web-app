@@ -189,11 +189,15 @@ function pcEval_(st, s, date, nowMin) {
 }
 
 /* ---------- mails ---------- */
-function pcSend_(st, to, cc, subject, html) {
+// The Google account shares ONE daily mail limit with the needle DC, FSA reports and sign-in codes.
+// Production Control always leaves this many recipients free for them (head mails leave more).
+const PC_RESERVE_CEO = 25, PC_RESERVE_HEAD = 45;
+function pcSend_(st, to, cc, subject, html, reserve) {
   if (String(st.mail_on).toUpperCase() !== 'Y') return false;
   to = pcEmails_(to); cc = pcEmails_(cc).filter(e => to.indexOf(e) < 0);
   if (!to.length) { to = cc; cc = []; } if (!to.length) return false;
-  if (MailApp.getRemainingDailyQuota() < to.length + cc.length) { pcLog_('MAIL-SKIP', '', '', 'Mail limit reached: ' + subject); return false; }
+  const keep = reserve == null ? PC_RESERVE_CEO : reserve;
+  if (MailApp.getRemainingDailyQuota() - keep < to.length + cc.length) { pcLog_('MAIL-SKIP', '', '', 'Mail limit kept free for DC/FSA mails: ' + subject); return false; }
   MailApp.sendEmail({ to: to.join(','), cc: cc.join(','), subject: subject, htmlBody: html, name: 'TSPL Production Control' });
   pcLog_('MAIL', '', '', subject + ' -> ' + to.concat(cc).join(','));
   return true;
@@ -246,7 +250,7 @@ function pcHeadMail_(st, date, u, at) {
     '<p><b>Get these entered now.</b> Anything still missing at the next check time (' + st.ceo_times + ') goes directly to Mr. Barinder Singh Basan (CEO &amp; Director) with your unit name and the responsible staff.</p>' +
     '<p>Note: values changed after an hour is locked are recorded and reported to the CEO &amp; Director in the end-of-day scorecard.</p>' +
     '<p>Live view: <a href="' + PC_LINK + '?unit=' + u.u + '">Production Control - ' + hu + '</a></p></div>';
-  return pcSend_(st, st['head_' + u.u], [st.ceo_to, st.admin_cc].join(','), subject, h);   // Mr. Basan is copied on every mail
+  return pcSend_(st, st['head_' + u.u], [st.ceo_to, st.admin_cc].join(','), subject, h, PC_RESERVE_HEAD);   // Mr. Basan is copied on every mail
 }
 function pcEodMail_(st, date, ev) {
   const flags = ev.lines.filter(l => l.fl.length);
