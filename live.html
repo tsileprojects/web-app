@@ -164,13 +164,17 @@ main{max-width:1600px;margin:0 auto;padding:20px 24px 90px;display:flex;flex-dir
     var h = '<section class="kpis">' + kp.map(function (x, i) { return '<div class="card" style="animation-delay:' + (i * .06) + 's"><div class="kl">' + x[0] + '</div><div class="kv mono" style="color:' + x[3] + '">' + x[1] + '</div><div class="kn">' + x[2] + '</div></div>'; }).join('') + '</section>';
     var maxP = 1, U = UNITS.map(function (u) { var o = agg(L.filter(function (x) { return x.u === u; })); o.u = u; maxP = Math.max(maxP, o.p); return o; });
     h += '<section class="units">' + U.map(function (o, i) {
-      var s = o.e == null ? 'n' : o.e >= 50 ? 'g' : o.e >= 42 ? 'a' : 'r', word = { g: 'green', a: 'amber', r: 'red', n: 'not started' }[s];
+      var nd = (D.dpr || {})[o.u] || 0, noRep = !o.n && nd > 0 && (!D.live || D.hours >= 1), noMp = o.p > 0 && o.e == null;
+      var s = noRep ? 'r' : noMp ? 'a' : o.e == null ? 'n' : o.e >= 50 ? 'g' : o.e >= 42 ? 'a' : 'r', word = noRep ? 'red, production not entered' : noMp ? 'amber, manpower not entered' : { g: 'green', a: 'amber', r: 'red', n: 'not started' }[s];
+      var eqT = L.filter(function (x) { return x.u === o.u && x.p > 0 && x.p === x.t; }).length;
       var strip = L.filter(function (x) { return x.u === o.u; }).sort(function (a, b) { return b.e - a.e; }).map(function (x) { var q = sig(x); return '<i title="Line ' + esc(x.l) + ' · ' + esc(x.s) + ' · ' + x.e + '%" style="background:' + (BG[q] || '#334155') + '"></i>'; }).join('');
       return '<button type="button" class="card unit" data-unit="' + o.u + '" style="animation-delay:' + (.1 + i * .07) + 's" aria-label="Open ' + o.u + ' lines">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;width:100%"><div><div style="font-size:22px;font-weight:800;color:#fff">' + o.u + '</div><div class="note">' + o.n + ' lines · ' + fmt(o.mp) + ' MP</div></div>' + lampHtml(s, word) + '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;width:100%"><div><div style="font-size:22px;font-weight:800;color:#fff">' + o.u + '</div><div class="note">' + (noRep ? '0 of ' + nd + ' lines reporting' : o.n + ' lines · ' + fmt(o.mp) + ' MP') + '</div></div>' + lampHtml(s, word) + '</div>' +
         '<div style="display:flex;align-items:baseline;gap:8px"><span class="mono" style="font-size:38px;font-weight:700;color:' + (COL[s] || '#94A3B8') + '">' + (o.e == null ? '–' : cu(o.e, 1, '%')) + '</span><span class="note">efficiency</span></div>' +
         '<div style="width:100%"><div style="display:flex;justify-content:space-between;font-size:12px;color:#94A3B8;margin-bottom:6px"><span>Produced</span><b class="mono" style="color:#E2E8F0">' + cu(o.p) + ' pcs</b></div><div class="pb"><i style="width:' + Math.round(o.p / maxP * 100) + '%;background:linear-gradient(90deg,#38BDF8,#22C55E)"></i></div></div>' +
-        '<div class="strip">' + (strip || '<span class="note">No lines reported yet</span>') + '</div>' +
+        '<div class="strip">' + (strip || (noRep ? '<span style="color:#F87171;font-weight:700">Production NOT entered · ' + nd + ' lines in DPR</span>' : '<span class="note">No lines reported yet</span>')) + '</div>' +
+        (noMp ? '<div style="font-size:12px;color:#FBBF24;font-weight:700">Manpower not entered in DPR – efficiency cannot be calculated</div>' : '') +
+        (eqT && !D.live ? '<div style="font-size:12px;color:#FBBF24">⚠ ' + eqT + ' of ' + o.n + ' lines: output exactly equal to target – check DPR</div>' : '') +
         '<div class="cnt" style="width:100%"><span class="g">● ' + o.g + ' on target</span><span class="a">● ' + o.a + ' close</span><span class="r">● ' + o.r + ' below</span></div></button>';
     }).join('') + '</section>';
     // hourly

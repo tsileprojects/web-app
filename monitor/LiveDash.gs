@@ -21,7 +21,7 @@ function liveDash_(p) {
       cache.put(lk, date, 300);
     }
   }
-  const isToday = date === today, key = 'live2_' + date;
+  const isToday = date === today, key = 'live3_' + date;
   const hit = cache.get(key); if (hit && !tdFresh_(key, p.fresh)) return JSON.parse(hit);
 
   // D unit, F line, G buyer, H style, I colour, P OB SAM, AP operators, X target, AA running days, Z status, AK today pro, AB..AJ hours
@@ -52,7 +52,13 @@ function liveDash_(p) {
   } catch (e) {}
   if (days.indexOf(date) < 0) days.unshift(date);
 
-  const out = { ok: true, date: date, live: isToday, hours: hrs, time: Utilities.formatDate(new Date(), tz, 'dd-MMM-yyyy HH:mm'), builtAt: Date.now(), days: days, lines: rows,
+  // DPR lines per unit (not Line Off) - so a factory that has not entered anything still shows up (red light)
+  const dpr = {};
+  try {
+    const cr = appCsv_(kpiSrc_('PROD'), "select D, count(F) where C = date '" + date + "' and E = 'Sew' and not Z contains 'Off' group by D");
+    (cr.rows || []).forEach(x => { const u = String(x[0]).trim().toUpperCase().replace(/^AP$/, 'AP2'); if (u) dpr[u] = kpiNum_(x[1]); });
+  } catch (e) {}
+  const out = { ok: true, date: date, live: isToday, dpr: dpr, hours: hrs, time: Utilities.formatDate(new Date(), tz, 'dd-MMM-yyyy HH:mm'), builtAt: Date.now(), days: days, lines: rows,
     note: 'Eff = pcs x OB SAM / (operators x 60 x ' + hrs + ' h)' };
   try { cache.put(key, JSON.stringify(out), isToday ? 300 : 3600); } catch (e) {}
   return out;

@@ -175,6 +175,7 @@ function pcEval_(st, s, date, nowMin) {
     const sum = L.h.reduce((a, v) => a + (v || 0), 0);
     if (L.ak != null && L.ak !== sum && (L.ak || sum)) fl.push('Today Pro ' + L.ak + ' does not match the hourly total ' + sum);
     if (!(L.x > 0) && L.exp && now > pcLock_(st, 0)) fl.push('Target not entered for today');
+    if (L.x > 0 && sum === L.x && sum >= 50 && (!today || cell.filter(c => c === 'ok' || c === 'late' || c === 'edit').length >= need)) fl.push('Day output ' + sum + ' is exactly equal to the target – check the hourly entries');
     if (L.x > 0 && sum > L.x * 1.3 && sum - L.x > 50) fl.push('Day output ' + sum + ' is ' + Math.round(sum / L.x * 100) + '% of target ' + L.x);
     L.e.forEach(e => fl.push('Hour ' + e[0] + ' changed after lock: ' + e[1] + ' -> ' + (e[2] == null ? 'blank' : e[2]) + ' at ' + e[3]));
     u.edits += L.e.length; u.flags += fl.length;
