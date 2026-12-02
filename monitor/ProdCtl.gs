@@ -33,6 +33,8 @@ const PC_DEF = [
   ['sat_check_hours', '8', 'Hours that must be entered on Saturday'],
   ['ceo_times', '11:30,14:30,17:30', 'Check times - CEO is mailed if any production is not updated'],
   ['eod_time', '19:00', 'End-of-day scorecard time (CEO + heads + admin)'],
+  ['half_day_time', '13:30', 'Half-day production mail time (CEO + heads + admin)'],
+  ['hourly_alerts', 'N', 'Y = also send hourly head alerts and CEO check-time escalations (uses many mails), N = only half-day + end-of-day mails'],
   ['head_after', '2', 'Mail the unit head when a line misses this many hours in a row'],
   ['spike_x', '1.5', 'Flag an hour above this multiple of the line hourly target'],
   ['start_date', '2026-11-30', 'First day of control']
@@ -252,10 +254,28 @@ function pcHeadMail_(st, date, u, at) {
     '<p>Live view: <a href="' + PC_LINK + '?unit=' + u.u + '">Production Control - ' + hu + '</a></p></div>';
   return pcSend_(st, st['head_' + u.u], [st.ceo_to, st.admin_cc].join(','), subject, h, PC_RESERVE_HEAD);   // Mr. Basan is copied on every mail
 }
+function pcProdTable_(ev) {
+  let h = '<table style="border-collapse:collapse;margin:6px 0 12px"><tr><th ' + PC_TH + '>Unit</th><th ' + PC_TH + '>Lines</th><th ' + PC_TH + '>Output so far (pcs)</th><th ' + PC_TH + '>Day target (pcs)</th><th ' + PC_TH + '>% of day target</th><th ' + PC_TH + '>Hours on time %</th><th ' + PC_TH + '>Hours not updated</th></tr>';
+  let to = 0, tt = 0;
+  PC_UNITS.forEach(k => { const u = ev.units[k], ls = ev.lines.filter(l => l.u === k), o = ls.reduce((a, l) => a + (l.sum || 0), 0), t = ls.reduce((a, l) => a + (l.x > 0 ? l.x : 0), 0); to += o; tt += t;
+    const pct = t ? Math.round(o / t * 100) : null, col = u.pct == null ? '#555' : u.pct >= 95 ? '#067647' : u.pct >= 80 ? '#b45309' : '#b91c1c';
+    h += '<tr><td ' + PC_TD + '><b>' + (PC_NICE[k] || k) + '</b></td><td ' + PC_TD + '>' + (u.noDpr ? '<b style="color:#b91c1c">no DPR</b>' : u.lines) + '</td><td ' + PC_TD + '>' + o.toLocaleString('en-IN') + '</td><td ' + PC_TD + '>' + (t ? t.toLocaleString('en-IN') : '-') + '</td><td ' + PC_TD + '>' + (pct == null ? '-' : pct + '%') + '</td><td ' + PC_TD + '><b style="color:' + col + '">' + (u.pct == null ? '-' : u.pct + '%') + '</b></td><td ' + PC_TD + '>' + (u.miss ? '<b style="color:#b91c1c">' + u.miss + '</b>' : 0) + '</td></tr>'; });
+  h += '<tr><td ' + PC_TD + '><b>Total</b></td><td ' + PC_TD + '></td><td ' + PC_TD + '><b>' + to.toLocaleString('en-IN') + '</b></td><td ' + PC_TD + '><b>' + (tt ? tt.toLocaleString('en-IN') : '-') + '</b></td><td ' + PC_TD + '><b>' + (tt ? Math.round(to / tt * 100) + '%' : '-') + '</b></td><td ' + PC_TD + '></td><td ' + PC_TD + '></td></tr>';
+  return h + '</table>';
+}
+function pcHalfMail_(st, date, ev, at) {
+  const bad = PC_UNITS.map(u => ev.units[u]).filter(u => u.missNow.length || u.noDpr);
+  const subject = 'Production Control - Half-day production - ' + pcDateNice_(date) + ' ' + at + (bad.length ? ' - NOT updated: ' + bad.map(u => PC_NICE[u.u] || u.u).join(', ') : '');
+  let h = '<div style="' + PC_CSS + '"><p>Dear Sir,</p><p>Half-day production status as of <b>' + at + '</b> on <b>' + pcDateNice_(date) + '</b>:</p>' + pcProdTable_(ev);
+  if (bad.length) h += '<p><b style="color:#b91c1c">Production NOT updated (after the ' + st.grace + '-minute grace time):</b></p>' + pcMissTable_(st, bad) + '<p><b>Factory heads: get these entered now.</b> Anything still missing is reported to Mr. Barinder Singh Basan (CEO &amp; Director) in the end-of-day scorecard.</p>';
+  else h += '<p style="color:#067647"><b>All due hours are updated.</b></p>';
+  h += '<p>Live view: <a href="' + PC_LINK + '">Production Control</a></p><p style="color:#555;font-size:12px">Automatic mail from TSPL Production Control. Program admin: Rahul Kumar (' + PC.ADMIN + ').</p></div>';
+  return pcSend_(st, st.ceo_to, [st.admin_cc, st.ho_cc, pcHeads_(st, PC_UNITS)].join(','), subject, h);
+}
 function pcEodMail_(st, date, ev) {
   const flags = ev.lines.filter(l => l.fl.length);
   const subject = 'Production Control - End of day scorecard - ' + pcDateNice_(date);
-  let h = '<div style="' + PC_CSS + '"><p>Dear Sir,</p><p>End-of-day production update compliance for <b>' + pcDateNice_(date) + '</b>:</p>' + pcScoreTable_(ev);
+  let h = '<div style="' + PC_CSS + '"><p>Dear Sir,</p><p>End-of-day production for <b>' + pcDateNice_(date) + '</b>:</p>' + pcProdTable_(ev) + '<p><b>Update compliance:</b></p>' + pcScoreTable_(ev);
   const bad = PC_UNITS.map(u => ev.units[u]).filter(u => u.missNow.length || u.noDpr);
   if (bad.length) h += '<p><b style="color:#b91c1c">Still NOT updated at end of day:</b></p>' + pcMissTable_(st, bad);
   if (flags.length) {
@@ -285,20 +305,24 @@ function pcTick() {
     const now = pcNowMin_(); if (now < st0.hourEnd[0] - 30 || now > pcMin_(st0.eod_time) + 90) return;
     const u = pcUpdate_(date, true), st = u.st, s = u.s, ev = pcEval_(st, s, date, now), at = pcHm_(now);
     s.mail = s.mail || {}; let changed = false;
+    const hourly = String(st.hourly_alerts).toUpperCase() === 'Y';   // 02-Dec-2026: off by default to save the daily mail limit
+    // 0) half-day production mail
+    const half = pcMin_(st.half_day_time || '13:30');
+    if (!s.mail.half && now >= half && now < half + 90) { try { pcHalfMail_(st, date, ev, at); } catch (e) { pcLog_('ERR', '', '', 'half-day mail: ' + e.message); } s.mail.half = at; changed = true; }
     // 1) unit heads: a line missing head_after+ hours in a row; once per newly locked hour, max 2 a day per unit
     const ha = Number(st.head_after) || 2;
     let lastLocked = -1; for (let i = 0; i < 9; i++) if (now > pcLock_(st, i)) lastLocked = i;
     PC_UNITS.forEach(k => {
       const un = ev.units[k], key = 'head_' + k, cnt = 'headn_' + k;
       const hit = un.noDpr || un.missNow.some(m => m.run >= ha);
-      if (hit && s.mail[key] !== lastLocked && (s.mail[cnt] || 0) < 2) {
+      if (hourly && hit && s.mail[key] !== lastLocked && (s.mail[cnt] || 0) < 2) {
         const show = Object.assign({}, un, { missNow: un.missNow.filter(m => m.run >= ha) });
         try { if (pcHeadMail_(st, date, show, at)) { s.mail[cnt] = (s.mail[cnt] || 0) + 1; } } catch (e) { pcLog_('ERR', k, '', 'head mail: ' + e.message); }
         s.mail[key] = lastLocked; changed = true;
       }
     });
     // 2) CEO check times
-    String(st.ceo_times).split(',').map(x => x.trim()).filter(Boolean).forEach(t => {
+    if (hourly) String(st.ceo_times).split(',').map(x => x.trim()).filter(Boolean).forEach(t => {
       const tm = pcMin_(t), key = 'ceo_' + t;
       if (!s.mail[key] && now >= tm && now < tm + 60) { try { pcCeoMail_(st, date, ev, at); } catch (e) { pcLog_('ERR', '', '', 'ceo mail: ' + e.message); } s.mail[key] = at; changed = true; }
     });
