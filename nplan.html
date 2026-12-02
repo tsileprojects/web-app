@@ -79,8 +79,9 @@ tr.fail td{background:#FEF2F2}
 .def{display:grid;grid-template-columns:200px 1fr 70px;gap:10px;align-items:center;font-size:13px;margin:6px 0}.def .t{height:10px;background:#EEF2F7;border-radius:999px;overflow:hidden}.def .t i{display:block;height:100%;border-radius:999px;background:#1D4ED8}
 .zero td{background:#FEF2F2}
 .pb{height:34px;padding:0 12px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.pb.gold{background:var(--gold);border-color:var(--gold);color:#0B2545}
-.ptitle{display:none}
+.ptitle{display:none}.pb.on{background:var(--navy);color:#fff}tr.tot td{font-weight:700;background:#EEF2F7}
 @media print{
+ body:not(.pr-need) .sec-need,body.pr-need .sec-plan{display:none!important}
  @page{size:A4 landscape;margin:8mm}
  body{background:#fff}header,.bar,.kpis,.grid,.nop,#app>.note,body>*:not(main){display:none!important}
  main{padding:0;max-width:none}.ptitle{display:block;font-size:16px;font-weight:700;margin-bottom:8px}
@@ -116,11 +117,12 @@ tr.fail td{background:#FEF2F2}
   var UNITS = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'], MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var qu = ((location.search.match(/[?&]unit=([A-Z0-9]+)/i) || [])[1] || '').toUpperCase();
   var F = { unit: UNITS.indexOf(qu) > -1 ? qu : 'FIPL', mon: '', line: '', q: '' };
-  var D = {}, CUR = null, PLAN = [];
+  var D = {}, CUR = null, PLAN = [], PTOT = 0;
+  function sumRow(i) { return PLAN.reduce(function (a, r) { return a + (+r[i] || 0); }, 0); }
   function planSheet() {
     return [[F.unit + ' Needle Plan ' + ml(F.mon) + (F.line ? ' Line ' + F.line : '') + (F.q ? ' (search: ' + F.q + ')' : '')], [], ['Line', 'Style', 'Start', 'End', 'Run days', 'Plan qty', 'Needle req', 'Needle types needed']].concat(PLAN.map(function (r) {
       return [r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8].slice().sort(function (a, b) { return b[1] - a[1]; }).map(function (p) { return String(CUR.types[p[0]]).replace('|', ' Nm ') + ': ' + p[1]; }).join(', ')];
-    }));
+    }), PLAN.length ? [['Grand total', PLAN.length + ' style runs', '', '', sumRow(5), sumRow(6), sumRow(7), F.q ? '' : 'Requirement in the sheet: ' + Math.round(PTOT)]] : []);
   }
   function planXls() {
     if (!window.XLSX) {
@@ -133,6 +135,73 @@ tr.fail td{background:#FEF2F2}
     XLSX.utils.book_append_sheet(wb, ws, 'Plan');
     XLSX.writeFile(wb, 'TSPL_Needle_Plan_' + F.unit + '_' + F.mon + (F.line ? '_Line' + F.line.replace(/[^\w-]/g, '') : '') + '.xlsx');
   }
+  /* Needle planning table: month requirement (NT_Req) against this factory's live stock, same rules as nplan_all.html */
+  var STK = null, SERR = '', NV = 'both', sseq = 0;
+  function nkey(t) { return String(t).trim().toUpperCase(); }
+  function curMon() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function pos(v) { return Math.max(v || 0, 0); }
+  function loadStock(fresh) {
+    var my = ++sseq, p = { action: 'needle_dash' }; if (fresh) p.fresh = 1; STK = null; SERR = '';
+    jsonp(p, function (r) {
+      if (my !== sseq) return;
+      STK = {}; if (!r || !r.units) SERR = 'Needle stock could not be read';
+      else {
+        if ((r.errors || []).length) SERR = 'Stock: ' + r.errors.join('; ');
+        UNITS.concat(window.TSPL_LOCK ? [] : ['CMD']).forEach(function (u) {
+          if (!r.units[u]) return; var o = STK[u] = {}, T = r.units[u].types || {};
+          Object.keys(T).forEach(function (t) { var x = T[t], c = (x.m || {})[curMon()]; o[nkey(t)] = x.live !== undefined ? +x.live || 0 : c ? +c.c || 0 : 0; });
+        });
+      }
+      if (CUR) render();
+    });
+  }
+  function needRows(view) {
+    var req = {}, g = {}, st = STK && STK[F.unit], cmd = STK && STK.CMD;
+    CUR.ntypes.forEach(function (x) { if (x[0] === F.mon) { var k = nkey(x[1]); req[k] = (req[k] || 0) + (+x[2] || 0); } });
+    Object.keys(req).forEach(function (k) {
+      var q = Math.round(req[k]); if (!q) return;
+      var a = k.split('|'), b = a[0].lastIndexOf('-'), ty = b > 0 ? a[0].slice(0, b) : a[0], sz = (b > 0 ? a[0].slice(b + 1) : '-') + (a[1] ? ' (Nm ' + a[1] + ')' : '');
+      var s = st ? pos(st[k]) : null, sh = s === null ? null : Math.max(0, q - s), c = cmd ? pos(cmd[k]) : null;
+      var r = { type: view === 'size' ? '' : ty, size: view === 'type' ? '' : sz, nm: parseFloat(a[1]) || 0, tot: q, stk: s, short: sh, cmd: c, buy: sh === null || c === null ? null : Math.max(0, sh - c) };
+      var id = r.type + '|' + r.size, o = g[id]; if (!o) { g[id] = r; return; }
+      ['tot', 'stk', 'short', 'cmd', 'buy'].forEach(function (f) { o[f] = o[f] === null || r[f] === null ? null : o[f] + r[f]; });
+    });
+    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return view === 'size' ? a.nm - b.nm || (a.size < b.size ? -1 : 1) : a.type < b.type ? -1 : a.type > b.type ? 1 : a.nm - b.nm; });
+  }
+  function needCols(view) { var c = []; if (view !== 'size') c.push(['Needle type', 'type']); if (view !== 'type') c.push(['Size', 'size']); c.push(['Total requirement', 'tot'], ['Factory stock', 'stk'], ['Short', 'short']); if (!window.TSPL_LOCK) c.push(['CMD stock', 'cmd'], ['To buy', 'buy']); return c; }
+  function needTotal(rows) { var t = { type: 'Total', size: 'Total' }; ['tot', 'stk', 'short', 'cmd', 'buy'].forEach(function (f) { t[f] = rows.reduce(function (a, r) { return a === null || r[f] === null ? null : a + r[f]; }, 0); }); return t; }
+  function needNote() { return 'Whole factory, whole month (NT_Req). Stock is today\'s live stock; negative stock counts as 0. Short = requirement less this factory\'s stock.' + (window.TSPL_LOCK ? '' : ' To buy = short less CMD stock. CMD stock is shared: use All factories planning before buying.'); }
+  function needHtml() {
+    var head = '<section class="card sec-need"><div class="ptitle">' + esc(F.unit) + ' Needle Planning · ' + ml(F.mon) + '</div><h2 class="nop">Needle planning <small>requirement against stock, ' + ml(F.mon) + '</small>';
+    if (F.mon < curMon()) return head + '</h2><div class="note">Shown for this month onwards, because stock is today\'s stock.</div></section>';
+    if (!STK) return head + '</h2><div class="note">Loading needle stock…</div></section>';
+    var rows = needRows(NV), c = needCols(NV), t = needTotal(rows);
+    function cell(r, k) { var v = r[k]; if (k === 'type' || k === 'size') return '<td class="l"><b>' + esc(v || '') + '</b></td>'; return v === null ? '<td class="m">-</td>' : '<td class="' + ((k === 'short' || k === 'buy') && v > 0 ? 'r' : v ? '' : 'm') + '">' + n0(v) + '</td>'; }
+    return head + '<span style="display:flex;gap:8px;flex-wrap:wrap">' + [['both', 'Type + size'], ['type', 'Type wise'], ['size', 'Size wise']].map(function (v) { return '<button class="pb' + (v[0] === NV ? ' on' : '') + '" type="button" data-nv="' + v[0] + '">' + v[1] + '</button>'; }).join('') +
+      (rows.length ? '<button class="pb" type="button" data-plan="nprint">Print planning</button><button class="pb gold" type="button" data-plan="nxls">Download Excel</button>' : '') + '</span></h2>' +
+      (SERR || !STK[F.unit] ? '<div class="note r"><b>Not complete:</b> ' + esc(SERR || F.unit + ' stock is missing') + '. Press Refresh before ordering.</div>' : '') +
+      '<div class="tw"><table><thead><tr>' + c.map(function (x) { return '<th class="' + (x[1] === 'type' || x[1] === 'size' ? 'l' : '') + '">' + x[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (rows.length ? rows.map(function (r) { return '<tr>' + c.map(function (x) { return cell(r, x[1]); }).join('') + '</tr>'; }).join('') + '<tr class="tot">' + c.map(function (x, i) { return i && x[1] === 'size' ? '<td></td>' : cell(t, x[1]); }).join('') + '</tr>' : '<tr><td class="l" colspan="' + c.length + '">No requirement this month.</td></tr>') +
+      '</tbody></table></div><div class="note">' + needNote() + '</div></section>';
+  }
+  function needSheet(view) {
+    var rows = needRows(view), c = needCols(view), t = needTotal(rows), x = [[F.unit + ' Needle Planning ' + ml(F.mon)], []];
+    if (SERR || !STK[F.unit]) x.push(['NOT COMPLETE: ' + (SERR || F.unit + ' stock is missing')], []);
+    x.push(c.map(function (k) { return k[0]; }));
+    rows.concat([t]).forEach(function (r) { x.push(c.map(function (k, i) { return r === t && i && k[1] === 'size' ? '' : r[k[1]] === null ? '-' : r[k[1]]; })); });
+    x.push([], [needNote()]); return x;
+  }
+  function needXls() {
+    if (!window.XLSX) {
+      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.onload = needXls; s.onerror = function () { alert('Could not load the Excel library. Check the internet connection.'); };
+      document.body.appendChild(s); return;
+    }
+    var wb = XLSX.utils.book_new();
+    [['both', 'Type + size'], ['type', 'Type wise'], ['size', 'Size wise']].forEach(function (v) { var ws = XLSX.utils.aoa_to_sheet(needSheet(v[0])); ws['!cols'] = [18, 14, 18, 14, 10, 12, 10].map(function (w) { return { wch: w }; }); XLSX.utils.book_append_sheet(wb, ws, v[1]); });
+    XLSX.writeFile(wb, 'TSPL_Needle_Planning_' + F.unit + '_' + F.mon + '.xlsx');
+  }
+  function doPrint(need) { document.body.className = need ? 'pr-need' : ''; window.print(); document.body.className = ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function n0(v) { return Math.round(v || 0).toLocaleString('en-IN'); }
   function ml(m) { return MN[+m.slice(5, 7) - 1] + '-' + m.slice(0, 4); }
@@ -177,9 +246,10 @@ tr.fail td{background:#FEF2F2}
     h += '<div class="grid"><section class="card" style="flex:1 1 380px"><h2>By line <small>click a line to focus</small></h2>' + lk.map(function (l) { var mx = Math.max.apply(null, lk.map(function (x) { return byLine[x]; })) || 1; return '<div class="def click" data-line="' + esc(l) + '" style="cursor:pointer"><span>Line ' + esc(l) + '</span><span class="t"><i style="width:' + (byLine[l] / mx * 100) + '%;background:' + (l === F.line ? '#C8962E' : '#1D4ED8') + '"></i></span><b style="text-align:right">' + n0(byLine[l]) + '</b></div>'; }).join('') + '</section>' +
       '<section class="card" style="flex:1.2 1 460px"><h2>By needle type <small>' + tk.length + ' types</small></h2>' + (gap ? '<div class="note">' + gap + '</div>' : '') + '<div style="max-height:420px;overflow:auto">' + bars(tk, tname) + '</div></section></div>';
     rows.sort(function (a, b) { return lsort(a[1], b[1]) || b[7] - a[7]; });
-    PLAN = rows;
-    h += '<section class="card"><div class="ptitle">' + esc(F.unit) + ' Needle Plan · ' + ml(F.mon) + (F.line ? ' · Line ' + esc(F.line) : '') + (F.q ? ' · search: ' + esc(F.q) : '') + '</div><h2 class="nop">Style-wise plan <small>' + rows.length + ' style runs · red = needle requirement not updated</small><span style="display:flex;gap:8px"><button class="pb" type="button" data-plan="print">Print plan</button><button class="pb gold" type="button" data-plan="xls">Download Excel</button></span></h2><div class="tw" style="max-height:600px;overflow:auto"><table><thead><tr><th class="l">Line</th><th class="l">Style</th><th class="l">Start</th><th class="l">End</th><th>Run days</th><th>Plan qty</th><th>Needle req</th><th class="l">Needle types needed</th></tr></thead><tbody>' +
-      rows.map(function (r) { return '<tr class="' + (r[7] ? '' : 'zero') + '"><td class="l"><b>' + esc(r[1]) + '</b></td><td class="l">' + esc(r[2]) + '</td><td class="l">' + esc(r[3]) + '</td><td class="l">' + esc(r[4]) + '</td><td>' + n0(r[5]) + '</td><td>' + n0(r[6]) + '</td><td class="' + (r[7] ? 'b' : 'r') + '"><b>' + n0(r[7]) + '</b></td><td class="l" style="white-space:normal;min-width:260px">' + r[8].slice().sort(function (a, b) { return b[1] - a[1]; }).map(function (p) { return tname(CUR.types[p[0]]) + ' <b>' + p[1] + '</b>'; }).join(' · ') + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
+    PLAN = rows; PTOT = tot;
+    h += needHtml();
+    h += '<section class="card sec-plan"><div class="ptitle">' + esc(F.unit) + ' Needle Plan · ' + ml(F.mon) + (F.line ? ' · Line ' + esc(F.line) : '') + (F.q ? ' · search: ' + esc(F.q) : '') + '</div><h2 class="nop">Style-wise plan <small>' + rows.length + ' style runs · red = needle requirement not updated</small><span style="display:flex;gap:8px"><button class="pb" type="button" data-plan="print">Print plan</button><button class="pb gold" type="button" data-plan="xls">Download Excel</button></span></h2><div class="tw" style="max-height:600px;overflow:auto"><table><thead><tr><th class="l">Line</th><th class="l">Style</th><th class="l">Start</th><th class="l">End</th><th>Run days</th><th>Plan qty</th><th>Needle req</th><th class="l">Needle types needed</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr class="' + (r[7] ? '' : 'zero') + '"><td class="l"><b>' + esc(r[1]) + '</b></td><td class="l">' + esc(r[2]) + '</td><td class="l">' + esc(r[3]) + '</td><td class="l">' + esc(r[4]) + '</td><td>' + n0(r[5]) + '</td><td>' + n0(r[6]) + '</td><td class="' + (r[7] ? 'b' : 'r') + '"><b>' + n0(r[7]) + '</b></td><td class="l" style="white-space:normal;min-width:260px">' + r[8].slice().sort(function (a, b) { return b[1] - a[1]; }).map(function (p) { return tname(CUR.types[p[0]]) + ' <b>' + p[1] + '</b>'; }).join(' · ') + '</td></tr>'; }).join('') + (rows.length ? '<tr class="tot"><td class="l" colspan="4">Grand total (' + rows.length + ' style runs)</td><td>' + n0(sumRow(5)) + '</td><td>' + n0(sumRow(6)) + '</td><td>' + n0(sumRow(7)) + '</td><td class="l">' + (F.q ? '' : 'Requirement in the sheet: ' + n0(tot)) + '</td></tr>' : '') + '</tbody></table></div></section>';
     document.getElementById('app').innerHTML = h + '<div class="note">Source: 01_Needle_Calc_Sheet_7.0 — RESULT (by line), NT_Req (by needle type) and OUTPUT (by style), the same sheets the old Looker Needle Plan used. Read-only.</div>';
   }
   function sub() { if (!CUR) return; document.getElementById('sub').textContent = 'Live from the needle calculation sheet · refreshed ' + CUR.generated; }
@@ -201,9 +271,9 @@ tr.fail td{background:#FEF2F2}
   document.getElementById('msel').addEventListener('change', function () { F.mon = this.value; F.line = ''; render(); });
   document.getElementById('lsel').addEventListener('change', function () { F.line = this.value; render(); });
   document.getElementById('q').addEventListener('input', function () { F.q = this.value.toLowerCase().trim(); render(); });
-  document.getElementById('app').addEventListener('click', function (e) { var pb = e.target.closest('[data-plan]'); if (pb) { if (pb.getAttribute('data-plan') === 'print') window.print(); else planXls(); return; } var c = e.target.closest('[data-line]'); if (c) { var l = c.getAttribute('data-line'); F.line = F.line === l ? '' : l; render(); } });
-  document.getElementById('btnRefresh').addEventListener('click', function () { load(true); });
-  load(false);
+  document.getElementById('app').addEventListener('click', function (e) { var pb = e.target.closest('[data-plan]'); if (pb) { var a = pb.getAttribute('data-plan'); if (a === 'print') doPrint(false); else if (a === 'nprint') doPrint(true); else if (a === 'nxls') needXls(); else planXls(); return; } var nv = e.target.closest('[data-nv]'); if (nv) { NV = nv.getAttribute('data-nv'); render(); return; } var c = e.target.closest('[data-line]'); if (c) { var l = c.getAttribute('data-line'); F.line = F.line === l ? '' : l; render(); } });
+  document.getElementById('btnRefresh').addEventListener('click', function () { loadStock(true); load(true); });
+  loadStock(false); load(false);
 })();
 </script>
 <script src="js/help.js" defer></script>
