@@ -193,13 +193,14 @@ function pcEval_(st, s, date, nowMin) {
 /* ---------- mails ---------- */
 // The Google account shares ONE daily mail limit with the needle DC, FSA reports and sign-in codes.
 // Production Control always leaves this many recipients free for them (head mails leave more).
-const PC_RESERVE_CEO = 25, PC_RESERVE_HEAD = 45;
+const PC_RESERVE_CEO = 25, PC_RESERVE_HEAD = 45, PC_RESERVE_KEY = 5;   // KEY = the 2 daily mails (half-day + end-of-day) go first
 function pcSend_(st, to, cc, subject, html, reserve) {
   if (String(st.mail_on).toUpperCase() !== 'Y') return false;
   to = pcEmails_(to); cc = pcEmails_(cc).filter(e => to.indexOf(e) < 0);
   if (!to.length) { to = cc; cc = []; } if (!to.length) return false;
   const keep = reserve == null ? PC_RESERVE_CEO : reserve;
-  if (MailApp.getRemainingDailyQuota() - keep < to.length + cc.length) { pcLog_('MAIL-SKIP', '', '', 'Mail limit kept free for DC/FSA mails: ' + subject); return false; }
+  const left = MailApp.getRemainingDailyQuota();
+  if (left - keep < to.length + cc.length) { pcLog_('MAIL-SKIP', '', '', 'Daily mail limit (' + left + ' left, ' + (to.length + cc.length) + ' needed): ' + subject); return false; }
   MailApp.sendEmail({ to: to.join(','), cc: cc.join(','), subject: subject, htmlBody: html, name: 'TSPL Production Control' });
   pcLog_('MAIL', '', '', subject + ' -> ' + to.concat(cc).join(','));
   return true;
@@ -270,7 +271,7 @@ function pcHalfMail_(st, date, ev, at) {
   if (bad.length) h += '<p><b style="color:#b91c1c">Production NOT updated (after the ' + st.grace + '-minute grace time):</b></p>' + pcMissTable_(st, bad) + '<p><b>Factory heads: get these entered now.</b> Anything still missing is reported to Mr. Barinder Singh Basan (CEO &amp; Director) in the end-of-day scorecard.</p>';
   else h += '<p style="color:#067647"><b>All due hours are updated.</b></p>';
   h += '<p>Live view: <a href="' + PC_LINK + '">Production Control</a></p><p style="color:#555;font-size:12px">Automatic mail from TSPL Production Control. Program admin: Rahul Kumar (' + PC.ADMIN + ').</p></div>';
-  return pcSend_(st, st.ceo_to, [st.admin_cc, st.ho_cc, pcHeads_(st, PC_UNITS)].join(','), subject, h);
+  return pcSend_(st, st.ceo_to, [st.admin_cc, st.ho_cc, pcHeads_(st, PC_UNITS)].join(','), subject, h, PC_RESERVE_KEY);
 }
 function pcEodMail_(st, date, ev) {
   const flags = ev.lines.filter(l => l.fl.length);
@@ -290,7 +291,7 @@ function pcEodMail_(st, date, ev) {
     h += '</table>';
   }
   h += '<p>Live view: <a href="' + PC_LINK + '">Production Control</a></p><p style="color:#555;font-size:12px">Automatic mail from TSPL Production Control. Program admin: Rahul Kumar (' + PC.ADMIN + ').</p></div>';
-  return pcSend_(st, st.ceo_to, [st.admin_cc, st.ho_cc, pcHeads_(st, PC_UNITS)].join(','), subject, h);
+  return pcSend_(st, st.ceo_to, [st.admin_cc, st.ho_cc, pcHeads_(st, PC_UNITS)].join(','), subject, h, PC_RESERVE_KEY);
 }
 
 /* ---------- the trigger ---------- */
@@ -308,7 +309,8 @@ function pcTick() {
     const hourly = String(st.hourly_alerts).toUpperCase() === 'Y';   // 02-Dec-2026: off by default to save the daily mail limit
     // 0) half-day production mail
     const half = pcMin_(st.half_day_time || '13:30');
-    if (!s.mail.half && now >= half && now < half + 90) { try { pcHalfMail_(st, date, ev, at); } catch (e) { pcLog_('ERR', '', '', 'half-day mail: ' + e.message); } s.mail.half = at; changed = true; }
+    // not marked done until it really goes out: retried every tick for 2 hours (02-Dec-2026)
+    if (!s.mail.half && now >= half && now < half + 120) { let ok = false; try { ok = pcHalfMail_(st, date, ev, at); } catch (e) { pcLog_('ERR', '', '', 'half-day mail: ' + e.message); } if (ok || now >= half + 110) { s.mail.half = (ok ? '' : 'NOT SENT ') + at; changed = true; } }
     // 1) unit heads: a line missing head_after+ hours in a row; once per newly locked hour, max 2 a day per unit
     const ha = Number(st.head_after) || 2;
     let lastLocked = -1; for (let i = 0; i < 9; i++) if (now > pcLock_(st, i)) lastLocked = i;
@@ -328,7 +330,7 @@ function pcTick() {
     });
     // 3) end of day scorecard
     const eod = pcMin_(st.eod_time);
-    if (!s.mail.eod && now >= eod && now < eod + 90) { try { pcEodMail_(st, date, ev); } catch (e) { pcLog_('ERR', '', '', 'eod mail: ' + e.message); } s.mail.eod = at; changed = true; }
+    if (!s.mail.eod && now >= eod && now < eod + 90) { let ok = false; try { ok = pcEodMail_(st, date, ev); } catch (e) { pcLog_('ERR', '', '', 'eod mail: ' + e.message); } if (ok || now >= eod + 80) { s.mail.eod = (ok ? '' : 'NOT SENT ') + at; changed = true; } }
     if (changed) { const g = pcSnapGet_(date); pcSnapPut_(date, g.row, s); }
   } catch (e) { pcLog_('ERR', '', '', e.message); }
   finally { cache.remove('pc_tick_busy'); }
