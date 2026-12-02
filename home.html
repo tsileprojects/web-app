@@ -246,11 +246,12 @@
       tp += u.pro || 0; if (u.tgt) { tn += u.pro || 0; tt += u.tgt; }
       var dayPct = u.tgt ? u.pro / u.tgt * 100 : null, exp = u.tgt && u.hoursDone ? u.tgt * u.hoursDone / 9 : null, pace = exp ? u.pro / exp * 100 : null;
       var c = cls(pace, 98, 90), mx = Math.max.apply(0, (u.hours || []).concat([1]));
-      var tag = !u.tgt ? '<span class="tag m">No DPR yet</span>' : !u.hoursDone ? '<span class="tag m">Not started</span>' : '<span class="tag ' + c + '">' + (c === 'g' ? 'On pace' : c === 'a' ? 'Slightly behind' : 'Behind') + '</span>';
+      // 02-Dec-2026: say what is actually missing instead of "No DPR yet"
+      var tag = !u.tgt && u.pro ? '<span class="tag a">Target not entered</span>' : !u.tgt ? '<span class="tag r">Not entered</span>' : !u.hoursDone ? '<span class="tag m">Not started</span>' : '<span class="tag ' + c + '">' + (c === 'g' ? 'On pace' : c === 'a' ? 'Slightly behind' : 'Behind') + '</span>';
       return '<div class="tu" data-u="' + u.unit + '" title="Open line-wise detail"><div class="h"><b>' + u.unit + '</b>' + tag + '</div>' +
         '<div class="row" style="flex-wrap:wrap;gap:2px 6px"><span class="big ' + (pace == null ? 'm' : c) + '" style="font-size:20px">' + n0(u.pro) + '</span><span class="m" style="font-size:12px">of ' + n0(u.tgt) + ' (' + p1(dayPct) + ')</span></div>' +
         '<div class="bar"><i style="width:' + Math.min(dayPct || 0, 100) + '%;background:' + col(pace == null ? 'm' : c) + '"></i></div>' +
-        '<div class="s">' + (u.hoursDone ? 'Hour ' + u.hoursDone + ' of 9 · expected by now ' + n0(exp) + ' · pace ' + p1(pace) : 'No hourly output entered yet') + '</div>' +
+        '<div class="s">' + (!u.tgt && u.pro ? '<b style="color:#b45309">Hourly output entered, but no day target in DPR</b> · hour ' + u.hoursDone + ' of 9' : !u.tgt ? '<b style="color:#b91c1c">Production NOT entered in DPR today</b>' : u.hoursDone ? 'Hour ' + u.hoursDone + ' of 9 · expected by now ' + n0(exp) + ' · pace ' + p1(pace) : 'No hourly output entered yet') + '</div>' +
         '<div class="hrs" title="Pieces per hour (1st to 9th hour)">' + (u.hours && u.hours.length ? u.hours.map(function (h, i) { return '<i class="' + (h ? '' : 'z') + '" style="height:' + Math.max(4, h / mx * 100) + '%" title="Hour ' + (i + 1) + ': ' + n0(h) + ' pcs"></i>'; }).join('') : '') + '</div></div>';
     }).join('') + '</div>';
     // first KPI card shows today so far

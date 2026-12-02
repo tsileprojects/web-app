@@ -248,11 +248,11 @@ body.board .hide-board{display:none}
     document.getElementById('today').innerHTML = us.map(function (u) {
       tp += u.pro || 0; tt += u.tgt || 0;
       var dayPct = u.tgt ? u.pro / u.tgt * 100 : null, exp = u.tgt && u.hoursDone ? u.tgt * u.hoursDone / 9 : null, pace = exp ? u.pro / exp * 100 : null, c = cls(pace, 98, 90);
-      var tag = !u.tgt ? ['m', 'No DPR yet'] : !u.hoursDone ? ['m', 'Not started'] : [c, c === 'g' ? 'On pace' : c === 'a' ? 'Slightly behind' : 'Behind'];
+      var tag = !u.tgt && u.pro ? ['a', 'Target not entered'] : !u.tgt ? ['r', 'Not entered'] : !u.hoursDone ? ['m', 'Not started'] : [c, c === 'g' ? 'On pace' : c === 'a' ? 'Slightly behind' : 'Behind'];
       return '<div class="tu"><div class="h"><b>' + u.unit + '</b><span class="tag ' + tag[0] + '">' + tag[1] + '</span></div>' +
         '<div><b class="' + (pace == null ? 'm' : c) + '" style="font-size:20px">' + n0(u.pro) + '</b> <span class="m" style="font-size:12px">of ' + n0(u.tgt) + ' (' + p1(dayPct) + ')</span></div>' +
         '<div class="bar"><i style="width:' + Math.min(dayPct || 0, 100) + '%;background:' + col(pace == null ? 'm' : c) + '"></i></div>' +
-        '<div class="m" style="font-size:12px;margin-top:6px">' + (u.hoursDone ? 'Hour ' + u.hoursDone + ' of 9 · pace ' + p1(pace) : 'No hourly output yet') + '</div></div>';
+        '<div class="m" style="font-size:12px;margin-top:6px">' + (!u.tgt && u.pro ? 'Output entered, day target missing in DPR' : !u.tgt ? 'Production NOT entered in DPR today' : u.hoursDone ? 'Hour ' + u.hoursDone + ' of 9 · pace ' + p1(pace) : 'No hourly output yet') + '</div></div>';
     }).join('') || '<div class="m">No DPR for today yet.</div>';
     var k0 = document.getElementById('k0');
     if (k0 && tt) {
