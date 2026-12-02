@@ -241,9 +241,9 @@
     if (!TODAY.ok) { document.getElementById('today').innerHTML = '<div class="m">Today\'s DPR could not be read (' + esc(TODAY.error || '') + ').</div>'; return; }
     var us = TODAY.units.filter(function (u) { return !ONLY || u.unit === ONLY; });
     document.getElementById('todayAt').textContent = '· ' + dmy(TODAY.date) + ' as of ' + TODAY.time;
-    var tp = 0, tt = 0;
+    var tp = 0, tt = 0, tn = 0;
     document.getElementById('today').innerHTML = '<div class="tday">' + us.map(function (u) {
-      if (u.tgt) { tp += u.pro || 0; tt += u.tgt; }
+      tp += u.pro || 0; if (u.tgt) { tn += u.pro || 0; tt += u.tgt; }
       var dayPct = u.tgt ? u.pro / u.tgt * 100 : null, exp = u.tgt && u.hoursDone ? u.tgt * u.hoursDone / 9 : null, pace = exp ? u.pro / exp * 100 : null;
       var c = cls(pace, 98, 90), mx = Math.max.apply(0, (u.hours || []).concat([1]));
       var tag = !u.tgt ? '<span class="tag m">No DPR yet</span>' : !u.hoursDone ? '<span class="tag m">Not started</span>' : '<span class="tag ' + c + '">' + (c === 'g' ? 'On pace' : c === 'a' ? 'Slightly behind' : 'Behind') + '</span>';
@@ -256,8 +256,8 @@
     // first KPI card shows today so far
     var k1 = document.getElementById('k1');
     if (k1 && tt) {
-      var ach = tp / tt * 100;
-      k1.innerHTML = '<div class="l">Today so far · ' + dmy(TODAY.date) + ' ' + TODAY.time + '</div><div class="v">' + n0(tp) + '</div><div class="n">of ' + n0(tt) + ' pcs target (' + p1(ach) + ') · yesterday ' + (k1.getAttribute('data-y') || '-') + '</div>';
+      var ach = tn / tt * 100;
+      k1.innerHTML = '<div class="l">Today so far · ' + dmy(TODAY.date) + ' ' + TODAY.time + '</div><div class="v">' + n0(tp) + '</div><div class="n">of ' + n0(tt) + ' pcs target (' + p1(ach) + (tp > tn ? ', without ' + n0(tp - tn) + ' pcs that have no target' : '') + ') · yesterday ' + (k1.getAttribute('data-y') || '-') + '</div>';
       k1.style.setProperty('--c', '#2563eb');
     }
   }
