@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSPL | FSA Report Sheets</title>
+<link rel="icon" href="img/tsilfaviconn.png" type="image/png" sizes="32x32">
+<script src="security.js?v=20261202a"></script>
+<style>
+:root{--navy:#0B2545;--gold:#E3B341;--ink:#1E293B;--mute:#64748B;--bg:#F1F5F9}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.hw{background:var(--navy);color:#fff;padding:16px 18px}.hw h1{margin:0;font-size:19px}.hw h1 span{color:var(--gold)}.hw .sub{font-size:12.5px;color:#CBD5E1;margin-top:3px}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+input{flex:1;min-width:220px;height:42px;border:1px solid #CBD5E1;border-radius:8px;padding:0 12px;font:inherit}
+.chip{height:36px;padding:0 14px;border-radius:999px;border:1px solid #CBD5E1;background:#fff;font:inherit;font-weight:600;color:#334155;cursor:pointer}.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.unit{margin:16px 0 8px;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+a.card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+a.card:hover{border-color:var(--navy)}
+.ic{width:38px;height:38px;border-radius:8px;background:#E7F5EC;color:#137333;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.nm{font-weight:700}.mt{font-size:12px;color:var(--mute);margin-top:2px}
+.go{margin-left:auto;font-size:12px;font-weight:700;color:#1D4ED8;white-space:nowrap}
+.note{background:#FFF8E6;border:1px solid #F3D58A;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="hw"><h1>FSA <span>Report Sheets</span></h1><div class="sub">Each FSA auditor's own report sheet · tap your name to open it and make the FSA report</div></div>
+<div class="wrap">
+  <div class="note">Open the sheet on the FSA tablet signed in with the FSA Google account (for example tsil9fsa@gmail.com). Fill in the <b>FSA_Report</b> tab; the report is made and mailed from the sheet. Use only <b>your own</b> sheet.</div>
+  <div class="bar"><input id="q" placeholder="Search name or unit…" autocomplete="off"><div id="units" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
+  <div id="list"></div>
+</div>
+<script>
+// Active FSA report sheets (same list the FSA guard checks; old copies left out). Add new auditors here.
+var S = [
+  ['FIPL', 'Mr. Basavaraju', '01', '1CW8TgsYheO8RS8p_R6bm4D_e4fZvg9vBwpCO4GWlnMU'],
+  ['FIPL', 'Mr. Gokularajan', '01', '1WWNrY4jbZnpwZ6ioBPnwZoaM36GeMrEvrCSutxrCrr4'],
+  ['FIPL', 'Mr. Kumarswamy', '01', '1MnCMtH7IaA3lzwkoXRUMF8LjwNFiN_QXHQcv0HT9QkQ'],
+  ['FIPL', 'Mr. Sam', '01', '1uXKyNqD6lp-jigMg7kQv4572YxB9DbDyCgeNzM0VCXQ'],
+  ['FIPL', 'Mr. Shashidhara', '01', '1c7A0szra4pHu2scju7ZtF2jvAyAPQ2ZtRtyFCLzLOnk'],
+  ['FIPL', 'Mr. Thippeswamy', '02', '19dofeislo_nlbRZnOFKpsCbIpl46-TJ2KWrHjEGIWXc'],
+  ['FIPL', 'Mr. Ramesh', '12', '15l7qkYeme7rxOEuWHCJzvIVKKd_arUARwY1kTIGNBIA'],
+  ['TS2', 'Mr. Kumaresh', '04', '1GPAl-bcyp9F3nTHnPuCYiML49Q-e4A7SuHTAqiDtjCo'],
+  ['TS4', 'Mr. Raju', '03', '1_q6yGF1LjNmgUfGGCwJl1VkHgdU2Uo3hMAy9dbX1fw8'],
+  ['TS4', 'Mr. Nijaguna', '05', '1xZ841SF1BOmYkeuCKZD24lE_PFRjXGKPLfASizqo4EE'],
+  ['TS4', 'Mr. Mani', '06', '1JRMZ1HV3bSDlIzP3VJHnJ9MZ2J36TmKFscmfdaZg0u4'],
+  ['TS4', 'Mr. Naresh K', '07', '1-rcHizorYDOwuSAWjuaJc3OqKUbCfbdwMpPTWUTr8uI'],
+  ['TS9', 'Mr. Sureshkumar', '08', '1j_ieH8s4rIs6m4DaCdcPZPmAS1iwkdVrsRButTk5mgs'],
+  ['TS9', 'Mr. Mohan K', '09', '1Nu0jBrNuUCKdUQcQP4wRoO270UedCLQvNh1T6xSHplE'],
+  ['AP', 'Mr. Jagadish D', '11', '1EMxi0hM_LMp6S-1_g5IUS1kdqIvupdVCh4vjo4lnuUA'],
+  ['AP', 'Mr. Rajshekhar R', '13', '1IyLj7mzkI0-dpf_Kq-vSWpzZYBH9XhD-evW0YwGniU8'],
+  ['HO', 'Ms. Nandini', '01', '1_Vh36lZ_HhXbm5S6x-D8KSoFuL7kJEwXGYkEzqv-Vx8'],
+  ['HO', 'Ms. Nandini – MATALAN', '15', '1cPHKdy322k4dfslh-S-W7IeJPavQ6MzXbDszMWlTjUs'],
+  ['HO', 'Mr. Sathish KN', '14', '1EXpqiXFHn8XHs2iwjTRkUDvp0retVX2NPPWD2RkgCK8'],
+  ['HO', 'Mr. Sathish KN – MATALAN', '14', '1n93WqcQVnubpvw-MGXoWxuvlXzladqZtWvOuWxqzBLM']
+];
+var U = ['All', 'FIPL', 'TS2', 'TS4', 'TS9', 'AP', 'HO'], cur = 'All';
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function draw() {
+  var q = document.getElementById('q').value.trim().toLowerCase(), h = '';
+  document.getElementById('units').innerHTML = U.map(function (u) { return '<button class="chip' + (u === cur ? ' on' : '') + '" data-u="' + u + '">' + u + '</button>'; }).join('');
+  U.slice(1).forEach(function (u) {
+    if (cur !== 'All' && cur !== u) return;
+    var r = S.filter(function (x) { return x[0] === u && (!q || (x[0] + ' ' + x[1]).toLowerCase().indexOf(q) > -1); });
+    if (!r.length) return;
+    h += '<div class="unit">' + u + '</div><div class="grid">' + r.map(function (x) {
+      return '<a class="card" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + x[3] + '/edit"><div class="ic">' + esc(x[1].replace(/^M[rs]s?\.\s*/, '').charAt(0)) + '</div><div><div class="nm">' + esc(x[1]) + '</div><div class="mt">' + esc(x[0]) + ' · FSA Report ' + x[2] + '</div></div><div class="go">Open ↗</div></a>';
+    }).join('') + '</div>';
+  });
+  document.getElementById('list').innerHTML = h || '<p style="color:#64748B">No sheet matches.</p>';
+}
+document.getElementById('q').addEventListener('input', draw);
+document.getElementById('units').addEventListener('click', function (e) { var b = e.target.closest('[data-u]'); if (b) { cur = b.getAttribute('data-u'); draw(); } });
+draw();
+</script>
+</body>
+</html>
