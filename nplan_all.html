@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="js/unitlock.js?v=1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSPL | Needle Planning</title>
+<link rel="icon" href="img/tsilfaviconn.png" type="image/png" sizes="32x32">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:#F4F6FA;color:#0F172A;font-size:14px}
+header{background:#0B2545;color:#fff;padding:12px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:18px}header .sub{font-size:12px;color:#CBD5E1;margin-top:2px}
+.hb{height:38px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.hb.gold{background:#C8962E;border-color:#C8962E;color:#0B2545}
+.hb:disabled{opacity:.5;cursor:default}
+.bar{background:#fff;border-bottom:1px solid #E2E8F0;padding:10px 22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lbl{font-size:12px;font-weight:700;color:#475569;text-transform:uppercase}
+select,input{height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:inherit;background:#fff}
+.seg{display:flex;gap:4px;background:#EEF2F7;padding:4px;border-radius:10px}
+.seg button{height:34px;padding:0 12px;border:0;border-radius:8px;background:transparent;font:inherit;font-weight:600;color:#334155;cursor:pointer}
+.seg button.on{background:#0B2545;color:#fff}
+main{padding:16px 22px 40px}
+.kpis{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:12px 16px;min-width:150px}
+.kpi b{display:block;font-size:24px;margin-top:4px}.kpi span{font-size:12px;color:#475569;font-weight:700;text-transform:uppercase}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:#475569;text-align:right;padding:8px;border-bottom:2px solid #E2E8F0;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #E2E8F0;text-align:right;white-space:nowrap}
+th.l,td.l{text-align:left}
+tr.tot td{font-weight:700;background:#EEF2F7}
+.r{color:#B91C1C;font-weight:700}.z{color:#94A3B8}
+.warn{background:#FEF3C7;border:1px solid #FCD34D;border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.note{font-size:12px;color:#475569;margin-top:10px;line-height:1.5}
+.load{padding:60px;text-align:center;color:#475569}
+.ptitle{display:none}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ header,.bar,.nop{display:none!important}
+ body{background:#fff;font-size:10px}main{padding:0}
+ .ptitle{display:block;font-size:15px;font-weight:700;margin-bottom:6px}
+ .card,.kpi{border:0;padding:0}.kpis{gap:24px;margin-bottom:8px}.kpi b{font-size:14px;margin:0}
+ .tw{overflow:visible}th,td{padding:3px 4px;border:1px solid #999}thead{display:table-header-group}tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+ <div style="display:flex;gap:14px;align-items:center"><a id="tsplHomeBtn" class="hb gold" href="main_ho.html">&#8962; Home</a>
+ <div><h1>Needle Planning</h1><div class="sub" id="sub">Loading&hellip;</div></div></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="hb" id="btnPrint" type="button" disabled>Print</button><button class="hb gold" id="btnXls" type="button" disabled>Download Excel</button><button class="hb" id="btnRefresh" type="button">Refresh</button></div>
+</header>
+<div class="bar">
+ <label class="lbl" for="scope">Show</label><select id="scope"></select>
+ <label class="lbl" for="msel" id="mlbl">Month</label><select id="msel"></select>
+ <div class="seg" id="view" role="group" aria-label="View"><button type="button" data-v="both" class="on">Type + size</button><button type="button" data-v="type">Type wise</button><button type="button" data-v="size">Size wise</button></div>
+ <input id="q" type="search" placeholder="Search needle or size">
+ <label><input id="only" type="checkbox" style="height:auto"> Only to buy / short</label>
+</div>
+<main id="app"><div class="load">Loading needle planning&hellip;</div></main>
+<script src="security.js"></script>
+<script src="js/tspl-config.js?v=20261122e"></script>
+<script>
+(function () {
+  'use strict';
+  (function () { var h = document.getElementById('tsplHomeBtn'), d = 'main_ho.html';
+    if (window.top !== window.self) d = 'home.html';
+    else if (/\/m\.html/.test(document.referrer) || /[?&]from=app\b/.test(location.search)) d = 'm.html';
+    else { try { var s = JSON.parse(sessionStorage.getItem('userLoggedIn') || '{}'); if (s.redirect) d = s.redirect; } catch (e) {} }
+    h.href = d; })();
+
+  var FACT = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'], DEPT = ['EMB', 'HO Smp'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var LOCK = window.TSPL_LOCK || null, MYDEPT = LOCK === 'EMB' ? 'EMB' : LOCK === 'SMP' ? 'HO Smp' : null;
+  var fact = LOCK ? (MYDEPT ? [] : FACT.filter(function (u) { return u === LOCK; })) : FACT;
+  var dept = LOCK ? (MYDEPT ? [MYDEPT] : []) : DEPT;
+  var qu = decodeURIComponent((location.search.match(/[?&]unit=([^&#]*)/i) || [, ''])[1].replace(/\+/g, ' ')).toUpperCase();
+  var F = { scope: LOCK ? (MYDEPT ? 'DEPT' : LOCK) : qu === 'EMB' || qu === 'HO SMP' ? 'DEPT' : FACT.indexOf(qu) > -1 ? qu : 'ALL', mon: '', view: 'both', q: '', only: false };
+  var P = {}, S = null, U = {}, ERR = [], GEN = '', seq = 0, days = 30;
+  function $(i) { return document.getElementById(i); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function n0(v) { return Math.round(v || 0).toLocaleString('en-IN'); }
+  function ml(m) { return MN[+m.slice(5, 7) - 1] + '-' + m.slice(0, 4); }
+  function key(t) { return String(t).trim().toUpperCase(); }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function curMon() { return ymd(new Date()).slice(0, 7); }
+  function jsonp(p, cb) {
+    var name = '__npa' + Date.now() + Math.floor(Math.random() * 1e6), s = document.createElement('script'), done = false;
+    function end(r) { if (done) return; done = true; window[name] = function () {}; cb(r); }
+    window[name] = end;
+    s.src = (window.TSPL_MONITOR_URL || '') + '?' + Object.keys(p).map(function (k) { return k + '=' + encodeURIComponent(p[k]); }).join('&') + '&callback=' + name + '&_=' + Date.now();
+    s.onerror = function () { end(null); };
+    setTimeout(function () { end(null); }, 90000);
+    document.body.appendChild(s);
+  }
+  // FFG-DPX17-14|90 -> type FFG-DPX17, size 14, Nm 90
+  function split(t) { var a = t.split('|'), b = a[0].lastIndexOf('-'); return { type: b > 0 ? a[0].slice(0, b) : a[0], size: b > 0 ? a[0].slice(b + 1) : '', nm: a[1] || '' }; }
+  function sizeName(s) { return (s.size || '-') + (s.nm ? ' (Nm ' + s.nm + ')' : ''); }
+
+  function load(fresh) {
+    var my = ++seq, left = 1; P = {}; S = null; U = {}; ERR = []; GEN = '';
+    $('btnPrint').disabled = $('btnXls').disabled = true;
+    $('app').innerHTML = '<div class="load">Loading needle planning&hellip;</div>';
+    function go(p, cb) { left++; if (fresh) p.fresh = 1; jsonp(p, function (r) { if (my !== seq) return; cb(r); fin(); }); }
+    function fin() { if (--left === 0) { bars(); render(); } }
+    fact.forEach(function (u) { go({ action: 'np_dash', unit: u }, function (r) {
+      if (!r || !r.ok) { ERR.push(u + ' needle plan could not be read'); return; }
+      GEN = r.generated || GEN; var m = P[u] = {};
+      (r.ntypes || []).forEach(function (x) { var M = m[x[0]] = m[x[0]] || {}, k = key(x[1]); M[k] = (M[k] || 0) + (+x[2] || 0); });
+    }); });
+    go({ action: 'needle_dash' }, function (r) {
+      if (!r || !r.units) { ERR.push('Needle stock could not be read'); return; }
+      S = {}; (r.errors || []).forEach(function (e) { ERR.push('Stock ' + e); });
+      fact.concat(LOCK && !MYDEPT ? [] : ['CMD']).forEach(function (u) {
+        if (!r.units[u]) { if (!(r.errors || []).length) ERR.push(u + ' stock is missing'); return; }
+        var o = S[u] = {}, T = r.units[u].types || {};
+        Object.keys(T).forEach(function (t) { var x = T[t], c = (x.m || {})[curMon()]; o[key(t)] = x.live !== undefined ? +x.live || 0 : c ? +c.c || 0 : 0; });
+      });
+    });
+    var to = new Date(), from = new Date(to.getTime() - (days - 1) * 864e5);
+    dept.forEach(function (d) { go({ action: 'ndl_dash', unit: d, from: ymd(from), to: ymd(to) }, function (r) {
+      if (!r || !r.ok) { ERR.push(d + ' needle issues could not be read'); return; }
+      var o = U[d] = {}; (r.rows || []).forEach(function (x) { var k = key(x[9]); if (!k || k === '--' || !(+x[10])) return; o[k] = (o[k] || 0) + (+x[10] || 0); });
+    }); });
+    fin();
+  }
+
+  function bars() {
+    var o = []; if (fact.length > 1) o.push(['ALL', 'All factories']);
+    fact.forEach(function (u) { o.push([u, u]); }); if (dept.length) o.push(['DEPT', dept.length > 1 ? 'Departments (EMB, HO Sample)' : MYDEPT]);
+    $('scope').innerHTML = o.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === F.scope ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
+    var ms = {}; Object.keys(P).forEach(function (u) { Object.keys(P[u]).forEach(function (m) { if (m >= curMon()) ms[m] = 1; }); });
+    var mk = Object.keys(ms).sort(); if (!ms[F.mon]) F.mon = mk[0] || curMon();
+    $('msel').innerHTML = (mk.length ? mk : [F.mon]).map(function (m) { return '<option value="' + m + '"' + (m === F.mon ? ' selected' : '') + '>' + ml(m) + (m === curMon() ? ' (this month)' : '') + '</option>'; }).join('');
+  }
+
+  function stockOf(u, k) { return S && S[u] ? (S[u][k] || 0) : null; }      // null = stock could not be read
+  function pos(v) { return Math.max(v || 0, 0); }                            // negative stock counts as 0
+
+  /* one row per needle (type + size). Shortage is worked out factory by factory, so one factory's spare stock never hides another's shortage. */
+  function base() {
+    var us = F.scope === 'ALL' ? fact : F.scope === 'DEPT' ? dept : [F.scope], isD = F.scope === 'DEPT', all = {}, rows = [];
+    us.forEach(function (u) { var m = isD ? U[u] : (P[u] || {})[F.mon]; Object.keys(m || {}).forEach(function (k) { all[k] = 1; }); });
+    Object.keys(all).forEach(function (k) {
+      var s = split(k), r = { type: s.type, size: sizeName(s), nm: parseFloat(s.nm) || 0, req: {}, tot: 0, stk: 0, short: 0, cmd: stockOf('CMD', k), unk: false };
+      us.forEach(function (u) {
+        var q = isD ? ((U[u] || {})[k] || 0) : Math.round(((P[u] || {})[F.mon] || {})[k] || 0);
+        r.req[u] = q; r.tot += q; if (isD) return;
+        var st = stockOf(u, k); if (st === null) { r.unk = true; return; }
+        r.stk += pos(st); r.short += Math.max(0, q - pos(st));
+      });
+      if (!r.tot) return;
+      if (isD) r.short = r.tot;                                              // departments have no stock sheet: they draw from CMD
+      r.buy = r.unk || r.cmd === null ? null : Math.max(0, r.short - pos(r.cmd));
+      if (r.unk) { r.stk = null; r.short = null; }
+      rows.push(r);
+    });
+    return { us: us, isD: isD, rows: rows };
+  }
+  function add(a, b) { return a === null || b === null ? null : a + b; }
+  function group(b, view) {
+    var rows = b.rows;
+    if (view !== 'both') {
+      var g = {}; rows.forEach(function (r) {
+        var k = view === 'type' ? r.type : r.size, x = g[k];
+        if (!x) { x = g[k] = { type: view === 'type' ? k : '', size: view === 'size' ? k : '', nm: r.nm, req: {}, tot: 0, stk: 0, short: 0, cmd: 0, buy: 0 }; b.us.forEach(function (u) { x.req[u] = 0; }); }
+        b.us.forEach(function (u) { x.req[u] += r.req[u]; }); x.tot += r.tot;
+        ['stk', 'short', 'buy'].forEach(function (f) { x[f] = add(x[f], r[f]); }); x.cmd = r.cmd === null ? null : add(x.cmd, pos(r.cmd));
+      });
+      rows = Object.keys(g).map(function (k) { return g[k]; });
+    }
+    return rows.slice().sort(function (p, q) { return view === 'size' ? p.nm - q.nm || (p.size < q.size ? -1 : 1) : p.type < q.type ? -1 : p.type > q.type ? 1 : p.nm - q.nm; });
+  }
+  function filter(rows) { return rows.filter(function (r) { return (!F.q || (r.type + ' ' + r.size).toLowerCase().indexOf(F.q) > -1) && (!F.only || (F.scope === 'DEPT' || LOCK ? r.short : r.buy) > 0 || (F.scope !== 'ALL' && r.short > 0)); }); }
+  function cols(b, view) {
+    var c = []; if (view !== 'size') c.push(['Needle type', 'type']); if (view !== 'type') c.push(['Size', 'size']);
+    if (b.isD || b.us.length > 1) b.us.forEach(function (u) { c.push([u + (b.isD ? ' issued' : ' req'), 'u:' + u]); });
+    c.push([b.isD ? 'Total issued (' + days + ' days)' : 'Total requirement', 'tot']);
+    if (!b.isD) { c.push(['Factory stock', 'stk']); c.push(['Short', 'short']); }
+    if (!LOCK || MYDEPT) { c.push(['CMD stock', 'cmd']); c.push(['To buy', 'buy']); }
+    return c;
+  }
+  function val(r, k) { return k.indexOf('u:') === 0 ? r.req[k.slice(2)] : r[k]; }
+  function total(rows, b) { var t = { type: 'Total', size: 'Total', req: {}, tot: 0, stk: 0, short: 0, cmd: 0, buy: 0 }; b.us.forEach(function (u) { t.req[u] = 0; });
+    rows.forEach(function (r) { b.us.forEach(function (u) { t.req[u] += r.req[u]; }); t.tot += r.tot; ['stk', 'short', 'buy'].forEach(function (f) { t[f] = add(t[f], r[f]); }); t.cmd = r.cmd === null ? null : add(t.cmd, pos(r.cmd)); }); return t; }
+  function title() { return 'Needle planning - ' + (F.scope === 'ALL' ? 'All factories' : F.scope === 'DEPT' ? dept.join(', ') : F.scope) + (F.scope === 'DEPT' ? ' - last ' + days + ' days' : ' - ' + ml(F.mon)); }
+  function notes() {
+    if (F.scope === 'DEPT') return 'Departments have no needle plan or stock sheet. The figures are needles actually issued in the last ' + days + ' days, used as the likely need. To buy = issued less CMD stock; CMD stock is shared with the factories.';
+    return 'Requirement: needle plan for the whole month (NT_Req). Stock: today\'s live stock; negative stock counts as 0. Short = requirement less that factory\'s own stock, factory by factory.' + (LOCK ? '' : ' To buy = short less CMD stock.' + (F.scope === 'ALL' ? '' : ' CMD stock is shared: use All factories before buying.'));
+  }
+  function render() {
+    $('sub').textContent = 'Plan read ' + (GEN || '-') + ' | stock and issues are live';
+    $('msel').style.display = $('mlbl').style.display = F.scope === 'DEPT' ? 'none' : '';
+    var b = base(), rows = filter(group(b, F.view)), c = cols(b, F.view), t = total(rows, b);
+    function cell(r, k) { var v = val(r, k); if (k === 'type' || k === 'size') return '<td class="l">' + (v ? '<b>' + esc(v) + '</b>' : '') + '</td>'; if (v === null) return '<td class="z">-</td>';
+      return '<td class="' + ((k === 'short' || k === 'buy') && v > 0 || v < 0 ? 'r' : v ? '' : 'z') + '">' + n0(v) + '</td>'; }
+    var h = ERR.length ? '<div class="warn"><b>Not complete:</b> ' + esc(ERR.join('; ')) + '. Press Refresh before ordering.</div>' : '';
+    h += '<div class="ptitle">' + esc(title()) + '</div><div class="kpis">' + c.filter(function (x) { return x[1] === 'tot' || x[1] === 'stk' || x[1] === 'short' || x[1] === 'cmd' || x[1] === 'buy'; }).map(function (x) { var v = t[x[1]]; return '<div class="kpi"><span>' + x[0] + '</span><b>' + (v === null ? '-' : n0(v)) + '</b></div>'; }).join('') + '</div>';
+    h += '<div class="card"><div class="tw"><table><thead><tr>' + c.map(function (x) { return '<th class="' + (x[1] === 'type' || x[1] === 'size' ? 'l' : '') + '">' + esc(x[0]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (rows.length ? rows.map(function (r) { return '<tr>' + c.map(function (x) { return cell(r, x[1]); }).join('') + '</tr>'; }).join('') + '<tr class="tot">' + c.map(function (x, i) { return i && (x[1] === 'type' || x[1] === 'size') ? '<td></td>' : cell(t, x[1]); }).join('') + '</tr>' : '<tr><td class="l" colspan="' + c.length + '">Nothing to show.</td></tr>') +
+      '</tbody></table></div><div class="note">' + esc(notes()) + '</div></div>';
+    $('app').innerHTML = h; $('btnPrint').disabled = $('btnXls').disabled = !rows.length;
+  }
+  function sheet(view) {
+    var b = base(), rows = filter(group(b, view)), c = cols(b, view), t = total(rows, b), x = [[title()], []];
+    if (ERR.length) x.push(['NOT COMPLETE: ' + ERR.join('; ')], []);
+    x.push(c.map(function (k) { return k[0]; }));
+    rows.forEach(function (r) { x.push(c.map(function (k) { var v = val(r, k[1]); return v === null ? '-' : v; })); });
+    x.push(c.map(function (k, i) { var v = val(t, k[1]); return i && (k[1] === 'type' || k[1] === 'size') ? '' : v === null ? '-' : v; }));
+    x.push([], [notes()]); return x;
+  }
+  function loadXlsx(cb) {
+    if (window.XLSX) return cb();
+    var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    s.onload = cb; s.onerror = function () { alert('Could not load the Excel library. Check the internet connection.'); };
+    document.head.appendChild(s);
+  }
+  $('btnXls').addEventListener('click', function () { loadXlsx(function () {
+    var wb = XLSX.utils.book_new();
+    [['both', 'Type + size'], ['type', 'Type wise'], ['size', 'Size wise']].forEach(function (v) { var ws = XLSX.utils.aoa_to_sheet(sheet(v[0])); ws['!cols'] = [{ wch: 18 }, { wch: 14 }].concat(Array(9).fill({ wch: 14 })); XLSX.utils.book_append_sheet(wb, ws, v[1]); });
+    XLSX.writeFile(wb, 'TSPL_Needle_Planning_' + F.scope + '_' + (F.scope === 'DEPT' ? ymd(new Date()) : F.mon) + '.xlsx');
+  }); });
+  $('btnPrint').addEventListener('click', function () { window.print(); });
+  $('btnRefresh').addEventListener('click', function () { load(true); });
+  $('scope').addEventListener('change', function () { F.scope = this.value; render(); });
+  $('msel').addEventListener('change', function () { F.mon = this.value; render(); });
+  $('q').addEventListener('input', function () { F.q = this.value.toLowerCase().trim(); render(); });
+  $('only').addEventListener('change', function () { F.only = this.checked; render(); });
+  $('view').addEventListener('click', function (e) { var x = e.target.closest('[data-v]'); if (!x) return; F.view = x.getAttribute('data-v'); [].forEach.call(this.children, function (k) { k.className = k === x ? 'on' : ''; }); render(); });
+  window.__npa = { sheet: sheet };
+  load(false);
+})();
+</script>
+<script src="js/help.js" defer></script>
+</body>
+</html>
