@@ -170,13 +170,13 @@
   function hbars(h) { if (!h || !h.length) return ''; var mx = Math.max.apply(0, h.concat([1])); return '<div class="hb" title="Pieces per hour (1st-9th)">' + h.map(function (v, i) { return '<i class="' + (v ? '' : 'z') + '" style="height:' + Math.max(8, v / mx * 100) + '%" title="Hour ' + (i + 1) + ': ' + n0(v) + '"></i>'; }).join('') + '</div>'; }
 
   function renderSummary() {
-    var k = R.k, tp = 0, tt = 0, live = isLive();
+    var k = R.k, tp = 0, tt = 0, tn = 0, live = isLive();
     if (!live || PD) document.getElementById('dates').innerHTML = T('output') + ': ' + (live ? 'today ' + dmy(prodDate()) + ' as of ' + esc(PD.time) + '<span class="live">LIVE</span>' : dmy(prodDate())) + ' · ' + T('efficiency') + ': ' + dmy(k.effDate) + ' (last full day) · ' + T('quality');
     if (live && !PD) { document.getElementById('sum').innerHTML = '<div class="msg">' + T('loading') + '</div>'; return; }
     var rows = units().map(function (u) {
       var x = prodOf(u.unit), ach = x.tgt ? x.pro / x.tgt * 100 : null, t = (k.trend || {})[u.unit] || [], prev = t.length > 1 ? t[t.length - 2].eff : null;
       var exp = live && x.tgt && x.hoursDone ? x.tgt * x.hoursDone / 9 : null, pace = exp ? x.pro / exp * 100 : null;
-      if (x.tgt) { tp += x.pro || 0; tt += x.tgt; }
+      tp += x.pro || 0; if (x.tgt) { tn += x.pro || 0; tt += x.tgt; }
       var nn = notesFor(u.unit, prodDate()).length;
       return '<tr class="click' + (DR && DR.unit === u.unit ? ' sel' : '') + '" data-u="' + u.unit + '"><td><b>' + u.unit + '</b>' + (nn ? '<i class="las la-sticky-note note-ic" title="' + T('notes') + '"></i>' : '') + '</td>' +
         '<td>' + n0(x.pro) + '</td><td>' + n0(x.tgt) + '</td><td class="' + (live ? '' : cls(ach, 98, 90)) + '">' + p1(ach) + '</td>' +
@@ -185,8 +185,8 @@
         '<td class="' + (u.ftr == null ? 'm' : cls(u.ftr, 95, 90)) + '">' + (u.ftr == null ? T('noDqr') : p1(u.ftr)) + '</td>' +
         '<td class="' + (u.fsa == null ? 'm' : cls(u.fsa, 85, 70)) + '">' + (u.fsa == null ? T('noAudits') : p1(u.fsa)) + '</td></tr>';
     }).join('');
-    var ta = tt ? tp / tt * 100 : null;
-    var tot = ONLY ? '' : '<tr class="tot"><td>TSPL</td><td>' + n0(tp) + '</td><td>' + n0(tt) + '</td><td>' + p1(ta) + '</td><td colspan="' + (live ? 10 : 7) + '"></td></tr>';
+    var ta = tt ? tn / tt * 100 : null;
+    var tot = ONLY ? '' : '<tr class="tot"><td>TSPL</td><td>' + n0(tp) + '</td><td>' + n0(tt) + '</td><td>' + p1(ta) + '</td><td colspan="' + (live ? 10 : 7) + '">' + (tt && tp > tn ? '% leaves out ' + n0(tp - tn) + ' pcs that have no target' : '') + '</td></tr>';
     document.getElementById('sum').innerHTML = '<table><thead><tr><th>' + T('unit') + '</th><th>' + T('output') + '</th><th>' + T('target') + '</th><th>' + (live ? 'Of day target' : T('achieved')) + '</th>' +
       (live ? '<th>Hour</th><th>Pace</th><th>Per hour</th>' : '') +
       '<th>Eff (' + dmy(k.effDate) + ')</th><th>' + T('vsDayBefore') + '</th><th>' + T('thisMonth') + '</th><th>vs last month</th><th>' + T('ftr') + '</th><th>' + T('fsa') + '</th></tr></thead><tbody>' + rows + tot + '</tbody></table>';
