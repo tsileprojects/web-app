@@ -176,7 +176,7 @@
     var rows = units().map(function (u) {
       var x = prodOf(u.unit), ach = x.tgt ? x.pro / x.tgt * 100 : null, t = (k.trend || {})[u.unit] || [], prev = t.length > 1 ? t[t.length - 2].eff : null;
       var exp = live && x.tgt && x.hoursDone ? x.tgt * x.hoursDone / 9 : null, pace = exp ? x.pro / exp * 100 : null;
-      tp += x.pro || 0; tt += x.tgt || 0;
+      if (x.tgt) { tp += x.pro || 0; tt += x.tgt; }
       var nn = notesFor(u.unit, prodDate()).length;
       return '<tr class="click' + (DR && DR.unit === u.unit ? ' sel' : '') + '" data-u="' + u.unit + '"><td><b>' + u.unit + '</b>' + (nn ? '<i class="las la-sticky-note note-ic" title="' + T('notes') + '"></i>' : '') + '</td>' +
         '<td>' + n0(x.pro) + '</td><td>' + n0(x.tgt) + '</td><td class="' + (live ? '' : cls(ach, 98, 90)) + '">' + p1(ach) + '</td>' +
