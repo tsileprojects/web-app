@@ -243,7 +243,7 @@
     document.getElementById('todayAt').textContent = '· ' + dmy(TODAY.date) + ' as of ' + TODAY.time;
     var tp = 0, tt = 0;
     document.getElementById('today').innerHTML = '<div class="tday">' + us.map(function (u) {
-      tp += u.pro; tt += u.tgt;
+      if (u.tgt) { tp += u.pro || 0; tt += u.tgt; }
       var dayPct = u.tgt ? u.pro / u.tgt * 100 : null, exp = u.tgt && u.hoursDone ? u.tgt * u.hoursDone / 9 : null, pace = exp ? u.pro / exp * 100 : null;
       var c = cls(pace, 98, 90), mx = Math.max.apply(0, (u.hours || []).concat([1]));
       var tag = !u.tgt ? '<span class="tag m">No DPR yet</span>' : !u.hoursDone ? '<span class="tag m">Not started</span>' : '<span class="tag ' + c + '">' + (c === 'g' ? 'On pace' : c === 'a' ? 'Slightly behind' : 'Behind') + '</span>';
