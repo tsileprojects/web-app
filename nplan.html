@@ -78,6 +78,15 @@ tr.fail td{background:#FEF2F2}
 .tlab{display:flex;gap:4px}.tlab span{flex:1;font-size:10px;color:var(--mute);text-align:center;overflow:hidden}
 .def{display:grid;grid-template-columns:200px 1fr 70px;gap:10px;align-items:center;font-size:13px;margin:6px 0}.def .t{height:10px;background:#EEF2F7;border-radius:999px;overflow:hidden}.def .t i{display:block;height:100%;border-radius:999px;background:#1D4ED8}
 .zero td{background:#FEF2F2}
+.pb{height:34px;padding:0 12px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.pb.gold{background:var(--gold);border-color:var(--gold);color:#0B2545}
+.ptitle{display:none}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ body{background:#fff}header,.bar,.kpis,.grid,.nop,#app>.note,body>*:not(main){display:none!important}
+ main{padding:0;max-width:none}.ptitle{display:block;font-size:16px;font-weight:700;margin-bottom:8px}
+ .card{border:0;padding:0}.tw{max-height:none!important;overflow:visible!important}
+ thead{display:table-header-group}tr{break-inside:avoid}th,td{font-size:11px;padding:4px;border:1px solid #94A3B8}td{white-space:normal}
+}
 </style>
 </head>
 <body>
@@ -107,7 +116,23 @@ tr.fail td{background:#FEF2F2}
   var UNITS = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'], MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var qu = ((location.search.match(/[?&]unit=([A-Z0-9]+)/i) || [])[1] || '').toUpperCase();
   var F = { unit: UNITS.indexOf(qu) > -1 ? qu : 'FIPL', mon: '', line: '', q: '' };
-  var D = {}, CUR = null;
+  var D = {}, CUR = null, PLAN = [];
+  function planSheet() {
+    return [[F.unit + ' Needle Plan ' + ml(F.mon) + (F.line ? ' Line ' + F.line : '') + (F.q ? ' (search: ' + F.q + ')' : '')], [], ['Line', 'Style', 'Start', 'End', 'Run days', 'Plan qty', 'Needle req', 'Needle types needed']].concat(PLAN.map(function (r) {
+      return [r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8].slice().sort(function (a, b) { return b[1] - a[1]; }).map(function (p) { return String(CUR.types[p[0]]).replace('|', ' Nm ') + ': ' + p[1]; }).join(', ')];
+    }));
+  }
+  function planXls() {
+    if (!window.XLSX) {
+      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.onload = planXls; s.onerror = function () { alert('Could not load the Excel library. Check the internet connection.'); };
+      document.body.appendChild(s); return;
+    }
+    var ws = XLSX.utils.aoa_to_sheet(planSheet()), wb = XLSX.utils.book_new();
+    ws['!cols'] = [6, 30, 12, 12, 10, 10, 11, 90].map(function (w) { return { wch: w }; });
+    XLSX.utils.book_append_sheet(wb, ws, 'Plan');
+    XLSX.writeFile(wb, 'TSPL_Needle_Plan_' + F.unit + '_' + F.mon + (F.line ? '_Line' + F.line.replace(/[^\w-]/g, '') : '') + '.xlsx');
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function n0(v) { return Math.round(v || 0).toLocaleString('en-IN'); }
   function ml(m) { return MN[+m.slice(5, 7) - 1] + '-' + m.slice(0, 4); }
@@ -139,8 +164,10 @@ tr.fail td{background:#FEF2F2}
     var rows = CUR.rows.filter(function (r) { return r[0] === F.mon && (!F.line || r[1] === F.line) && (!F.q || (r[2] + ' ' + r[8].map(function (p) { return CUR.types[p[0]]; }).join(' ')).toLowerCase().indexOf(F.q) > -1); });
     var byLine = {}, byType = {}, tot = 0, plan = 0, zero = 0, styles = {};
     if (!F.line && !F.q) { CUR.lines.forEach(function (r) { if (r[0] === F.mon) byLine[r[1]] = (byLine[r[1]] || 0) + r[2]; }); CUR.ntypes.forEach(function (r) { if (r[0] === F.mon) byType[r[1]] = (byType[r[1]] || 0) + r[2]; }); }
+    else if (F.line && !F.q) { rows.forEach(function (r) { r[8].forEach(function (p) { var t = CUR.types[p[0]]; byType[t] = Math.max(byType[t] || 0, p[1]); }); }); CUR.lines.forEach(function (r) { if (r[0] === F.mon && r[1] === F.line) byLine[r[1]] = (byLine[r[1]] || 0) + r[2]; }); }
     else rows.forEach(function (r) { r[8].forEach(function (p) { byLine[r[1]] = (byLine[r[1]] || 0) + p[1]; byType[CUR.types[p[0]]] = (byType[CUR.types[p[0]]] || 0) + p[1]; }); });
     Object.keys(byType).forEach(function (k) { tot += byType[k]; });
+    var gap = ''; if (F.line && !F.q) { if (byLine[F.line] == null) byLine[F.line] = tot; else { if (Math.abs(byLine[F.line] - tot) >= 2) gap = 'Needle types add up to ' + n0(tot) + '; the sheet gives ' + n0(byLine[F.line]) + ' for this line. Please check.'; tot = byLine[F.line]; } }
     rows.forEach(function (r) { plan += r[6]; styles[r[2]] = 1; if (!r[7]) zero++; });
     var lk = Object.keys(byLine).sort(lsort), tk = Object.keys(byType).map(function (k) { return [k, byType[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
     var h = '<div class="kpis">' + kpi('Total needle requirement', n0(tot), ml(F.mon) + (F.line ? ' · line ' + esc(F.line) : ''), 'b', '#1D4ED8') + kpi('Lines', lk.length, 'with a plan this month', '', '#0B2545') +
@@ -148,9 +175,10 @@ tr.fail td{background:#FEF2F2}
       kpi('Top needle type', tk.length ? tname(tk[0][0]) : '–', tk.length ? n0(tk[0][1]) + ' needles' : '', '', '#C8962E') + kpi('Plan run days', n0(rows.reduce(function (a, r) { return a + r[5]; }, 0)), 'line-days in the month', '', '#64748B') +
       kpi('Styles not updated', zero, 'needle requirement still 0', zero ? 'r' : 'g', '#B91C1C') + '</div>';
     h += '<div class="grid"><section class="card" style="flex:1 1 380px"><h2>By line <small>click a line to focus</small></h2>' + lk.map(function (l) { var mx = Math.max.apply(null, lk.map(function (x) { return byLine[x]; })) || 1; return '<div class="def click" data-line="' + esc(l) + '" style="cursor:pointer"><span>Line ' + esc(l) + '</span><span class="t"><i style="width:' + (byLine[l] / mx * 100) + '%;background:' + (l === F.line ? '#C8962E' : '#1D4ED8') + '"></i></span><b style="text-align:right">' + n0(byLine[l]) + '</b></div>'; }).join('') + '</section>' +
-      '<section class="card" style="flex:1.2 1 460px"><h2>By needle type <small>' + tk.length + ' types</small></h2><div style="max-height:420px;overflow:auto">' + bars(tk, tname) + '</div></section></div>';
+      '<section class="card" style="flex:1.2 1 460px"><h2>By needle type <small>' + tk.length + ' types</small></h2>' + (gap ? '<div class="note">' + gap + '</div>' : '') + '<div style="max-height:420px;overflow:auto">' + bars(tk, tname) + '</div></section></div>';
     rows.sort(function (a, b) { return lsort(a[1], b[1]) || b[7] - a[7]; });
-    h += '<section class="card"><h2>Style-wise plan <small>' + rows.length + ' style runs · red = needle requirement not updated</small></h2><div class="tw" style="max-height:600px;overflow:auto"><table><thead><tr><th class="l">Line</th><th class="l">Style</th><th class="l">Start</th><th class="l">End</th><th>Run days</th><th>Plan qty</th><th>Needle req</th><th class="l">Needle types needed</th></tr></thead><tbody>' +
+    PLAN = rows;
+    h += '<section class="card"><div class="ptitle">' + esc(F.unit) + ' Needle Plan · ' + ml(F.mon) + (F.line ? ' · Line ' + esc(F.line) : '') + (F.q ? ' · search: ' + esc(F.q) : '') + '</div><h2 class="nop">Style-wise plan <small>' + rows.length + ' style runs · red = needle requirement not updated</small><span style="display:flex;gap:8px"><button class="pb" type="button" data-plan="print">Print plan</button><button class="pb gold" type="button" data-plan="xls">Download Excel</button></span></h2><div class="tw" style="max-height:600px;overflow:auto"><table><thead><tr><th class="l">Line</th><th class="l">Style</th><th class="l">Start</th><th class="l">End</th><th>Run days</th><th>Plan qty</th><th>Needle req</th><th class="l">Needle types needed</th></tr></thead><tbody>' +
       rows.map(function (r) { return '<tr class="' + (r[7] ? '' : 'zero') + '"><td class="l"><b>' + esc(r[1]) + '</b></td><td class="l">' + esc(r[2]) + '</td><td class="l">' + esc(r[3]) + '</td><td class="l">' + esc(r[4]) + '</td><td>' + n0(r[5]) + '</td><td>' + n0(r[6]) + '</td><td class="' + (r[7] ? 'b' : 'r') + '"><b>' + n0(r[7]) + '</b></td><td class="l" style="white-space:normal;min-width:260px">' + r[8].slice().sort(function (a, b) { return b[1] - a[1]; }).map(function (p) { return tname(CUR.types[p[0]]) + ' <b>' + p[1] + '</b>'; }).join(' · ') + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
     document.getElementById('app').innerHTML = h + '<div class="note">Source: 01_Needle_Calc_Sheet_7.0 — RESULT (by line), NT_Req (by needle type) and OUTPUT (by style), the same sheets the old Looker Needle Plan used. Read-only.</div>';
   }
@@ -173,7 +201,7 @@ tr.fail td{background:#FEF2F2}
   document.getElementById('msel').addEventListener('change', function () { F.mon = this.value; F.line = ''; render(); });
   document.getElementById('lsel').addEventListener('change', function () { F.line = this.value; render(); });
   document.getElementById('q').addEventListener('input', function () { F.q = this.value.toLowerCase().trim(); render(); });
-  document.getElementById('app').addEventListener('click', function (e) { var c = e.target.closest('[data-line]'); if (c) { var l = c.getAttribute('data-line'); F.line = F.line === l ? '' : l; render(); } });
+  document.getElementById('app').addEventListener('click', function (e) { var pb = e.target.closest('[data-plan]'); if (pb) { if (pb.getAttribute('data-plan') === 'print') window.print(); else planXls(); return; } var c = e.target.closest('[data-line]'); if (c) { var l = c.getAttribute('data-line'); F.line = F.line === l ? '' : l; render(); } });
   document.getElementById('btnRefresh').addEventListener('click', function () { load(true); });
   load(false);
 })();
