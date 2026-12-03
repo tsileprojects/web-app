@@ -242,7 +242,7 @@ function poDpr_(cfg) {
   const tot = appCsv_(src, "select H, I, D, sum(AK) where " + bw + " and C >= date '" + cfg.since + "' and E = 'Sew' group by H, I, D");
   const from = Utilities.formatDate(new Date(Date.now() - 14 * 864e5), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const day = appCsv_(src, "select H, I, C, sum(AK) where " + bw + " and C >= date '" + from + "' and E = 'Sew' group by H, I, C");
-  const now = appCsv_(src, "select D, F, H, I, sum(X), sum(AK) where " + bw + " and C = date '" + today + "' and E = 'Sew' group by D, F, H, I");
+  const now = appCsv_(src, "select D, F, H, I, sum(X), sum(AK), sum(T) where " + bw + " and C = date '" + today + "' and E = 'Sew' group by D, F, H, I");
   const codeKey = s => {   // "# L38S27061 TOP" -> "L38S27061|TOP"; keys already in that form pass through
     s = String(s || '').toUpperCase(); if (s.indexOf('|') > -1) return s;
     return poCode_(s, cfg) + '|' + (/\b(BTM|BOTTOM|SHORTS?|PANTS?|TROUSERS?)\b/.test(s) ? 'BTM' : /\b(TOP|SHIRT)\b/.test(s) ? 'TOP' : '');
@@ -260,7 +260,7 @@ function poDpr_(cfg) {
     const ds = Object.keys(byDay[k]).sort().filter(d => d !== today && byDay[k][d] > 0).slice(-6);
     rate[k] = ds.length ? Math.round(ds.reduce((a, d) => a + byDay[k][d], 0) / ds.length) : 0;
   });
-  (now.rows || []).forEach(x => lines.push({ unit: x[0], line: String(x[1]), style: String(x[2] || '').trim(), colour: String(x[3] || '').trim(), tgt: kpiNum_(x[4]), pro: kpiNum_(x[5]) }));
+  (now.rows || []).forEach(x => lines.push({ unit: x[0], line: String(x[1]), style: String(x[2] || '').trim(), colour: String(x[3] || '').trim(), tgt: kpiNum_(x[4]) || kpiNum_(x[6]), pro: kpiNum_(x[5]) }));
   return { sewn: sewn, units: units, rate: rate, lines: lines, key: key };
 }
 

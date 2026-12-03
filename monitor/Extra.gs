@@ -30,10 +30,10 @@ function drill_(unit, date) {
   function L(no) { no = String(no == null ? '' : no).trim(); if (!no) return null; return lines[no] = lines[no] || { line: no }; }
   const w = "D = '" + unit + "' and C = date '" + date + "'";
   try {
-    const r = gviz_(kpiSrc_('PROD'), "select F, G, H, Z, sum(AK), sum(X), sum(AP), max(AO) where " + w + " and E = 'Sew' group by F, G, H, Z");
+    const r = gviz_(kpiSrc_('PROD'), "select F, G, H, Z, sum(AK), sum(X), sum(AP), max(AO), sum(T) where " + w + " and E = 'Sew' group by F, G, H, Z");
     (r.rows || []).forEach(x => { const l = L(x[0]); if (!l) return;
       l.buyer = l.buyer ? l.buyer : x[1]; l.style = l.style ? l.style + ', ' + x[2] : x[2]; l.status = x[3];
-      l.pro = (l.pro || 0) + kpiNum_(x[4]); l.tgt = (l.tgt || 0) + kpiNum_(x[5]); l.mp = (l.mp || 0) + kpiNum_(x[6]);
+      l.pro = (l.pro || 0) + kpiNum_(x[4]); l.tgt = (l.tgt || 0) + (kpiNum_(x[5]) || kpiNum_(x[8])); l.mp = (l.mp || 0) + kpiNum_(x[6]);
       if (x[7] && String(x[7]).trim() && String(x[7]).trim() !== '-') l.remark = String(x[7]).slice(0, 120); });
   } catch (e) { errs.push('production: ' + e.message); }
   try {

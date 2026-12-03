@@ -27,6 +27,14 @@ function tdFresh_(key, fresh) {
   return true;
 }
 
+/** Day target per unit: each line's Unit Target (X), or its Ptl Target (T) when X is not filled. */
+function unitTgt_(src, date) {
+  const r = appCsv_(src, "select D, F, sum(X), sum(T) where C = date '" + date + "' and E = 'Sew' group by D, F");
+  const t = {};
+  (r.rows || []).forEach(x => { t[x[0]] = (t[x[0]] || 0) + (kpiNum_(x[2]) || kpiNum_(x[3])); });
+  return t;
+}
+
 function todayLive_(fresh) { return prodDay_(tdToday_(), fresh); }
 
 function prodDay_(date, fresh) {
@@ -37,13 +45,13 @@ function prodDay_(date, fresh) {
   const hit = cache.get(key); if (hit && !tdFresh_(key, fresh)) return JSON.parse(hit);
   const tz = Session.getScriptTimeZone();
   const out = { ok: true, date: date, live: isToday, time: Utilities.formatDate(new Date(), tz, 'HH:mm'), units: [] };
-  const r = appCsv_(kpiSrc_('PROD'), "select D, sum(AK), sum(X), count(F), " + TD_H.map(c => 'sum(' + c + ')').join(', ') +
-    " where C = date '" + date + "' and E = 'Sew' and (X > 0 or AK > 0) group by D");
+  const r = appCsv_(kpiSrc_('PROD'), "select D, sum(AK), sum(X), count(F), " + TD_H.map(c => 'sum(' + c + ')').join(', ') + ", sum(T)" +
+    " where C = date '" + date + "' and E = 'Sew' and (X > 0 or AK > 0 or T > 0) group by D");
   if (r.error) return { ok: false, error: r.error, date: date };
-  const by = {};
+  const by = {}, T = unitTgt_(kpiSrc_('PROD'), date);
   (r.rows || []).forEach(x => {
     const h = tdHours_(x, 4);
-    by[x[0]] = { unit: x[0], pro: Math.max(kpiNum_(x[1]), h.sum), tgt: kpiNum_(x[2]), lines: kpiNum_(x[3]), hours: h.hours, hoursDone: h.done };
+    by[x[0]] = { unit: x[0], pro: Math.max(kpiNum_(x[1]), h.sum), tgt: T[x[0]] || kpiNum_(x[2]), lines: kpiNum_(x[3]), hours: h.hours, hoursDone: h.done };
   });
   KPI_UNITS.forEach(u => out.units.push(by[u] || { unit: u, pro: 0, tgt: 0, lines: 0, hours: [], hoursDone: 0 }));
   try { cache.put(key, JSON.stringify(out), isToday ? 300 : 1800); } catch (e) {}
@@ -64,12 +72,12 @@ function drillLive_(unit, date, fresh) {
   const w = "D = '" + unit + "' and C = date '" + date + "'";
   try {
     // F line, G buyer, H style, I colour, Z status | AK today, X target, AP operators, AO remark, J order qty, AL cum pro, L cum cut, O cum load, AM WIP | hourly
-    const r = appCsv_(kpiSrc_('PROD'), "select F, G, H, I, Z, sum(AK), sum(X), sum(AP), max(AO), max(J), sum(AL), max(L), max(O), sum(AM), " + TD_H.map(c => 'sum(' + c + ')').join(', ') +
+    const r = appCsv_(kpiSrc_('PROD'), "select F, G, H, I, Z, sum(AK), sum(X), sum(AP), max(AO), max(J), sum(AL), max(L), max(O), sum(AM), " + TD_H.map(c => 'sum(' + c + ')').join(', ') + ", sum(T)" +
       " where " + w + " and E = 'Sew' group by F, G, H, I, Z");
     if (r.error) errs.push('production: ' + r.error);
     (r.rows || []).forEach(x => {
       const l = L(x[0]); if (!l) return;
-      const h = tdHours_(x, 14), pro = Math.max(kpiNum_(x[5]), h.sum), tgt = kpiNum_(x[6]);
+      const h = tdHours_(x, 14), pro = Math.max(kpiNum_(x[5]), h.sum), tgt = kpiNum_(x[6]) || kpiNum_(x[14 + TD_H.length]); // Unit Target, else Ptl Target
       const st = { buyer: String(x[1] || '').trim(), style: String(x[2] || '').trim(), color: String(x[3] || '').trim(), status: String(x[4] || '').trim(), pro: pro, tgt: tgt,
         order: kpiNum_(x[9]), dprCum: kpiNum_(x[10]), cumCut: kpiNum_(x[11]), cumLoad: kpiNum_(x[12]), wip: kpiNum_(x[13]), hours: h.hours };
       l.styles.push(st);
