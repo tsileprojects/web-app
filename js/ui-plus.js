@@ -59,7 +59,7 @@
     var q = unit ? '?unit=' + unit.toUpperCase() : '';
     function openIn(url) {   // same window: show the page in the dashboard frame
       var f = document.getElementById('mainFrame');
-      if (f) { f.src = url; document.querySelectorAll('.menu-link.active').forEach(function (a) { a.classList.remove('active'); }); } else location.href = url;
+      if (f) { f.removeAttribute('credentialless'); f.credentialless = false; f.src = url; document.querySelectorAll('.menu-link.active').forEach(function (a) { a.classList.remove('active'); }); } else location.href = url;
     }
     var tv = btn('btnTv', 'la-tv', T('tipTv'), function () { openIn('tv.html' + q); });
     var st = btn('btnStatus', 'la-heartbeat', T('tipStatus'), function () { openIn('status.html'); });

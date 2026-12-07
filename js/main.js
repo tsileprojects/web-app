@@ -64,10 +64,13 @@ function pinAccount(url) {
     if (/^https:\/\/(lookerstudio|datastudio)\.google\.com\//.test(url) && !/[?&]authuser=/.test(url)) return url + (url.indexOf('?') > -1 ? '&' : '?') + 'authuser=0';
     return url;
 }
-function changeView(url, name) {
+function changeView(url, name, anon) {
     if (!url) return;
     try {
-        url = pinAccount(url);
+        // anon: program open to "Anyone" — load it without the browser's Google sign-in (credentialless),
+        // so a multi-account / office-account Chrome can never show "unable to open the file".
+        if (anon) { frame.setAttribute('credentialless', ''); frame.credentialless = true; }
+        else { frame.removeAttribute('credentialless'); frame.credentialless = false; url = pinAccount(url); }
         frame.removeAttribute('srcdoc');
         frame.src = url;
     } catch (e) {
@@ -94,7 +97,7 @@ document.addEventListener('click', (e) => {
     if (embed) {
         e.preventDefault();
         setActive(link);
-        changeView(embed, (link.querySelector('span') || link).textContent.trim());
+        changeView(embed, (link.querySelector('span') || link).textContent.trim(), link.hasAttribute('data-anon'));
     }
 });
 
