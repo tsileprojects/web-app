@@ -53,6 +53,17 @@
         </div>
     </div>
 
+    <script>
+    // Coming back from a Google program (e.g. CFT Files "Back to Portal") while still logged in:
+    // go straight back to this login's own dashboard instead of showing the login page again.
+    (function () {
+        try {
+            var u = JSON.parse(sessionStorage.getItem('userLoggedIn') || 'null');
+            var fromGoogle = /^https:\/\/([a-z0-9-]+\.)*(script\.google|googleusercontent)\.com/i.test(document.referrer || '');
+            if (u && u.redirect && (fromGoogle || /[?&]back=1/.test(location.search))) location.replace(u.redirect);
+        } catch (e) {}
+    })();
+    </script>
     <script src="security.js"></script>
     <script src="script.js?v=20261121p"></script>
     <script src="js/diwali.js"></script> <!-- Diwali strip: switches off by itself after 12-Nov-2026 -->
