@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>TSPL Speak Up – Case Console</title>
+<link rel="icon" href="img/tsilfaviconn.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada&family=Noto+Sans+Devanagari&family=Noto+Sans+Telugu&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b1b33;--navy2:#13294b;--teal:#0e9f8e;--red:#d62828;--amber:#d97706;--green:#15803d;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--bg:#f1f5f9}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Noto Sans Kannada","Noto Sans Devanagari","Noto Sans Telugu",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.top{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:5}
+.top img{height:30px;background:#fff;border-radius:6px;padding:2px}
+.top b{font-size:17px}.top small{opacity:.7;display:block;font-size:11px;letter-spacing:1.4px;text-transform:uppercase}
+.top .sp{flex:1}.top .who{font-size:13px;opacity:.85}
+.top button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:7px 12px;cursor:pointer;font:600 13px Inter}
+.live{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:6px;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:p 2s infinite}
+@keyframes p{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}}
+.wrap{max-width:1280px;margin:0 auto;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,var(--teal))}
+.kpi .l{color:var(--mute);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px}.kpi .v{font-size:28px;font-weight:800;margin-top:4px}.kpi .s{color:var(--mute);font-size:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;font:600 13px Inter;cursor:pointer}.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar select,.bar input{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:14px Inter;background:#fff}
+.bar input{flex:1;min-width:200px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th{background:#f8fafc;text-align:left;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.5px;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:11px 12px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+tr.c{cursor:pointer}tr.c:hover td{background:#f8fafc}
+tr.urg td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+.pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap}
+.New{background:#fee2e2;color:#991b1b}.Acknowledged{background:#fef3c7;color:#92400e}.In{background:#dbeafe;color:#1e40af}.Closed{background:#dcfce7;color:#166534}
+.U{background:var(--red);color:#fff}.N{background:#e2e8f0;color:#334155}
+.msg{max-width:420px;color:#334155;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.empty{padding:40px;text-align:center;color:var(--mute);background:#fff;border-radius:14px;border:1px dashed var(--line)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;box-shadow:-10px 0 40px rgba(15,23,42,.18);transform:translateX(105%);transition:transform .25s;z-index:20;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dh{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.dh b{font-size:17px}.dh .x{margin-left:auto;border:0;background:#f1f5f9;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px}
+.db{padding:16px 18px;overflow:auto;flex:1}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin-bottom:14px}.kv div:nth-child(odd){color:var(--mute)}
+.box{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;margin-bottom:12px}
+.df{padding:14px 18px;border-top:1px solid var(--line);display:grid;gap:8px}
+textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px;font:14px Inter;min-height:64px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1;border:0;border-radius:9px;padding:10px;font:700 13px Inter;cursor:pointer;color:#fff}
+.b1{background:var(--amber)}.b2{background:#2563eb}.b3{background:var(--green)}.b4{background:#64748b}
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.35);display:none;z-index:15}.mask.on{display:block}
+.login{max-width:380px;margin:9vh auto;background:#fff;border-radius:18px;padding:28px;border:1px solid var(--line);box-shadow:0 20px 50px rgba(15,23,42,.1)}
+.login h2{margin:0 0 4px}.login p{color:var(--mute);margin:0 0 18px}
+.login input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font:15px Inter;margin-bottom:10px}
+.login button{width:100%;background:var(--navy);color:#fff;border:0;border-radius:10px;padding:12px;font:700 15px Inter;cursor:pointer}
+.err{color:#b91c1c;margin-top:8px;min-height:18px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:30}
+.alertbar{background:var(--red);color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:12px;font-weight:700;display:none;cursor:pointer;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.75}}
+.muted{color:var(--mute)}.hide{display:none!important}
+.note{font-size:12px;color:var(--mute);margin-top:6px}
+code{background:#f1f5f9;padding:2px 6px;border-radius:5px}
+@media(max-width:760px){.hm{display:none}.kv{grid-template-columns:110px 1fr}}
+</style>
+</head>
+<body>
+<div id="loginV" class="login">
+  <img src="img/logo.png" style="height:38px" alt="" onerror="this.remove()">
+  <h2>Speak Up – Case Console</h2>
+  <p>Confidential. For Compliance / HR heads only.</p>
+  <input id="lname" placeholder="Your name" autocomplete="name">
+  <input id="lpw" type="password" placeholder="Console password" autocomplete="current-password">
+  <button id="lbtn">Sign in</button>
+  <div class="err" id="lerr"></div>
+</div>
+
+<div id="appV" class="hide">
+  <div class="top"><img src="img/logo.png" alt="" onerror="this.remove()"><div><b>TSPL Speak Up</b><small>Grievance &amp; safety case console</small></div><span class="sp"></span>
+    <span class="who"><span class="live"></span><span id="upd">—</span> · <span id="me"></span></span><button id="out">Sign out</button></div>
+  <div class="wrap">
+    <div class="alertbar" id="alertbar"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="tabs"><button class="on" data-v="cases">Cases</button><button data-v="heads">Heads &amp; alerts</button></div>
+    <div id="casesV">
+      <div class="bar">
+        <select id="fU"><option value="">All units</option><option>FIPL</option><option>TS2</option><option>TS4</option><option>TS9</option><option>AP2</option><option>HO</option></select>
+        <select id="fS"><option value="open">Open cases</option><option value="">All statuses</option><option>New</option><option>Acknowledged</option><option>In progress</option><option>Closed</option></select>
+        <select id="fC"><option value="">All categories</option></select>
+        <input id="fQ" placeholder="Search reference, worker ID, text…">
+      </div>
+      <div id="list"></div>
+    </div>
+    <div id="headsV" class="hide">
+      <div class="bar"><button class="btn" id="testBtn" style="border:0;background:var(--teal);color:#fff;border-radius:9px;padding:9px 14px;font:700 13px Inter;cursor:pointer">Send test alert to all heads</button><span class="muted" id="testOut" style="align-self:center"></span></div>
+      <div id="heads"></div>
+      <div class="box" style="margin-top:14px;white-space:normal">
+        <b>How to add a head</b><br>1. Open the register sheet → <b>Heads</b> tab, fill Name, Designation, Unit, Categories, Level, Email. Leave Telegram ID and Link code empty.<br>
+        2. Refresh this page – a <b>Link code</b> appears for the head.<br>3. The head opens the TSPL Attendance bot in Telegram and sends <code>/hotline CODE</code>. The row shows <b>Linked</b> and alerts start at once.<br>
+        <span class="note">Level 1 = first alert (unit HR / compliance). Level 2 = escalation (HR head HO). Level 3 = top management. Categories "All" or e.g. "harassment" for the Internal Committee (POSH).</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="drawer" id="drawer"><div class="dh"><b id="dRef"></b><span id="dPill"></span><button class="x" id="dX">✕</button></div><div class="db" id="dBody"></div>
+  <div class="df" id="dFoot">
+    <textarea id="dNote" placeholder="Action taken / internal note (required to close)"></textarea>
+    <textarea id="dReply" placeholder="Reply the worker will see when checking status (optional, simple words)" style="min-height:48px"></textarea>
+    <div class="btns"><button class="b1" data-s="Acknowledged">Acknowledge</button><button class="b2" data-s="In progress">In progress</button><button class="b3" data-s="Closed">Close case</button><button class="b4 hide" data-s="Reopen" id="reopen">Reopen</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://script.google.com/macros/s/AKfycbz4dLAQFFJ1yxrHJZrQRtzThsVHRuVcJz3ZrYb3SBMTXIVq6NonUXgDWqnVzE-9b9k0/exec';
+  var $ = function (id) { return document.getElementById(id); };
+  var ss = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: function (k) { try { sessionStorage.removeItem(k); } catch (e) {} } };
+  var K = ss.get('grvKey'), ME = ss.get('grvName') || '', D = null, cur = null, seenUrg = {}, first = true, view = 'cases';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function toast(m) { var t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 3500); }
+  function jsonp(params, cb) {
+    var n = 'gv' + Date.now() + Math.floor(Math.random() * 1e4), s = document.createElement('script'), tm = setTimeout(function () { done(null); }, 30000);
+    function done(d) { clearTimeout(tm); try { delete window[n]; } catch (e) {} s.remove(); cb(d); }
+    window[n] = done; params.callback = n; s.src = API + '?' + new URLSearchParams(params).toString(); s.onerror = function () { done(null); }; document.body.appendChild(s);
+  }
+  function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return [].map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
+
+  $('lbtn').onclick = function () {
+    var nm = $('lname').value.trim(), pw = $('lpw').value; $('lerr').textContent = '';
+    if (!nm) { $('lerr').textContent = 'Please enter your name (it is recorded on every action).'; return; }
+    $('lbtn').disabled = true; $('lbtn').textContent = 'Checking…';
+    sha(pw + ':tspl-grv').then(function (k) {
+      jsonp({ action: 'grv_list', k: k }, function (d) {
+        $('lbtn').disabled = false; $('lbtn').textContent = 'Sign in';
+        if (d && d.ok) { K = k; ME = nm; ss.set('grvKey', k); ss.set('grvName', nm); start(d); } else $('lerr').textContent = d ? 'Wrong password.' : 'Network problem – try again.';
+      });
+    });
+  };
+  $('lpw').onkeydown = function (e) { if (e.key === 'Enter') $('lbtn').click(); };
+  $('out').onclick = function () { ss.del('grvKey'); ss.del('grvName'); location.reload(); };
+
+  function start(d) { $('loginV').classList.add('hide'); $('appV').classList.remove('hide'); $('me').textContent = ME; if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); show(d); setInterval(load, 30000); }
+  function load() { jsonp({ action: 'grv_list', k: K }, function (d) { if (d && d.ok) show(d); else if (d && !d.ok && /authoris/i.test(d.error || '')) { ss.del('grvKey'); location.reload(); } }); }
+
+  function beep() { try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); setTimeout(function () { o.frequency.value = 660; }, 200); setTimeout(function () { o.stop(); a.close(); }, 500); } catch (e) {} }
+
+  function show(d) {
+    D = d; $('upd').textContent = 'Updated ' + d.now.slice(11);
+    var cs = d.cases, open = cs.filter(function (c) { return c.status !== 'Closed'; }), urg = open.filter(function (c) { return c.urg === 'URGENT'; }), nw = open.filter(function (c) { return c.status === 'New'; });
+    var m = d.now.slice(0, 7), closedM = cs.filter(function (c) { return c.status === 'Closed' && c.closedAt.slice(0, 7) === m; }).length;
+    var acks = cs.filter(function (c) { return c.ackAt; }).map(function (c) { return (new Date(c.ackAt.replace(' ', 'T')) - new Date(c.time.replace(' ', 'T'))) / 60000; });
+    var avg = acks.length ? acks.reduce(function (a, b) { return a + b; }, 0) / acks.length : 0;
+    $('kpis').innerHTML = [['Open cases', open.length, 'not closed', '#2563eb'], ['Urgent open', urg.length, 'need immediate action', 'var(--red)'], ['Not acknowledged', nw.length, 'waiting for a head', 'var(--amber)'], ['Avg. time to acknowledge', acks.length ? (avg < 90 ? Math.round(avg) + ' min' : (avg / 60).toFixed(1) + ' h') : '–', acks.length + ' cases', 'var(--teal)'], ['Closed this month', closedM, 'of ' + cs.filter(function (c) { return c.time.slice(0, 7) === m; }).length + ' received', 'var(--green)']]
+      .map(function (k) { return '<div class="kpi" style="--c:' + k[3] + '"><div class="l">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="s">' + k[2] + '</div></div>'; }).join('');
+    // new urgent alert
+    var fresh = urg.filter(function (c) { return c.status === 'New' && !seenUrg[c.ref]; });
+    urg.forEach(function (c) { seenUrg[c.ref] = 1; });
+    var un = urg.filter(function (c) { return c.status === 'New'; });
+    $('alertbar').style.display = un.length ? 'block' : 'none';
+    $('alertbar').textContent = '🚨 ' + un.length + ' URGENT case' + (un.length > 1 ? 's' : '') + ' not acknowledged – ' + un.map(function (c) { return c.ref; }).join(', ') + '  (click to open)';
+    $('alertbar').onclick = function () { if (un[0]) open_(un[0].ref); };
+    if (!first && fresh.length) { beep(); try { new Notification('URGENT Speak Up case', { body: fresh[0].ref + ' · ' + fresh[0].unit }); } catch (e) {} }
+    first = false;
+    var cats = {}; cs.forEach(function (c) { cats[c.cat] = 1; }); var fc = $('fC'), v = fc.value; fc.innerHTML = '<option value="">All categories</option>' + Object.keys(cats).map(function (c) { return '<option>' + esc(c) + '</option>'; }).join(''); fc.value = v;
+    renderList(); renderHeads();
+    if (cur) { var c = cs.filter(function (x) { return x.ref === cur; })[0]; if (c) fill(c); }
+  }
+  ['fU', 'fS', 'fC'].forEach(function (id) { $(id).onchange = renderList; }); $('fQ').oninput = renderList;
+  function renderList() {
+    if (!D) return; var u = $('fU').value, s = $('fS').value, c = $('fC').value, q = $('fQ').value.toLowerCase();
+    var rows = D.cases.filter(function (x) { return (!u || x.unit === u) && (!s || (s === 'open' ? x.status !== 'Closed' : x.status === s)) && (!c || x.cat === c) && (!q || (x.ref + ' ' + x.wid + ' ' + x.msg + ' ' + x.action).toLowerCase().indexOf(q) >= 0); });
+    rows.sort(function (a, b) { var pa = (a.status === 'Closed' ? 2 : a.urg === 'URGENT' ? 0 : 1), pb = (b.status === 'Closed' ? 2 : b.urg === 'URGENT' ? 0 : 1); return pa - pb || (b.time > a.time ? 1 : -1); });
+    if (!rows.length) { $('list').innerHTML = '<div class="empty">No cases for this filter. ' + (D.cases.length ? '' : 'When a worker sends a complaint it appears here instantly.') + '</div>'; return; }
+    $('list').innerHTML = '<table><thead><tr><th>Reference</th><th>Received</th><th>Unit</th><th class="hm">Category</th><th class="hm">Message</th><th>Status</th><th class="hm">Handled by</th></tr></thead><tbody>' + rows.map(function (x) {
+      return '<tr class="c' + (x.urg === 'URGENT' && x.status !== 'Closed' ? ' urg' : '') + '" data-r="' + esc(x.ref) + '"><td><b>' + esc(x.ref) + '</b><br>' + (x.urg === 'URGENT' ? '<span class="pill U">URGENT</span> ' : '') + (x.conf === 'Yes' ? '<span class="pill N">Confidential</span>' : '<span class="muted">' + esc(x.wid) + '</span>') + '</td><td>' + esc(x.time) + '<br><span class="muted">L' + esc(x.lvl) + '</span></td><td>' + esc(x.unit) + '</td><td class="hm">' + esc(x.cat) + '</td><td class="hm"><div class="msg">' + (x.voice ? '🎙 ' : '') + esc(x.msg || (x.voice ? 'Voice note' : '')) + '</div></td><td><span class="pill ' + esc(String(x.status).split(' ')[0]) + '">' + esc(x.status) + '</span></td><td class="hm">' + esc(x.ackBy || '–') + '</td></tr>';
+    }).join('') + '</tbody></table>';
+    [].forEach.call(document.querySelectorAll('tr.c'), function (tr) { tr.onclick = function () { open_(tr.getAttribute('data-r')); }; });
+  }
+  function renderHeads() {
+    var h = D.heads; if (!h.length) { $('heads').innerHTML = '<div class="empty">No heads added yet. Until heads are added, cases are still saved here and an e-mail notice goes to the portal admin.</div>'; return; }
+    $('heads').innerHTML = '<table><thead><tr><th>Name</th><th>Designation</th><th>Unit</th><th>Categories</th><th>Level</th><th class="hm">Email</th><th>Telegram</th><th>Link code</th></tr></thead><tbody>' + h.map(function (x) {
+      return '<tr><td><b>' + esc(x.name) + '</b>' + (x.active ? '' : ' <span class="pill N">inactive</span>') + '</td><td>' + esc(x.desig) + '</td><td>' + esc(x.units) + '</td><td>' + esc(x.cats) + '</td><td>' + x.lvl + '</td><td class="hm">' + esc(x.email) + '</td><td>' + (x.linked ? '<span class="pill Closed">Linked</span>' : '<span class="pill New">Not linked</span>') + '</td><td><code>' + esc(x.code) + '</code></td></tr>';
+    }).join('') + '</tbody></table>';
+  }
+  [].forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { [].forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.classList.toggle('on', x === b); }); view = b.getAttribute('data-v'); $('casesV').classList.toggle('hide', view !== 'cases'); $('headsV').classList.toggle('hide', view !== 'heads'); }; });
+  $('testBtn').onclick = function () { $('testOut').textContent = 'Sending…'; jsonp({ action: 'grv_test', k: K }, function (d) { $('testOut').textContent = d && d.ok ? 'Telegram delivered to ' + d.telegramOk + ' of ' + d.heads + ' heads.' + (d.notLinked.length ? ' Not linked: ' + d.notLinked.join(', ') : '') : 'Failed – try again.'; }); };
+
+  function open_(ref) { cur = ref; var c = D.cases.filter(function (x) { return x.ref === ref; })[0]; if (!c) return; fill(c); $('dNote').value = ''; $('dReply').value = c.reply || ''; $('drawer').classList.add('on'); $('mask').classList.add('on'); }
+  function closeD() { cur = null; $('drawer').classList.remove('on'); $('mask').classList.remove('on'); }
+  $('dX').onclick = closeD; $('mask').onclick = closeD;
+  function fill(c) {
+    $('dRef').textContent = c.ref; $('dPill').innerHTML = '<span class="pill ' + esc(c.status.split(' ')[0]) + '">' + esc(c.status) + '</span>' + (c.urg === 'URGENT' ? ' <span class="pill U">URGENT</span>' : '');
+    var kv = [['Received', c.time], ['Unit', c.unit], ['Category', c.cat], ['Worker', c.conf === 'Yes' ? 'Confidential – identity not shared' : (c.wid || '–')], ['Phone', c.phone || '–'], ['Language', { kn: 'Kannada', hi: 'Hindi', te: 'Telugu', en: 'English' }[c.lang] || c.lang], ['Routed to', c.to], ['Escalation level', c.lvl], ['Acknowledged', c.ackBy ? c.ackBy + ' · ' + c.ackAt : '–'], ['Closed', c.closedAt ? c.closedBy + ' · ' + c.closedAt : '–']];
+    $('dBody').innerHTML = '<div class="kv">' + kv.map(function (r) { return '<div>' + r[0] + '</div><div>' + esc(r[1]) + '</div>'; }).join('') + '</div>' +
+      '<b>Message</b><div class="box">' + esc(c.msg || '(no text)') + '</div>' + (c.voice ? '<button id="play" style="border:0;background:var(--navy);color:#fff;border-radius:9px;padding:9px 14px;font:700 13px Inter;cursor:pointer;margin-bottom:12px">▶ Play voice note</button><div id="aud"></div>' : '') +
+      '<b>Action log</b><div class="box">' + esc(c.action || 'No action yet') + '</div>' + (c.reply ? '<b>Reply shown to worker</b><div class="box">' + esc(c.reply) + '</div>' : '') +
+      '<b>Notifications</b><div class="box" style="font-size:12px">' + esc(c.notified || '–') + '</div>';
+    if (c.voice) $('play').onclick = function () { var b = this; b.textContent = 'Loading…'; jsonp({ action: 'grv_voice', k: K, ref: c.ref, by: ME }, function (d) { if (d && d.ok) { $('aud').innerHTML = '<audio controls autoplay style="width:100%;margin-bottom:12px" src="data:' + d.mime + ';base64,' + d.data + '"></audio>'; b.remove(); } else b.textContent = 'Could not load – retry'; }); };
+    var closed = c.status === 'Closed';
+    [].forEach.call(document.querySelectorAll('.btns button'), function (b) { var s = b.getAttribute('data-s'); b.classList.toggle('hide', closed ? s !== 'Reopen' : s === 'Reopen'); });
+  }
+  [].forEach.call(document.querySelectorAll('.btns button'), function (b) {
+    b.onclick = function () {
+      var s = b.getAttribute('data-s'), note = $('dNote').value.trim();
+      if ((s === 'Closed' || s === 'Reopen') && !note) { toast('Please write the action taken / reason first.'); $('dNote').focus(); return; }
+      b.disabled = true;
+      jsonp({ action: 'grv_update', k: K, ref: cur, status: s, note: note, reply: $('dReply').value.trim(), by: ME }, function (d) { b.disabled = false; if (d && d.ok) { toast(d.msg); $('dNote').value = ''; load(); } else toast((d && d.error) || 'Network problem – try again'); });
+    };
+  });
+
+  if (K) jsonp({ action: 'grv_list', k: K }, function (d) { if (d && d.ok) start(d); else { ss.del('grvKey'); } });
+})();
+</script>
+</body>
+</html>

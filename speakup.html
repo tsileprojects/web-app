@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1b33">
+<title>TSPL Speak Up · ನಿಮ್ಮ ಧ್ವನಿ</title>
+<link rel="icon" href="img/tsilfaviconn.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+Kannada:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600;800&family=Noto+Sans+Telugu:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b1b33;--navy2:#13294b;--teal:#0e9f8e;--teal2:#0b7f72;--red:#d62828;--red2:#a61b1b;--ink:#0f172a;--mute:#5b6678;--line:#dfe5ee;--bg:#f3f6fa;--card:#fff;--gold:#c99a2e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Kannada","Noto Sans Devanagari","Noto Sans Telugu",Inter,system-ui,sans-serif;font-size:17px;line-height:1.45}
+body[data-l=hi]{font-family:"Noto Sans Devanagari",Inter,system-ui,sans-serif}
+body[data-l=te]{font-family:"Noto Sans Telugu",Inter,system-ui,sans-serif}
+body[data-l=en]{font-family:Inter,system-ui,sans-serif}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2) 60%,#1d3d6b);color:#fff;padding:16px 18px 64px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(14,159,142,.35),transparent 70%)}
+.brand{display:flex;align-items:center;gap:10px;font-family:Inter,sans-serif;position:relative;z-index:1}
+.brand img{height:34px;background:#fff;border-radius:8px;padding:3px}
+.brand b{font-size:16px;letter-spacing:.3px}.brand small{display:block;font-size:11px;opacity:.75;letter-spacing:1.5px;text-transform:uppercase}
+.unitchip{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:4px 10px;border-radius:20px;font:600 13px Inter,sans-serif}
+.langs{display:flex;gap:6px;margin:16px 0 4px;position:relative;z-index:1;flex-wrap:wrap}
+.langs button{flex:1;min-width:70px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:10px;padding:8px 4px;font-size:15px;font-weight:600;cursor:pointer}
+.langs button.on{background:#fff;color:var(--navy);border-color:#fff}
+h1{font-size:26px;margin:14px 0 4px;position:relative;z-index:1;font-weight:800}
+.sub{opacity:.88;font-size:15px;margin:0;position:relative;z-index:1;max-width:560px}
+main{max-width:620px;margin:-46px auto 0;padding:0 14px 40px;position:relative;z-index:2}
+.card{background:var(--card);border-radius:18px;box-shadow:0 10px 30px rgba(11,27,51,.10);padding:18px;margin-bottom:14px;border:1px solid var(--line)}
+.sos{display:block;width:100%;border:0;border-radius:16px;padding:18px 16px;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;font-size:21px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(214,40,40,.35);position:relative;overflow:hidden;font-family:inherit}
+.sos .ic{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.2);margin-right:10px;vertical-align:middle;font-size:22px;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}70%{box-shadow:0 0 0 14px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.hint{color:var(--mute);font-size:14px;margin:8px 2px 0}
+.step{font-weight:800;font-size:18px;margin:0 0 12px;color:var(--navy)}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cat{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px 10px;text-align:left;font-size:15px;font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:56px;font-family:inherit;color:var(--ink)}
+.cat .e{font-size:22px}.cat.on{border-color:var(--teal);background:#e8f7f5;box-shadow:inset 0 0 0 1px var(--teal)}
+textarea,input[type=text],input[type=tel],select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:17px;font-family:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,159,142,.15)}
+.or{text-align:center;color:var(--mute);font-size:13px;margin:10px 0;display:flex;align-items:center;gap:10px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.rec{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+.b-rec{background:var(--navy);color:#fff;flex:1}.b-rec.live{background:var(--red)}
+.b-ghost{background:#eef2f7;color:var(--ink)}
+.timer{font:700 16px Inter,monospace;color:var(--red);min-width:52px}
+audio{width:100%;margin-top:10px}
+label.tog{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;margin-bottom:10px}
+label.tog input{width:24px;height:24px;margin:2px 0 0;accent-color:var(--teal);flex:none}
+label.tog b{display:block}label.tog span{color:var(--mute);font-size:14px}
+.fl{font-size:14px;color:var(--mute);margin:10px 2px 6px;display:block;font-weight:600}
+.send{width:100%;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;font-size:19px;padding:16px;border-radius:14px;box-shadow:0 8px 20px rgba(14,159,142,.3)}
+.send:disabled{opacity:.6}
+.err{background:#fdecec;color:#8a1414;border-radius:10px;padding:10px 12px;font-size:15px;margin-top:10px;display:none}
+.promise{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#3b4659;background:#fff8e6;border:1px solid #f1dfb0;border-radius:12px;padding:12px}
+.promise .s{font-size:22px}
+.done{text-align:center}
+.done .tick{width:74px;height:74px;border-radius:50%;background:#e8f7f5;color:var(--teal);display:grid;place-items:center;font-size:40px;margin:4px auto 10px}
+.done.u .tick{background:#fdecec;color:var(--red)}
+.refbox{background:var(--navy);color:#fff;border-radius:14px;padding:14px;margin:14px 0;font-family:Inter,sans-serif}
+.refbox .r{font-size:22px;font-weight:800;letter-spacing:.5px;word-break:break-all}.refbox .p{font-size:15px;opacity:.85;margin-top:4px}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+.st{margin-top:12px;border-radius:12px;padding:12px;background:#f3f6fa;text-align:left;display:none}
+.st .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-weight:700;font-size:14px;background:#e0e7ff;color:#243b8a}
+.st .badge.Closed{background:#dcfce7;color:#166534}.st .badge.Acknowledged,.st .badge.In{background:#fef3c7;color:#92400e}
+.sheet{position:fixed;inset:0;background:rgba(11,27,51,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.sheet.on{display:flex}
+.sheet .in{background:#fff;width:100%;max-width:620px;border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 6px;color:var(--red);font-size:21px}
+.b-red{background:var(--red);color:#fff}
+footer{text-align:center;color:var(--mute);font:12px Inter,sans-serif;padding:10px 0 30px}
+.q{font-size:13px;color:var(--teal2);background:#e8f7f5;border-radius:10px;padding:8px 10px;margin-top:10px;display:none}
+.hide{display:none!important}
+.hp{position:absolute;left:-9999px;opacity:0}
+</style>
+</head>
+<body data-l="kn">
+<header>
+  <div class="brand"><img src="img/logo.png" alt="" onerror="this.style.display='none'"><div><b>TSPL Speak Up</b><small>Texport Syndicate</small></div><span class="unitchip" id="unitchip"></span></div>
+  <div class="langs" id="langs">
+    <button data-l="kn">ಕನ್ನಡ</button><button data-l="hi">हिंदी</button><button data-l="te">తెలుగు</button><button data-l="en">English</button>
+  </div>
+  <h1 data-t="title"></h1>
+  <p class="sub" data-t="sub"></p>
+</header>
+
+<main>
+ <section id="form">
+  <div class="card">
+    <button class="sos" id="sosBtn"><span class="ic">!</span><span data-t="sos"></span></button>
+    <p class="hint" data-t="sosHint"></p>
+  </div>
+
+  <div class="card" id="unitCard">
+    <p class="step" data-t="unit"></p>
+    <select id="unit"><option value="">—</option><option>FIPL</option><option>TS2</option><option>TS4</option><option>TS9</option><option>AP2</option><option value="HO">HO</option></select>
+  </div>
+
+  <div class="card">
+    <p class="step" data-t="s1"></p>
+    <div class="cats" id="cats"></div>
+  </div>
+
+  <div class="card">
+    <p class="step" data-t="s2"></p>
+    <textarea id="msg" maxlength="3000"></textarea>
+    <div class="or" data-t="or"></div>
+    <div class="rec">
+      <button class="btn b-rec" id="recBtn" type="button"></button>
+      <span class="timer hide" id="timer">0:00</span>
+      <button class="btn b-ghost hide" id="delRec" type="button" data-t="del"></button>
+    </div>
+    <audio id="player" controls class="hide"></audio>
+    <div class="err" id="micErr" data-t="micErr"></div>
+  </div>
+
+  <div class="card">
+    <p class="step" data-t="s3"></p>
+    <label class="tog"><input type="checkbox" id="conf"><div><b data-t="conf"></b><span data-t="confHint"></span></div></label>
+    <div id="idBox">
+      <span class="fl" data-t="wid"></span><input type="text" id="wid" maxlength="30" autocomplete="off" inputmode="text">
+      <span class="fl" data-t="phone"></span><input type="tel" id="phone" maxlength="13" inputmode="tel">
+    </div>
+    <label class="tog" style="margin-top:12px"><input type="checkbox" id="top"><div><b data-t="top"></b><span data-t="topHint"></span></div></label>
+    <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  </div>
+
+  <button class="btn send" id="sendBtn" data-t="send"></button>
+  <div class="err" id="err"></div>
+  <div class="q" id="queued" data-t="queued"></div>
+
+  <div class="card" style="margin-top:14px">
+    <p class="step" data-t="check"></p>
+    <div class="row2"><input type="text" id="cRef" placeholder="TSPL-TS9-…" autocomplete="off" style="text-transform:uppercase"><input type="tel" id="cPin" placeholder="PIN" maxlength="4" style="max-width:110px"></div>
+    <button class="btn b-ghost" id="cBtn" style="width:100%;margin-top:8px" data-t="check"></button>
+    <div class="st" id="cOut"></div>
+  </div>
+
+  <div class="promise"><span class="s">🛡</span><span data-t="promise"></span></div>
+ </section>
+
+ <section id="doneBox" class="hide">
+  <div class="card done" id="doneCard">
+    <div class="tick" id="doneTick">✓</div>
+    <h2 data-t="doneT" style="margin:0 0 6px"></h2>
+    <p id="doneMsg" style="color:var(--mute);margin:0"></p>
+    <div class="refbox"><div style="font-size:13px;opacity:.75" data-t="ref"></div><div class="r" id="dRef"></div><div class="p">PIN: <b id="dPin"></b></div></div>
+    <button class="btn send" id="newBtn" data-t="new"></button>
+  </div>
+  <div class="promise"><span class="s">🛡</span><span data-t="promise"></span></div>
+ </section>
+ <footer>TSPL Speak Up · Texport Syndicate · <span id="ver">v1.0</span></footer>
+</main>
+
+<div class="sheet" id="sheet"><div class="in">
+  <h3 data-t="sosQ"></h3>
+  <p class="hint" style="margin-top:0" data-t="sosHint"></p>
+  <span class="fl" data-t="where"></span><input type="text" id="where" maxlength="200">
+  <div class="row2" style="margin-top:14px"><button class="btn b-ghost" id="sosNo" data-t="cancel"></button><button class="btn b-red" id="sosYes" data-t="sosYes"></button></div>
+</div></div>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://script.google.com/macros/s/AKfycbz4dLAQFFJ1yxrHJZrQRtzThsVHRuVcJz3ZrYb3SBMTXIVq6NonUXgDWqnVzE-9b9k0/exec';
+  var T = {
+    kn: { title: 'ನಿಮ್ಮ ಧ್ವನಿ – ಮಾತನಾಡಿ', sub: 'ನಿಮ್ಮ ಸಮಸ್ಯೆಯನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ತಿಳಿಸಿ. ನಿಮ್ಮ ದೂರು ನೇರವಾಗಿ ಕಂಪನಿಯ ಮುಖ್ಯಸ್ಥರಿಗೆ ತಲುಪುತ್ತದೆ. ನಿಮ್ಮ ಲೈನ್‌ನಲ್ಲಿ ಯಾರಿಗೂ ಕಾಣುವುದಿಲ್ಲ.',
+      sos: 'ತುರ್ತು – ನನಗೆ ಈಗಲೇ ಸಹಾಯ ಬೇಕು', sosHint: 'ಅಪಾಯ, ಕಿರುಕುಳ ಅಥವಾ ಯಾರಿಗಾದರೂ ಗಾಯವಾದರೆ ಒತ್ತಿರಿ. ಮುಖ್ಯಸ್ಥರಿಗೆ ತಕ್ಷಣ ಎಚ್ಚರಿಕೆ ಹೋಗುತ್ತದೆ.', sosQ: 'ಈಗ ತುರ್ತು ಎಚ್ಚರಿಕೆ ಕಳುಹಿಸಬೇಕೇ?', where: 'ನೀವು ಎಲ್ಲಿದ್ದೀರಿ? (ಲೈನ್ / ಮಹಡಿ – ಐಚ್ಛಿಕ)', sosYes: 'ಹೌದು, ಕಳುಹಿಸಿ', cancel: 'ರದ್ದು',
+      unit: 'ನಿಮ್ಮ ಕಾರ್ಖಾನೆ', s1: '1. ಸಮಸ್ಯೆ ಯಾವುದರ ಬಗ್ಗೆ?', s2: '2. ತಿಳಿಸಿ – ಬರೆಯಿರಿ ಅಥವಾ ನಿಮ್ಮ ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ', ph: 'ಏನಾಯಿತು, ಎಲ್ಲಿ, ಯಾವಾಗ ಎಂದು ಬರೆಯಿರಿ…', or: 'ಅಥವಾ',
+      rec: '🎙 ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ', stop: '⏹ ನಿಲ್ಲಿಸಿ', del: 'ಅಳಿಸಿ', recd: '✓ ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಆಗಿದೆ – ಮತ್ತೆ ರೆಕಾರ್ಡ್', micErr: 'ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿ ಇಲ್ಲ. ದಯವಿಟ್ಟು ಬರೆಯಿರಿ.',
+      s3: '3. ನೀವು ಯಾರು?', conf: 'ನನ್ನ ಹೆಸರು ಗೌಪ್ಯವಾಗಿಡಿ', confHint: 'ನಿಮ್ಮ ID ಮತ್ತು ಫೋನ್ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ. ರೆಫರೆನ್ಸ್ ಸಂಖ್ಯೆಯಿಂದ ಸ್ಥಿತಿ ನೋಡಬಹುದು.', wid: 'ಉದ್ಯೋಗಿ / ಟೋಕನ್ ಸಂಖ್ಯೆ', phone: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ, ಮರಳಿ ಕರೆಗಾಗಿ)',
+      top: 'ನೇರವಾಗಿ ಉನ್ನತ ಆಡಳಿತಕ್ಕೆ ಕಳುಹಿಸಿ', topHint: 'ಸಮಸ್ಯೆ ನಿಮ್ಮ ಸೂಪರ್‌ವೈಸರ್ ಅಥವಾ HR ಬಗ್ಗೆ ಇದ್ದರೆ ಇದನ್ನು ಬಳಸಿ.', send: 'ದೂರು ಕಳುಹಿಸಿ', sending: 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…',
+      need: 'ದಯವಿಟ್ಟು ವಿಷಯ ಆಯ್ಕೆ ಮಾಡಿ ಮತ್ತು ಸಮಸ್ಯೆ ಬರೆಯಿರಿ ಅಥವಾ ರೆಕಾರ್ಡ್ ಮಾಡಿ.', needId: 'ನಿಮ್ಮ ಉದ್ಯೋಗಿ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ, ಅಥವಾ "ಹೆಸರು ಗೌಪ್ಯ" ಆಯ್ಕೆ ಮಾಡಿ.', needUnit: 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಕಾರ್ಖಾನೆ ಆಯ್ಕೆ ಮಾಡಿ.',
+      doneT: 'ಸ್ವೀಕರಿಸಲಾಗಿದೆ. ಧನ್ಯವಾದಗಳು.', doneM: 'ನಿಮ್ಮ ದೂರು ಮುಖ್ಯಸ್ಥರಿಗೆ ತಲುಪಿದೆ. ಸ್ಥಿತಿ ನೋಡಲು ಈ ಸಂಖ್ಯೆ ಮತ್ತು PIN ಬರೆದಿಟ್ಟುಕೊಳ್ಳಿ ಅಥವಾ ಫೋಟೋ ತೆಗೆಯಿರಿ.', doneU: 'ಸಹಾಯ ಬರುತ್ತಿದೆ. ಸುರಕ್ಷಿತ ಸ್ಥಳದಲ್ಲಿರಿ.',
+      ref: 'ರೆಫರೆನ್ಸ್ ಸಂಖ್ಯೆ', new: 'ಹೊಸ ದೂರು', check: 'ದೂರಿನ ಸ್ಥಿತಿ ನೋಡಿ', reply: 'ಕಂಪನಿಯ ಉತ್ತರ', notfound: 'ಸಂಖ್ಯೆ ಅಥವಾ PIN ಸರಿಯಿಲ್ಲ.',
+      st: { New: 'ಸ್ವೀಕರಿಸಲಾಗಿದೆ', Acknowledged: 'ಮುಖ್ಯಸ್ಥರು ನೋಡಿದ್ದಾರೆ', 'In progress': 'ಕ್ರಮ ನಡೆಯುತ್ತಿದೆ', Closed: 'ಪರಿಹರಿಸಲಾಗಿದೆ' },
+      promise: 'ದೂರು ನೀಡಿದ್ದಕ್ಕಾಗಿ ನಿಮ್ಮ ವಿರುದ್ಧ ಯಾವುದೇ ಕ್ರಮ ಇರುವುದಿಲ್ಲ. ಪ್ರತೀಕಾರ ಸಂಪೂರ್ಣ ನಿಷೇಧ. ನಿಮ್ಮ ಮಾಹಿತಿ ಗೌಪ್ಯವಾಗಿರುತ್ತದೆ.',
+      neterr: 'ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', queued: 'ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ – ನಿಮ್ಮ ದೂರು ಉಳಿಸಲಾಗಿದೆ, ಇಂಟರ್ನೆಟ್ ಬಂದ ತಕ್ಷಣ ತಾನಾಗಿಯೇ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.',
+      limit: 'ಈ ಫೋನ್‌ನಿಂದ ಹೆಚ್ಚು ಸಂದೇಶಗಳು ಬಂದಿವೆ. ಒಂದು ಗಂಟೆ ನಂತರ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ HR ಅನ್ನು ಭೇಟಿ ಮಾಡಿ.', closed: 'ಹಾಟ್‌ಲೈನ್ ತಾತ್ಕಾಲಿಕವಾಗಿ ಮುಚ್ಚಿದೆ. ದಯವಿಟ್ಟು HR ಅನ್ನು ಭೇಟಿ ಮಾಡಿ.',
+      cats: { pay: 'ಸಂಬಳ / PF / ESI', safety: 'ಸುರಕ್ಷತೆ / ಆರೋಗ್ಯ', harass: 'ಕಿರುಕುಳ / ಕೆಟ್ಟ ವರ್ತನೆ', hours: 'ಕೆಲಸದ ಸಮಯ / OT / ರಜೆ', facility: 'ನೀರು / ಕ್ಯಾಂಟೀನ್ / ಶೌಚಾಲಯ', idea: 'ಸಲಹೆ', other: 'ಇತರೆ' } },
+    hi: { title: 'अपनी बात कहें', sub: 'अपनी समस्या सुरक्षित रूप से बताइए। आपकी शिकायत सीधे कंपनी के प्रमुखों तक पहुँचती है। आपकी लाइन में किसी को नहीं दिखेगी।',
+      sos: 'तुरंत – मुझे अभी मदद चाहिए', sosHint: 'खतरा, उत्पीड़न या किसी को चोट लगने पर दबाएँ। प्रमुखों को तुरंत सूचना जाती है।', sosQ: 'क्या अभी तुरंत अलर्ट भेजें?', where: 'आप कहाँ हैं? (लाइन / फ्लोर – वैकल्पिक)', sosYes: 'हाँ, भेजें', cancel: 'रद्द करें',
+      unit: 'आपकी फ़ैक्टरी', s1: '1. समस्या किस बारे में है?', s2: '2. बताइए – लिखिए या अपनी आवाज़ रिकॉर्ड कीजिए', ph: 'क्या हुआ, कहाँ और कब – लिखिए…', or: 'या',
+      rec: '🎙 आवाज़ रिकॉर्ड करें', stop: '⏹ रोकें', del: 'हटाएँ', recd: '✓ आवाज़ रिकॉर्ड हो गई – फिर से रिकॉर्ड', micErr: 'माइक्रोफ़ोन की अनुमति नहीं है। कृपया लिखिए।',
+      s3: '3. आप कौन हैं?', conf: 'मेरा नाम गुप्त रखें', confHint: 'आपकी ID और फ़ोन सेव नहीं होंगे। रेफ़रेंस नंबर से स्थिति देख सकते हैं।', wid: 'कर्मचारी / टोकन नंबर', phone: 'मोबाइल नंबर (वैकल्पिक, वापस कॉल के लिए)',
+      top: 'सीधे शीर्ष प्रबंधन को भेजें', topHint: 'अगर समस्या आपके सुपरवाइज़र या HR के बारे में है तो इसे चुनें।', send: 'शिकायत भेजें', sending: 'भेजा जा रहा है…',
+      need: 'कृपया विषय चुनें और समस्या लिखें या रिकॉर्ड करें।', needId: 'अपना कर्मचारी नंबर डालें, या "नाम गुप्त रखें" चुनें।', needUnit: 'कृपया अपनी फ़ैक्टरी चुनें।',
+      doneT: 'प्राप्त हुआ। धन्यवाद।', doneM: 'आपकी शिकायत प्रमुखों तक पहुँच गई है। स्थिति देखने के लिए यह नंबर और PIN लिख लें या फ़ोटो ले लें।', doneU: 'मदद आ रही है। सुरक्षित जगह पर रहें।',
+      ref: 'रेफ़रेंस नंबर', new: 'नई शिकायत', check: 'शिकायत की स्थिति देखें', reply: 'कंपनी का जवाब', notfound: 'नंबर या PIN सही नहीं है।',
+      st: { New: 'प्राप्त', Acknowledged: 'प्रमुख ने देख लिया', 'In progress': 'कार्रवाई जारी', Closed: 'हल हो गया' },
+      promise: 'शिकायत करने पर आपके खिलाफ़ कोई कार्रवाई नहीं होगी। बदले की कार्रवाई पूरी तरह मना है। आपकी जानकारी गोपनीय रहेगी।',
+      neterr: 'भेजा नहीं जा सका। इंटरनेट जाँचें और फिर कोशिश करें।', queued: 'इंटरनेट नहीं है – आपकी शिकायत सेव है, इंटरनेट आते ही अपने आप भेज दी जाएगी।',
+      limit: 'इस फ़ोन से बहुत संदेश आए हैं। एक घंटे बाद कोशिश करें या HR से मिलें।', closed: 'हॉटलाइन अभी बंद है। कृपया HR से मिलें।',
+      cats: { pay: 'वेतन / PF / ESI', safety: 'सुरक्षा / स्वास्थ्य', harass: 'उत्पीड़न / बुरा व्यवहार', hours: 'काम के घंटे / OT / छुट्टी', facility: 'पानी / कैंटीन / शौचालय', idea: 'सुझाव', other: 'अन्य' } },
+    te: { title: 'మీ మాట చెప్పండి', sub: 'మీ సమస్యను సురక్షితంగా తెలియజేయండి. మీ ఫిర్యాదు నేరుగా కంపెనీ అధిపతులకు చేరుతుంది. మీ లైన్‌లో ఎవరికీ కనిపించదు.',
+      sos: 'అత్యవసరం – నాకు ఇప్పుడే సహాయం కావాలి', sosHint: 'ప్రమాదం, వేధింపు లేదా ఎవరైనా గాయపడితే నొక్కండి. అధిపతులకు వెంటనే సమాచారం వెళ్తుంది.', sosQ: 'ఇప్పుడు అత్యవసర హెచ్చరిక పంపాలా?', where: 'మీరు ఎక్కడ ఉన్నారు? (లైన్ / ఫ్లోర్ – ఐచ్ఛికం)', sosYes: 'అవును, పంపండి', cancel: 'రద్దు',
+      unit: 'మీ ఫ్యాక్టరీ', s1: '1. సమస్య దేని గురించి?', s2: '2. చెప్పండి – రాయండి లేదా మీ గొంతు రికార్డ్ చేయండి', ph: 'ఏమి జరిగింది, ఎక్కడ, ఎప్పుడు – రాయండి…', or: 'లేదా',
+      rec: '🎙 వాయిస్ రికార్డ్ చేయండి', stop: '⏹ ఆపండి', del: 'తొలగించు', recd: '✓ వాయిస్ రికార్డ్ అయింది – మళ్ళీ రికార్డ్', micErr: 'మైక్రోఫోన్ అనుమతి లేదు. దయచేసి రాయండి.',
+      s3: '3. మీరు ఎవరు?', conf: 'నా పేరు గోప్యంగా ఉంచండి', confHint: 'మీ ID, ఫోన్ సేవ్ చేయబడవు. రిఫరెన్స్ నంబర్‌తో స్థితి చూడవచ్చు.', wid: 'ఉద్యోగి / టోకెన్ నంబర్', phone: 'మొబైల్ నంబర్ (ఐచ్ఛికం, తిరిగి కాల్ కోసం)',
+      top: 'నేరుగా ఉన్నత యాజమాన్యానికి పంపండి', topHint: 'సమస్య మీ సూపర్‌వైజర్ లేదా HR గురించి అయితే దీన్ని ఎంచుకోండి.', send: 'ఫిర్యాదు పంపండి', sending: 'పంపుతోంది…',
+      need: 'దయచేసి విషయం ఎంచుకుని సమస్యను రాయండి లేదా రికార్డ్ చేయండి.', needId: 'మీ ఉద్యోగి నంబర్ ఇవ్వండి, లేదా "పేరు గోప్యం" ఎంచుకోండి.', needUnit: 'దయచేసి మీ ఫ్యాక్టరీ ఎంచుకోండి.',
+      doneT: 'అందింది. ధన్యవాదాలు.', doneM: 'మీ ఫిర్యాదు అధిపతులకు చేరింది. స్థితి చూడటానికి ఈ నంబర్, PIN రాసుకోండి లేదా ఫోటో తీసుకోండి.', doneU: 'సహాయం వస్తోంది. సురక్షిత ప్రదేశంలో ఉండండి.',
+      ref: 'రిఫరెన్స్ నంబర్', new: 'కొత్త ఫిర్యాదు', check: 'ఫిర్యాదు స్థితి చూడండి', reply: 'కంపెనీ సమాధానం', notfound: 'నంబర్ లేదా PIN సరికాదు.',
+      st: { New: 'అందింది', Acknowledged: 'అధిపతి చూశారు', 'In progress': 'చర్య జరుగుతోంది', Closed: 'పరిష్కరించబడింది' },
+      promise: 'ఫిర్యాదు చేసినందుకు మీపై ఎలాంటి చర్య ఉండదు. ప్రతీకారం పూర్తిగా నిషేధం. మీ సమాచారం గోప్యంగా ఉంటుంది.',
+      neterr: 'పంపలేకపోయాం. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.', queued: 'ఇంటర్నెట్ లేదు – మీ ఫిర్యాదు సేవ్ అయింది, ఇంటర్నెట్ వచ్చిన వెంటనే దానంతట అదే పంపబడుతుంది.',
+      limit: 'ఈ ఫోన్ నుండి చాలా సందేశాలు వచ్చాయి. ఒక గంట తర్వాత ప్రయత్నించండి లేదా HR ని కలవండి.', closed: 'హాట్‌లైన్ ప్రస్తుతం మూసి ఉంది. దయచేసి HR ని కలవండి.',
+      cats: { pay: 'జీతం / PF / ESI', safety: 'భద్రత / ఆరోగ్యం', harass: 'వేధింపు / చెడు ప్రవర్తన', hours: 'పని గంటలు / OT / సెలవు', facility: 'నీరు / క్యాంటీన్ / మరుగుదొడ్డి', idea: 'సూచన', other: 'ఇతర' } },
+    en: { title: 'Speak Up', sub: 'Tell us your problem safely. Your complaint goes directly to the company heads. No one in your line will see it.',
+      sos: 'URGENT – I need help now', sosHint: 'Press if you are in danger, being harassed, or someone is hurt. The heads are alerted at once.', sosQ: 'Send an URGENT alert now?', where: 'Where are you? (line / floor – optional)', sosYes: 'Yes, send', cancel: 'Cancel',
+      unit: 'Your factory', s1: '1. What is the problem about?', s2: '2. Tell us – type or record your voice', ph: 'Write what happened, where and when…', or: 'or',
+      rec: '🎙 Record voice', stop: '⏹ Stop', del: 'Delete', recd: '✓ Voice recorded – record again', micErr: 'Microphone not allowed. Please type instead.',
+      s3: '3. Who are you?', conf: 'Keep my name secret (confidential)', confHint: 'Your ID and phone are not saved. You can still check the status with your reference number.', wid: 'Employee / token number', phone: 'Mobile number (optional, for a call back)',
+      top: 'Send directly to top management', topHint: 'Use this if the problem is about your supervisor or HR.', send: 'Send complaint', sending: 'Sending…',
+      need: 'Please choose a topic and write or record your problem.', needId: 'Enter your employee number, or choose "Keep my name secret".', needUnit: 'Please choose your factory.',
+      doneT: 'Received. Thank you.', doneM: 'Your complaint has reached the heads. Write down or take a photo of this number and PIN to check the status.', doneU: 'Help is on the way. Stay in a safe place.',
+      ref: 'Reference no.', new: 'New complaint', check: 'Check complaint status', reply: 'Reply from the company', notfound: 'Number or PIN is not correct.',
+      st: { New: 'Received', Acknowledged: 'Seen by the head', 'In progress': 'Action in progress', Closed: 'Resolved' },
+      promise: 'No action will be taken against you for raising a complaint. Retaliation is strictly prohibited. Your details are kept confidential.',
+      neterr: 'Could not send. Check the internet and try again.', queued: 'No internet – your complaint is saved and will be sent automatically as soon as the internet is back.',
+      limit: 'Too many messages from this phone. Please try after one hour or meet HR.', closed: 'The hotline is closed for now. Please meet HR.',
+      cats: { pay: 'Wages / PF / ESI', safety: 'Safety / health', harass: 'Harassment / bad behaviour', hours: 'Working hours / OT / leave', facility: 'Water / canteen / toilet', idea: 'Suggestion', other: 'Other' } }
+  };
+  var ICON = { pay: '💰', safety: '⛑️', harass: '🚫', hours: '⏰', facility: '🚰', idea: '💡', other: '📝' };
+  var $ = function (id) { return document.getElementById(id); };
+  var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var L = ls.get('su_lang') || 'kn', cat = '', audio = '', rec = null, chunks = [], tmr = null, t0 = 0;
+  var dev = ls.get('su_dev'); if (!dev) { dev = 'd' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); ls.set('su_dev', dev); }
+  var qs = new URLSearchParams(location.search), U = (qs.get('u') || '').toUpperCase();
+  if (['FIPL', 'TS2', 'TS4', 'TS9', 'AP2', 'HO'].indexOf(U) >= 0) { $('unit').value = U; $('unitCard').classList.add('hide'); $('unitchip').textContent = U; } else { $('unitchip').classList.add('hide'); }
+
+  function t(k) { return T[L][k] || T.en[k] || ''; }
+  function paint() {
+    document.body.setAttribute('data-l', L); document.documentElement.lang = L;
+    [].forEach.call(document.querySelectorAll('[data-t]'), function (el) { el.textContent = t(el.getAttribute('data-t')); });
+    [].forEach.call(document.querySelectorAll('#langs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-l') === L); });
+    $('msg').placeholder = t('ph');
+    var c = $('cats'); c.innerHTML = '';
+    Object.keys(T.en.cats).forEach(function (k) { var b = document.createElement('button'); b.type = 'button'; b.className = 'cat' + (k === cat ? ' on' : ''); b.innerHTML = '<span class="e">' + ICON[k] + '</span><span></span>'; b.lastChild.textContent = T[L].cats[k]; b.onclick = function () { cat = k; paint(); }; c.appendChild(b); });
+    $('recBtn').textContent = rec ? t('stop') : audio ? t('recd') : t('rec');
+  }
+  [].forEach.call(document.querySelectorAll('#langs button'), function (b) { b.onclick = function () { L = b.getAttribute('data-l'); ls.set('su_lang', L); paint(); }; });
+  $('conf').onchange = function () { $('idBox').classList.toggle('hide', this.checked); };
+
+  // ---------- voice recording ----------
+  $('recBtn').onclick = function () {
+    $('micErr').style.display = 'none';
+    if (rec) { rec.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { $('micErr').style.display = 'block'; return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      var opt = {}; ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].some(function (m) { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { opt.mimeType = m; return true; } });
+      opt.audioBitsPerSecond = 32000;
+      rec = new MediaRecorder(st, opt); chunks = [];
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        st.getTracks().forEach(function (x) { x.stop(); }); clearInterval(tmr); $('timer').classList.add('hide');
+        var blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); rec = null;
+        var fr = new FileReader(); fr.onload = function () { audio = fr.result; $('player').src = URL.createObjectURL(blob); $('player').classList.remove('hide'); $('delRec').classList.remove('hide'); paint(); }; fr.readAsDataURL(blob);
+      };
+      rec.start(1000); t0 = Date.now(); $('timer').classList.remove('hide'); $('timer').textContent = '0:00'; $('recBtn').classList.add('live');
+      tmr = setInterval(function () { var s = Math.floor((Date.now() - t0) / 1000); $('timer').textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); if (s >= 120 && rec) rec.stop(); }, 500);
+      paint();
+    }).catch(function () { $('micErr').style.display = 'block'; });
+  };
+  var _paint = paint; paint = function () { _paint(); $('recBtn').classList.toggle('live', !!rec); };
+  $('delRec').onclick = function () { audio = ''; $('player').classList.add('hide'); $('player').removeAttribute('src'); this.classList.add('hide'); paint(); };
+
+  // ---------- sending (with offline queue and retry) ----------
+  function post(body) {
+    return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' }).then(function (r) { return r.json(); });
+  }
+  function queue(body) { var q = []; try { q = JSON.parse(ls.get('su_q') || '[]'); } catch (e) {} body.queued = 1; q.push(body); ls.set('su_q', JSON.stringify(q.slice(-5))); }
+  function flush() {
+    var q = []; try { q = JSON.parse(ls.get('su_q') || '[]'); } catch (e) {} if (!q.length || !navigator.onLine) return;
+    var b = q.shift(); post(b).then(function (r) { if (r && r.ok) { ls.set('su_q', JSON.stringify(q)); remember(r); $('queued').style.display = 'none'; flush(); } }).catch(function () {});
+  }
+  function remember(r) { var m = []; try { m = JSON.parse(ls.get('su_mine') || '[]'); } catch (e) {} m.unshift({ ref: r.ref, pin: r.pin }); ls.set('su_mine', JSON.stringify(m.slice(0, 10))); }
+  window.addEventListener('online', flush); setInterval(flush, 20000); flush();
+
+  function showErr(m) { var e = $('err'); e.textContent = m; e.style.display = m ? 'block' : 'none'; }
+  function submit(urgent) {
+    showErr('');
+    var unit = $('unit').value, conf = $('conf').checked, wid = $('wid').value.trim(), msg = $('msg').value.trim();
+    if (urgent) { var w = $('where').value.trim(); msg = (w ? 'Location: ' + w + '\n' : '') + msg; }
+    if (!unit) { if (urgent) unit = 'HO'; else { showErr(t('needUnit')); $('unitCard').scrollIntoView({ behavior: 'smooth' }); return; } }
+    if (!urgent && (!cat || (!msg && !audio))) { showErr(t('need')); return; }
+    if (!urgent && !conf && !wid) { showErr(t('needId')); return; }
+    var body = { action: 'grv_submit', unit: unit, cat: urgent ? 'sos' : cat, urgent: !!urgent, conf: conf, wid: conf ? '' : wid, phone: conf ? '' : $('phone').value.trim(), msg: msg, audio: audio, lang: L, to: $('top').checked ? 'top' : 'auto', dev: dev, ch: 'QR web', hp: $('hp').value };
+    var btn = urgent ? $('sosYes') : $('sendBtn'); btn.disabled = true; var old = btn.textContent; btn.textContent = t('sending');
+    post(body).then(function (r) {
+      btn.disabled = false; btn.textContent = old;
+      if (r && r.ok) { remember(r); done(r, urgent); }
+      else if (r && r.closed) showErr(t('closed'));
+      else if (r && r.error === 'limit') showErr(t('limit'));
+      else if (r && r.error === 'empty') showErr(t('need'));
+      else showErr(t('neterr'));
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = old; queue(body); $('queued').style.display = 'block'; $('sheet').classList.remove('on');
+    });
+  }
+  function done(r, urgent) {
+    $('sheet').classList.remove('on'); $('form').classList.add('hide'); $('doneBox').classList.remove('hide');
+    $('dRef').textContent = r.ref; $('dPin').textContent = r.pin; $('doneMsg').textContent = urgent ? t('doneU') + ' ' + t('doneM') : t('doneM');
+    $('doneCard').classList.toggle('u', !!urgent); $('doneTick').textContent = urgent ? '🚨' : '✓'; window.scrollTo(0, 0);
+  }
+  $('sendBtn').onclick = function () { submit(false); };
+  $('sosBtn').onclick = function () { $('sheet').classList.add('on'); };
+  $('sosNo').onclick = function () { $('sheet').classList.remove('on'); };
+  $('sosYes').onclick = function () { submit(true); };
+  $('newBtn').onclick = function () { location.reload(); };
+
+  // ---------- status check (JSONP) ----------
+  function jsonp(params, cb) {
+    var n = 'su_cb' + Date.now(), s = document.createElement('script'), tm = setTimeout(function () { cb(null); clean(); }, 20000);
+    function clean() { try { delete window[n]; } catch (e) { window[n] = undefined; } s.remove(); }
+    window[n] = function (d) { clearTimeout(tm); cb(d); clean(); };
+    params.callback = n; s.src = API + '?' + new URLSearchParams(params).toString(); s.onerror = function () { clearTimeout(tm); cb(null); clean(); }; document.body.appendChild(s);
+  }
+  try { var mine = JSON.parse(ls.get('su_mine') || '[]'); if (mine[0]) { $('cRef').value = mine[0].ref; $('cPin').value = mine[0].pin; } } catch (e) {}
+  $('cBtn').onclick = function () {
+    var o = $('cOut'); o.style.display = 'block'; o.textContent = '…';
+    jsonp({ action: 'grv_status', ref: $('cRef').value.trim().toUpperCase(), pin: $('cPin').value.trim(), dev: dev }, function (d) {
+      if (!d) { o.textContent = t('neterr'); return; }
+      if (!d.ok) { o.textContent = d.error === 'limit' ? t('limit') : t('notfound'); return; }
+      o.innerHTML = '<div style="font-family:Inter,sans-serif;font-weight:800"></div><div style="margin:6px 0"><span class="badge"></span></div><div class="hint" style="margin:0"></div><div class="rp" style="margin-top:8px"></div>';
+      o.children[0].textContent = d.ref; var b = o.querySelector('.badge'); b.textContent = (T[L].st[d.status] || d.status); b.className = 'badge ' + String(d.status).split(' ')[0];
+      o.children[2].textContent = d.received + (d.closed ? ' → ' + d.closed : '');
+      if (d.reply) { o.querySelector('.rp').innerHTML = '<b></b><div></div>'; o.querySelector('.rp b').textContent = t('reply') + ':'; o.querySelector('.rp div').textContent = d.reply; }
+    });
+  };
+  paint();
+})();
+</script>
+</body>
+</html>
