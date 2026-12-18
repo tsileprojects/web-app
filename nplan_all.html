@@ -229,6 +229,13 @@ tr.tot td{font-weight:700;background:#EEF2F7}
       (F.scope === 'ALL' && EMBON ? ' ' + e : '') + (LOCK ? '' : ' To buy = short less CMD stock.' + (F.scope === 'ALL' ? '' : ' CMD stock is shared: use All factories + EMB before buying.'));
   }
 
+  // same needle system and size in another brand (FFG / SAN10 / RG ...) that is in stock
+  function alt(k) {
+    var s = split(k), sys = s.type.slice(s.type.indexOf('-') + 1), got = {};
+    if (S) Object.keys(S).forEach(function (u) { Object.keys(S[u]).forEach(function (k2) { var t = split(k2);
+      if (k2 !== k && t.type.slice(t.type.indexOf('-') + 1) === sys && t.size === s.size && t.nm === s.nm && pos(S[u][k2]) > 0) { var g = got[t.type] = got[t.type] || []; g.push(u + ' ' + n0(S[u][k2])); } }); });
+    return Object.keys(got).map(function (t) { return t + ' (' + got[t].join(', ') + ')'; });
+  }
   /* data checks: things in the stock or plan sheets that make the order wrong */
   function checks() {
     var out = [], b = base(), y = new Date(Date.now() - 864e5); if (y.getDay() === 0) y = new Date(y.getTime() - 864e5);
@@ -240,7 +247,8 @@ tr.tot td{font-weight:700;background:#EEF2F7}
     if (F.scope !== 'DEPT') {
       b.us.forEach(function (u) { if (u !== 'EMB' && F.scope !== 'EMB' && !Object.keys((P[u] || {})[F.mon] || {}).length && P[u]) out.push(['bad', u + ' has no needle plan for ' + ml(F.mon)]); });
       var miss = b.rows.filter(function (r) { var inS = false; b.us.forEach(function (u) { if (u !== 'EMB' && S && S[u] && S[u][r.key] !== undefined) inS = true; }); return !inS && !(S && S.CMD && S.CMD[r.key] !== undefined); });
-      miss.forEach(function (r) { out.push(['info', nice(r.key) + ' is planned (' + n0(r.tot) + ') but not kept in any stock sheet yet - the full quantity is to be bought']); });
+      miss.forEach(function (r) { var a = alt(r.key); out.push([a.length ? 'bad' : 'info', nice(r.key) + ' is planned (' + n0(r.tot) + ') but this brand is not in any stock sheet - the full quantity is counted as to buy' +
+        (a.length ? '. Same needle in another brand is in stock: ' + a.join('; ') + ' - check the brand in the plan / issue entry, or use it instead of buying' : '')]); });
     }
     if (EMBON && E && (F.scope === 'ALL' || F.scope === 'EMB')) out.push(['info', 'EMB plan is based on ' + n0(Object.keys(E.last).concat(Object.keys(E.prev)).reduce(function (a, k, i, arr) { return arr.indexOf(k) === i ? a + (E.last[k] || 0) + (E.prev[k] || 0) : a; }, 0)) + ' needles replaced in the last ' + EDAYS + ' days']);
     return out;
