@@ -236,7 +236,10 @@ function scanSheets_() {
     const wanted = String(r[1] || '').trim();
     const out = [];
     try {
-      const book = SpreadsheetApp.openById(id);
+      let book;
+      try { book = SpreadsheetApp.openById(id); }
+      catch (e1) { if (!/timed out|temporar|try again|unavailable|Service error/i.test(e1.message)) throw e1; Utilities.sleep(5000); book = SpreadsheetApp.openById(id); }   // one retry: Google sometimes times out for a moment
+      autoResolve_('SHEET|' + id, 'Sheet opens again');
       const tabs = wanted ? [book.getSheetByName(wanted)].filter(Boolean) : book.getSheets();
       if (wanted && !tabs.length) throw new Error('Tab "' + wanted + '" not found');
       tabs.forEach(t => {
@@ -265,6 +268,7 @@ function scanSheets_() {
       r[3] = out.length ? out.join(' | ') : 'OK';
     } catch (e) {
       r[3] = 'Cannot open: ' + e.message;
+      if (/timed out|temporar|try again|unavailable|Service error/i.test(e.message)) { r[3] += ' (Google busy - retried, will check again next scan)'; r[4] = new Date(); return; }   // a passing Google timeout is not a sheet problem
       upsertIssue_({ key: 'SHEET|' + id, severity: 'Warning', source: 'Sheet scan', program: String(r[0]), target: String(r[0]),
                      message: 'Cannot open sheet: ' + e.message });
     }
