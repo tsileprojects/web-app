@@ -234,7 +234,7 @@
     <div class="card"><h2><span>Factory summary</span></h2><div id="fcrF" style="overflow-x:auto"><div class="skel"></div></div></div>
     <div class="card"><h2><span>Needs attention <span class="m" id="fcrAN" style="font-size:11px;letter-spacing:0"></span></span></h2><div id="fcrA"><div class="skel"></div></div></div>
     <div class="card"><h2><span>Style-wise FCR</span></h2><input id="fcrQ" type="search" placeholder="Search buyer, style…" style="margin:0 0 8px"><div id="fcrS"><div class="skel"></div></div></div>
-    <a class="btn pri full" id="fcrFull" href="audit.html?from=app" style="display:block;text-align:center;text-decoration:none;margin-bottom:12px">Open full FCR audit (style details, cut log, after wash) &#8250;</a>
+    <p class="m" style="text-align:center;font-size:12px">Tap any style for its full FCR: consumption by fabric, cut log with all cons, utilisation and PO break-up.</p>
   </section>
 
   <!-- REPORT -->
@@ -337,6 +337,7 @@
 <div class="banner" id="updBanner"><span>New version of the app is ready.</span><button class="btn pri" type="button" id="updNow">Update</button></div>
 
 <script src="js/tspl-config.js?v=20261122e"></script>
+<script src="js/fcr-style.js?v=1"></script>
 <script src="js/tspl-app.js"></script>
 <script>
 (function () {
@@ -904,20 +905,19 @@
     var att = []; rows.forEach(function (s) { (s.flags || []).forEach(function (f) { att.push({ s: s, f: f }); }); });
     var pri = { over: 0, cons: 1, tally: 2, data: 3, noapp: 4, nofab: 5 }; att.sort(function (a, b) { return ((pri[a.f.k] || 9) - (pri[b.f.k] || 9)) || (b.s.mod - a.s.mod); });
     $('fcrAN').textContent = '· ' + att.length;
-    $('fcrA').innerHTML = att.length ? att.slice(0, 30).map(function (x) { var t = FL[x.f.k] || [x.f.k, 'a']; return '<a class="ex" href="audit.html?from=app&q=' + encodeURIComponent(x.s.style) + '" style="text-decoration:none;color:inherit"><span class="tag ' + t[1] + '" style="height:fit-content;white-space:nowrap">' + t[0] + '</span><div><b>' + esc(x.s.u) + ' · ' + esc(x.s.buyer) + ' ' + esc(x.s.style) + '</b><small>' + esc(x.f.t || '') + (x.f.c ? ' · ' + esc(x.f.c) : '') + '</small></div></a>'; }).join('') : '<div class="empty">No FCR issues found.</div>';
+    $('fcrA').innerHTML = att.length ? att.slice(0, 30).map(function (x) { var t = FL[x.f.k] || [x.f.k, 'a']; return '<a class="ex" data-fsid="' + esc(x.s.id) + '" style="text-decoration:none;color:inherit;cursor:pointer"><span class="tag ' + t[1] + '" style="height:fit-content;white-space:nowrap">' + t[0] + '</span><div><b>' + esc(x.s.u) + ' · ' + esc(x.s.buyer) + ' ' + esc(x.s.style) + '</b><small>' + esc(x.f.t || '') + (x.f.c ? ' · ' + esc(x.f.c) : '') + '</small></div></a>'; }).join('') : '<div class="empty">No FCR issues found.</div>';
     var list = rows.filter(function (s) { return !Qs || s.hay.indexOf(Qs) > -1; }).sort(function (a, b) { return b.mod - a.mod; }).slice(0, 80);
     $('fcrS').innerHTML = list.length ? list.map(function (s) { var p = s.toq ? s.cut / s.toq * 100 : 0;
-      return '<a class="line" href="audit.html?from=app&q=' + encodeURIComponent(s.style) + '" style="display:block;text-decoration:none;color:inherit"><div class="top"><b>' + esc(s.u) + ' · ' + esc(s.style) + '</b><span class="tag ' + (s.nIss ? 'r' : 'g') + '">' + (s.nIss ? s.nIss + ' issue' + (s.nIss > 1 ? 's' : '') : 'OK') + '</span></div>' +
+      return '<a class="line" data-fsid="' + esc(s.id) + '" style="display:block;text-decoration:none;color:inherit;cursor:pointer"><div class="top"><b>' + esc(s.u) + ' · ' + esc(s.style) + '</b><span class="tag ' + (s.nIss ? 'r' : 'g') + '">' + (s.nIss ? s.nIss + ' issue' + (s.nIss > 1 ? 's' : '') : 'OK') + '</span></div>' +
         '<div class="sub">' + esc(s.buyer) + (s.desc ? ' · ' + esc(s.desc) : '') + '</div><div class="sub">Cut <b style="color:#fff">' + n0(s.cut) + '</b> / ' + n0(s.toq) + ' (' + Math.round(p) + '%) · cons ' + n3(s.xn) + ' vs ' + n3(s.an) + ' <b class="' + (s.var == null ? '' : s.var > 2 ? 'r' : s.var < -2 ? 'g' : 'a') + '">' + pc(s.var) + '</b> · end bits ' + n0(s.eb.gen) + '</div>' +
         '<div class="bar"><i style="width:' + Math.min(100, p) + '%;background:' + (p > 100.5 ? '#FB7185' : p >= 98 ? '#34D399' : '#22D3EE') + ';color:' + (p > 100.5 ? '#FB7185' : '#22D3EE') + '"></i></div></a>'; }).join('') : '<div class="empty">No style matches.</div>';
     $('fcrAsof').textContent = rows.length + ' styles · last 30 days' + (D.builtS ? ' · ' + D.builtS : '');
     $('fcrCardS').textContent = all.length + ' styles · ' + all.filter(function (s) { return s.nIss; }).length + ' with issues · tap to see FCR';
-    $('fcrFull').href = 'audit.html?from=app' + (FAC !== 'ALL' ? '&fac=' + FAC : '');
   }
   function load(fresh) { if (busy) return; busy = true; var p = { action: 'ecm_list' }; if (fresh) p.fresh = 1;
     jsonp(p, function (r) { busy = false; if (r && r.ok) { r.styles = (r.styles || []).map(derive); D = r; try { localStorage.setItem('tsplMem_fcrAt', String(Date.now())); } catch (e) {} render(); } else if (!D) $('fcrAsof').textContent = 'Could not load the FCR data, tap Refresh.'; }); }
   window.__fcrShow = function () { if (!D) load(); else render(); };
-  document.addEventListener('click', function (e) { var b = e.target.closest('[data-fu]'); if (b && $('v-fcr').contains(b)) { FAC = b.getAttribute('data-fu'); render(); } });
+  document.addEventListener('click', function (e) { var f = e.target.closest('[data-fsid]'); if (f && window.TSPLFcr) { window.TSPLFcr.open(f.getAttribute('data-fsid')); return; } var b = e.target.closest('[data-fu]'); if (b && $('v-fcr').contains(b)) { FAC = b.getAttribute('data-fu'); render(); } });
   $('fcrQ').addEventListener('input', function () { Qs = this.value.trim().toLowerCase(); render(); });
   $('fcrRe').addEventListener('click', function () { load(true); });
   setTimeout(load, 1500);   // home card shows the issue count

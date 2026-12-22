@@ -145,6 +145,9 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
  <div class="fk" id="fcrK"><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div></div>
  <div class="fr2"><div class="glass pan"><h2>&#9670; FCR · factory summary <small>last 30 days · click a factory to open its FCR</small></h2><div style="overflow:auto"><table class="tb" id="fcrF"></table></div></div>
  <div class="glass pan"><h2>&#9670; FCR · needs attention <small id="fcrAN"></small></h2><div class="alerts" id="fcrA" style="max-height:360px"></div></div></div>
+ <div class="glass pan" style="margin-top:16px"><h2>&#9670; Style-wise FCR <small>tap a style for consumption by fabric, cut log with all cons, utilisation and PO break-up</small></h2>
+  <input id="fcrQ" placeholder="Search buyer, style, factory…" style="width:100%;padding:11px 14px;border-radius:12px;background:rgba(2,6,23,.6);border:1px solid rgba(148,163,184,.25);color:#E2E8F0;font:inherit;margin-bottom:10px;outline:none">
+  <div style="overflow:auto;max-height:520px"><table class="tb" id="fcrL"></table></div></div>
 </section>
 <div class="glass ticker" id="tick"><div>&nbsp;</div></div>
 <div class="foot"><span id="upd">Live from DPR, COT, DQR, FSA and e-Cutmax</span><span>· today's output refreshes every minute</span><a data-go="home.html">Open the classic home</a></div>
@@ -154,6 +157,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 <div class="pal" id="pal"><div class="glass box"><input id="palQ" placeholder="Type a program name, e.g. needle, FSA, e-Cutmax, TS4…" autocomplete="off"><div class="res" id="palR"></div></div></div>
 
 <script src="js/tspl-config.js?v=20261122e"></script>
+<script src="js/fcr-style.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -179,7 +183,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     if (PARENT) { var a = PARENT.querySelector('.menu-link[data-embed^="' + url.split('?')[0] + '"]'); if (a) { a.click(); return; } }
     location.href = url + (ONLY ? (url.indexOf('?') > -1 ? '&' : '?') + 'unit=' + ONLY : '');
   }
-  document.addEventListener('click', function (e) { if (e.target.closest('[data-aud]')) { if (!ONLY) openAudit(''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-aud]')) { if (ONLY) return; if (/[?&]from=app\b/.test(location.search)) $('fcr').scrollIntoView({ behavior: 'smooth' }); else openAudit(''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
 
   // ---------- header ----------
   try { var u = JSON.parse(localStorage.getItem('tsplUser') || 'null'); if (u && u.name) $('ini').textContent = u.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); } catch (e) {}
@@ -317,7 +321,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     s.toq = m.toq || 0; s.cut = m.cut || 0; s.st = !s.cut ? 'new' : (s.toq && s.cut >= s.toq * 0.98) ? 'done' : 'run';
     var fab = {}; cats.forEach(function (c) { var u = (c.uom || '').toUpperCase() || '—', f = fab[u] || (fab[u] = { av: 0, tu: 0 }); f.av += c.av || 0; f.tu += c.tu || 0; }); s.fab = fab;
     var eb = { gen: 0, used: 0, leb: 0 }; cats.forEach(function (c) { if (c.eb) { eb.gen += c.eb.gen || 0; eb.used += (c.eb.reb || 0) + (c.eb.rc || 0); eb.leb += c.eb.leb || 0; } }); s.eb = eb;
-    s.var = an && xn ? (xn / an - 1) * 100 : null; s.fk = {}; (s.flags || []).forEach(function (f) { s.fk[f.k] = 1; }); s.nIss = (s.flags || []).length;
+    s.an = an; s.xn = xn; s.var = an && xn ? (xn / an - 1) * 100 : null; s.fk = {}; (s.flags || []).forEach(function (f) { s.fk[f.k] = 1; }); s.nIss = (s.flags || []).length;
     return s;
   }
   var FCR = null;
@@ -350,14 +354,21 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     var pri = { over: 0, cons: 1, tally: 2, data: 3, noapp: 4, nofab: 5 }; att.sort(function (a, b) { return ((pri[a.f.k] || 9) - (pri[b.f.k] || 9)) || (b.s.mod - a.s.mod); });
     $('fcrAN').textContent = att.length + ' findings';
     $('fcrA').innerHTML = att.slice(0, 40).map(function (x) { var t = FL[x.f.k] || [String(x.f.k).toUpperCase(), '#FBBF24'];
-      return '<div class="fl" data-fcr="' + esc(x.s.u) + '" data-q="' + esc(x.s.style) + '"><span class="tg" style="color:' + t[1] + ';background:' + t[1] + '1f;box-shadow:inset 0 0 0 1px ' + t[1] + '66">' + t[0] + '</span><div><b>' + esc(x.s.u) + ' · ' + esc(x.s.buyer) + ' ' + esc(x.s.style) + '</b><span>' + esc(x.f.t || '') + (x.f.c ? ' · ' + esc(x.f.c) : '') + '</span></div></div>'; }).join('') ||
+      return '<div class="fl" data-fsid="' + esc(x.s.id) + '"><span class="tg" style="color:' + t[1] + ';background:' + t[1] + '1f;box-shadow:inset 0 0 0 1px ' + t[1] + '66">' + t[0] + '</span><div><b>' + esc(x.s.u) + ' · ' + esc(x.s.buyer) + ' ' + esc(x.s.style) + '</b><span>' + esc(x.f.t || '') + (x.f.c ? ' · ' + esc(x.f.c) : '') + '</span></div></div>'; }).join('') ||
       '<div class="fl"><span class="tg" style="color:#34D399;background:#34D3991f">ALL OK</span><div><b>No FCR issues found</b></div></div>';
+    var q = ($('fcrQ').value || '').trim().toLowerCase(), sl = rows.filter(function (s) { return !q || (s.u + ' ' + s.buyer + ' ' + s.style + ' ' + (s.desc || '')).toLowerCase().indexOf(q) > -1; }).sort(function (a, b) { return b.mod - a.mod; });
+    $('fcrL').innerHTML = '<thead><tr><th class="l">Factory</th><th class="l">Buyer</th><th class="l">Style</th><th class="l">Description</th><th>Order</th><th>Cut</th><th>Cut %</th><th>Approved cons</th><th>Actual cons</th><th>Var</th><th>End bits</th><th>Issues</th><th class="l">Updated</th></tr></thead><tbody>' +
+      (sl.map(function (s) { return '<tr class="c" data-fsid="' + esc(s.id) + '"><td class="l"><b>' + esc(s.u) + '</b></td><td class="l">' + esc(s.buyer) + '</td><td class="l"><b>' + esc(s.style) + '</b></td><td class="l" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(s.desc || '') + '</td><td>' + n0(s.toq) + '</td><td>' + n0(s.cut) + '</td><td>' + (s.toq ? Math.round(s.cut / s.toq * 100) + '%' : '–') + '</td><td>' + (s.an ? s.an.toFixed(3) : '–') + '</td><td>' + (s.xn ? s.xn.toFixed(3) : '–') + '</td><td class="' + (s.var == null ? '' : s.var > 2 ? 'dn' : s.var < -2 ? 'up' : 'wa') + '">' + pc(s.var) + '</td><td>' + n1k(s.eb.gen) + '</td><td class="' + (s.nIss ? 'dn' : 'up') + '"><b>' + (s.nIss || 'OK') + '</b></td><td class="l" style="color:var(--mut)">' + esc(s.modS || '') + '</td></tr>'; }).join('') || '<tr><td class="l" colspan="13">No style matches.</td></tr>') + '</tbody>';
   }
   function n1k(v) { v = v || 0; return v >= 10000 ? (Math.round(v / 100) / 10).toLocaleString('en-IN') + 'k' : Math.round(v).toLocaleString('en-IN'); }
   function loadF() { jsonp({ action: 'ecm_list' }, function (r) { if (r && r.ok) { r.styles = (r.styles || []).map(derive); FCR = r; renderFcr(); } else if (!FCR) $('fcrS').textContent = 'FCR data could not be loaded, retrying…'; }); }
   function openAudit(u, q) { $('ovF').src = 'audit.html?embed=1' + (/[?&]from=app\b/.test(location.search) ? '&from=app' : '') + (u ? '&fac=' + encodeURIComponent(u) : '') + (q ? '&q=' + encodeURIComponent(q) : ''); $('ov').classList.add('on'); }
   $('fcrOpen').addEventListener('click', function () { openAudit(ONLY); });
-  $('fcr').addEventListener('click', function (e) { var r = e.target.closest('[data-fcr]'); if (r) openAudit(r.getAttribute('data-fcr'), r.getAttribute('data-q')); });
+  var APPV = /[?&]from=app\b/.test(location.search);   // opened from the TSPL App: everything stays in this tab, no portal login
+  if (APPV) $('fcrOpen').style.display = 'none';
+  $('fcr').addEventListener('click', function (e) { var f = e.target.closest('[data-fsid]'); if (f && window.TSPLFcr) { window.TSPLFcr.open(f.getAttribute('data-fsid')); return; }
+    var r = e.target.closest('[data-fcr]'); if (r) { if (APPV) { $('fcrQ').value = r.getAttribute('data-fcr'); renderFcr(); $('fcrL').scrollIntoView({ behavior: 'smooth', block: 'center' }); } else openAudit(r.getAttribute('data-fcr'), r.getAttribute('data-q')); } });
+  $('fcrQ').addEventListener('input', renderFcr);
   $('ovX').addEventListener('click', function () { $('ov').classList.remove('on'); $('ovF').src = 'about:blank'; });
   if (!ONLY) { loadF(); setInterval(loadF, 10 * 60000); }
 
