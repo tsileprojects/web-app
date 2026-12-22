@@ -94,7 +94,8 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   'use strict';
   var U = {}; try { U = JSON.parse(sessionStorage.getItem('userLoggedIn') || '{}'); } catch (e) {}
   var IS_AUD = U.redirect === 'audit.html';
-  var LOCK = { nataraj: 'TS9' }[U.username] || '';   // view-only logins that see one factory only (no downloads)
+  var LOCK = { nataraj: 'TS9' }[U.username] || '';
+  if (!LOCK) { var _um = String(U.redirect || '').match(/^unit_(fipl|ts2|ts4|ts9|ap2)\.html$/); if (_um) LOCK = _um[1].toUpperCase(); }   // factory logins (portal or app) see only their factory   // view-only logins that see one factory only (no downloads)
   (function () { var h = document.getElementById('homeBtn'), d = 'main_ho.html';
     if (IS_AUD) { h.hidden = true; document.getElementById('btnOut').hidden = false; }
     else if (window.top !== window.self) d = 'home.html';
@@ -103,7 +104,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     h.href = d; })();
   document.getElementById('btnOut').addEventListener('click', function () { if (typeof logout === 'function') logout(); else { sessionStorage.clear(); location.href = 'index.html'; } });
   // Excel - HO main users only (analysis files rule); auditors view on screen only
-  if (!IS_AUD && !/^(unit_|dept_|merchant|kpi_|ceo)/.test(U.redirect || '')) document.getElementById('btnXls').hidden = false;
+  if (!IS_AUD && !U.app && !/^(unit_|dept_|merchant|kpi_|ceo|m\.html)/.test(U.redirect || '')) document.getElementById('btnXls').hidden = false;
 
   var FACS = LOCK ? [LOCK] : ['ALL', 'FIPL', 'TS2', 'TS4', 'TS9', 'AP2'], STS = [['all', 'All'], ['run', 'Cutting'], ['done', 'Completed'], ['new', 'Not started']];
   var FLAG = { over: ['Over cut', 't-over'], cons: ['Cons above approved', 't-cons'], noapp: ['No approved cons', 't-noapp'], nofab: ['Fabric receipt not entered', 't-nofab'], tally: ['Fabric not tallying', 't-tally'], data: ['Check cons entry', 't-data'] };

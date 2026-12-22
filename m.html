@@ -207,6 +207,7 @@
   <section class="view on" id="v-home">
     <div class="asof"><span id="asof">Loading…</span><button class="lnk" id="reload" type="button">Refresh</button></div>
     <a id="ccCard" href="command.html?from=app" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;background:linear-gradient(120deg,#030712,#0B1120 40%,#312E81);box-shadow:0 6px 24px rgba(34,211,238,.25);border:1px solid rgba(34,211,238,.35)"><span style="width:40px;height:40px;border-radius:12px;background:conic-gradient(#22D3EE,#A78BFA,#F472B6,#22D3EE);display:flex;align-items:center;justify-content:center;font-weight:900;color:#0B1120">&#10022;</span><span style="flex:1"><b style="display:block;font-size:15px;letter-spacing:.08em">COMMAND CENTER</b><small style="color:#A5F3FC">Live factories, garments cut, FCR, alerts &amp; Ask AI</small></span><span style="font-size:20px">&#8250;</span></a>
+    <a id="fcrCard" href="#fcr" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;background:linear-gradient(120deg,rgba(120,53,15,.55),rgba(30,27,75,.85));border:1px solid rgba(251,191,36,.4);box-shadow:0 6px 24px rgba(251,191,36,.15)"><span style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#FBBF24,#F472B6);display:flex;align-items:center;justify-content:center;font-size:20px">&#9986;</span><span style="flex:1"><b style="display:block;font-size:15px;letter-spacing:.08em">E-CUTMAX &amp; FCR</b><small style="color:#FDE68A" id="fcrCardS">Fabric consumption, cut qty, end bits, issues</small></span><span style="font-size:20px">&#8250;</span></a>
     <div class="card" id="todayCard" style="border-left:4px solid #2563eb"><h2><span>Today - live <span class="m" style="font-size:12px;font-weight:400" id="todayAt"></span></span></h2><div id="today"><div class="skel"></div></div></div>
     <div class="kpis" id="kpis"><div class="kpi skel"></div><div class="kpi skel"></div><div class="kpi skel"></div><div class="kpi skel"></div></div>
     <div class="acts">
@@ -223,6 +224,17 @@
     <div class="card" id="queueCard" hidden><h2><span>Waiting to send <span class="m" id="qn"></span></span><button class="lnk" id="sendNow" type="button">Send now</button></h2><ul class="q" id="queue"></ul></div>
     <div class="card"><h2><span>Needs attention</span></h2><div id="ex"><div class="skel"></div></div></div>
     <div class="card"><h2><span>Notes from the floor</span><button class="lnk" type="button" data-do="note">+ Add</button></h2><div id="notes"><div class="skel"></div></div></div>
+  </section>
+
+  <!-- FCR (22-Dec-2026) -->
+  <section class="view" id="v-fcr">
+    <div class="asof"><button class="lnk" type="button" id="fcrBack">&#8249; Home</button><span id="fcrAsof">Loading…</span><button class="lnk" type="button" id="fcrRe">Refresh</button></div>
+    <div class="seg" id="fcrFac"></div>
+    <div class="kpis" id="fcrK"><div class="kpi skel"></div><div class="kpi skel"></div><div class="kpi skel"></div><div class="kpi skel"></div></div>
+    <div class="card"><h2><span>Factory summary</span></h2><div id="fcrF" style="overflow-x:auto"><div class="skel"></div></div></div>
+    <div class="card"><h2><span>Needs attention <span class="m" id="fcrAN" style="font-size:11px;letter-spacing:0"></span></span></h2><div id="fcrA"><div class="skel"></div></div></div>
+    <div class="card"><h2><span>Style-wise FCR</span></h2><input id="fcrQ" type="search" placeholder="Search buyer, style…" style="margin:0 0 8px"><div id="fcrS"><div class="skel"></div></div></div>
+    <a class="btn pri full" id="fcrFull" href="audit.html?from=app" style="display:block;text-align:center;text-decoration:none;margin-bottom:12px">Open full FCR audit (style details, cut log, after wash) &#8250;</a>
   </section>
 
   <!-- REPORT -->
@@ -368,6 +380,7 @@
     if (v === 'appr') apShow(sub || AP_SEG);
     if (v === 'ndl') ndShow(sub || ND_SEG);
     if (v === 'more') moShow(sub || MO_SEG);
+    if (v === 'fcr' && window.__fcrShow) window.__fcrShow();
     window.scrollTo(0, 0);
     if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
   }
@@ -831,7 +844,83 @@
   Q.changed(); Q.flush();
   setInterval(function () { if (!document.hidden) loadHome(); else if (ls('tsplAppAlerts') === '1') loadHome(); }, 3 * 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - HOME_AT > 60000) loadHome(); });
-  var h = (location.hash || '').slice(1); if (['report', 'appr', 'ndl', 'more'].indexOf(h) > -1) go(h); else if (h === 'note') openNote();
+  var h = (location.hash || '').slice(1); if (['report', 'appr', 'ndl', 'more', 'fcr'].indexOf(h) > -1) go(h); else if (h === 'note') openNote();
+  window.__appGo = go;
+  $('fcrCard').addEventListener('click', function (e) { e.preventDefault(); go('fcr'); });
+  $('fcrBack').addEventListener('click', function () { go('home'); });
+})();
+</script>
+<script>
+/* e-Cutmax & FCR in the app (22-Dec-2026): same rules as the audit page overview */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  var U = {}; try { U = JSON.parse(localStorage.getItem('tsplUser') || '{}') || {}; } catch (e) {}
+  var UNITS = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'], LOCK = UNITS.indexOf(U.unit) > -1 ? U.unit : '';
+  if (LOCK) { var c = $('fcrCard'); if (c) c.style.display = 'none'; return; }   // FCR audit = HO / CEO only
+  var FAC = 'ALL', Qs = '', D = null, busy = false;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function n0(v) { return Math.round(v || 0).toLocaleString('en-IN'); }
+  function n3(v) { return v ? Number(v).toFixed(3) : '–'; }
+  function pc(v) { return v == null ? '–' : (v > 0 ? '+' : '') + (Math.round(v * 10) / 10) + '%'; }
+  function jsonp(p, cb) { var n = '__fc' + Date.now() + Math.floor(Math.random() * 1e4), s = document.createElement('script'), done = false;
+    window[n] = function (r) { done = true; window[n] = function () {}; cb(r); };
+    s.src = window.TSPL_MONITOR_URL + '?' + Object.keys(p).map(function (k) { return k + '=' + encodeURIComponent(p[k]); }).join('&') + '&callback=' + n + '&_=' + Date.now();
+    s.onerror = function () { if (!done) { done = true; cb(null); } }; setTimeout(function () { if (!done) { done = true; cb(null); } }, 150000); document.body.appendChild(s); }
+  function sumK(o, k) { var t = 0; Object.keys(o).forEach(function (u) { t += o[u][k] || 0; }); return t; }
+  function derive(s) {
+    var cats = (s.cats || []).filter(function (c) { return c.toq || c.cut || c.nu || c.av; }), grp = {}, order = [];
+    cats.forEach(function (c) { var k = String(c.cat || '').trim().toLowerCase() || ('#' + c.n), g = grp[k]; if (!g) { g = grp[k] = { toq: 0, cut: 0, nu: 0, anW: 0, anQ: 0, xnW: 0, xnQ: 0 }; order.push(k); }
+      g.toq += c.toq || 0; g.cut += c.cut || 0; g.nu += c.nu || 0; var w = c.cut || c.toq || 0; if (c.an > 0 && w) { g.anW += c.an * w; g.anQ += w; } if (c.xn > 0 && w) { g.xnW += c.xn * w; g.xnQ += w; } });
+    var m = order.map(function (k) { return grp[k]; }).sort(function (a, b) { return (b.toq || 0) - (a.toq || 0); })[0] || {};
+    s.an = m.anQ ? m.anW / m.anQ : 0; s.xn = m.cut && m.nu ? m.nu / m.cut : (m.xnQ ? m.xnW / m.xnQ : 0);
+    s.toq = m.toq || 0; s.cut = m.cut || 0; s.st = !s.cut ? 'new' : (s.toq && s.cut >= s.toq * 0.98) ? 'done' : 'run';
+    var fab = {}; cats.forEach(function (c) { var u = (c.uom || '').toUpperCase() || '—', f = fab[u] || (fab[u] = { av: 0, tu: 0 }); f.av += c.av || 0; f.tu += c.tu || 0; }); s.fab = fab;
+    var eb = { gen: 0, used: 0, leb: 0 }; cats.forEach(function (c) { if (c.eb) { eb.gen += c.eb.gen || 0; eb.used += (c.eb.reb || 0) + (c.eb.rc || 0); eb.leb += c.eb.leb || 0; } }); s.eb = eb;
+    s.var = s.an && s.xn ? (s.xn / s.an - 1) * 100 : null; s.fk = {}; (s.flags || []).forEach(function (f) { s.fk[f.k] = 1; }); s.nIss = (s.flags || []).length;
+    s.hay = (s.u + ' ' + s.buyer + ' ' + s.style + ' ' + (s.desc || '')).toLowerCase(); return s;
+  }
+  var FL = { over: ['Over cut', 'r'], cons: ['Cons > approved', 'r'], tally: ['Not tallying', 'a'], data: ['Check cons', 'a'], noapp: ['No approved cons', 'm'], nofab: ['No fabric receipt', 'm'] };
+  function kpi(l, v, n, c, col) { return '<div class="kpi" style="--c:' + col + '"><div class="l">' + l + '</div><div class="v ' + (c || '') + '">' + v + '</div><div class="n">' + n + '</div></div>'; }
+  function render() {
+    if (!D) return;
+    var lim = Date.now() - 30 * 864e5, all = D.styles.filter(function (s) { return s.mod >= lim; }), rows = all.filter(function (s) { return FAC === 'ALL' || s.u === FAC; });
+    var cnt = {}; all.forEach(function (s) { cnt[s.u] = (cnt[s.u] || 0) + 1; });
+    $('fcrFac').innerHTML = ['ALL'].concat(UNITS).map(function (u) { return '<button type="button" data-fu="' + u + '" class="' + (FAC === u ? 'sel' : '') + '">' + (u === 'ALL' ? 'All' : u) + (u !== 'ALL' && cnt[u] ? ' ' + cnt[u] : '') + '</button>'; }).join('');
+    var toq = 0, cut = 0, eg = 0, eu = 0, iss = 0, ov = 0, ok = 0, tOk = 0, wF = 0, vs = [], run = 0, done = 0, fs = {};
+    rows.forEach(function (s) { toq += s.toq; cut += s.cut; eg += s.eb.gen; eu += s.eb.used; if (s.nIss) iss++; if (s.fk.over) ov++; if (s.var != null && Math.abs(s.var) <= 40) vs.push(s.var);
+      if (s.cut && sumK(s.fab, 'av') > 0) { wF++; if (!s.fk.tally) tOk++; } if (s.cut && !s.fk.nofab && !s.fk.noapp) ok++; if (s.st === 'run') run++; if (s.st === 'done') done++;
+      var f = fs[s.u] || (fs[s.u] = { n: 0, toq: 0, cut: 0, iss: 0, vs: [], eg: 0, eu: 0, cn: 0, ok: 0 }); f.n++; f.toq += s.toq; f.cut += s.cut; f.eg += s.eb.gen; f.eu += s.eb.used; if (s.nIss) f.iss++; if (s.var != null && Math.abs(s.var) <= 40) f.vs.push(s.var); if (s.cut) { f.cn++; if (!s.fk.nofab && !s.fk.noapp) f.ok++; } });
+    var avg = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }, av = avg(vs);
+    $('fcrK').innerHTML = kpi('Styles', rows.length, run + ' cutting · ' + done + ' completed', '', '#22D3EE') + kpi('Cut / order', n0(cut), 'of ' + n0(toq) + ' · ' + (toq ? Math.round(cut / toq * 100) : 0) + '%', '', '#22D3EE') +
+      kpi('Cons vs approved', pc(av), vs.length + ' styles · actual vs approved net', av == null ? '' : av > 2 ? 'r' : av < -2 ? 'g' : 'a', '#FBBF24') + kpi('FCR complete', ok + ' / ' + (run + done), 'fabric receipt + approved cons', ok < run + done ? 'a' : 'g', '#34D399') +
+      kpi('Fabric tallies', tOk + ' / ' + wF, 'fabric in = fabric accounted', tOk < wF ? 'a' : 'g', '#34D399') + kpi('End bits re-used', eg ? Math.round(eu / eg * 100) + '%' : '–', n0(eg) + ' generated', eg && eu / eg >= .5 ? 'g' : 'a', '#A78BFA') +
+      kpi('Styles with issues', iss, rows.length ? Math.round(iss / rows.length * 100) + '% of styles' : '–', iss ? 'r' : 'g', '#FB7185') + kpi('Over cut', ov, 'cut more than order', ov ? 'r' : 'g', '#FB7185');
+    var us = Object.keys(fs).sort(), T = { n: 0, toq: 0, cut: 0, ok: 0, cn: 0, iss: 0, vs: [] };
+    $('fcrF').innerHTML = us.length ? '<table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em"><td style="padding:6px 4px">Unit</td><td align="right">Styles</td><td align="right">Cut %</td><td align="right">FCR</td><td align="right">Cons</td><td align="right">Issues</td></tr>' +
+      us.map(function (u) { var f = fs[u], a = avg(f.vs); T.n += f.n; T.toq += f.toq; T.cut += f.cut; T.ok += f.ok; T.cn += f.cn; T.iss += f.iss; T.vs = T.vs.concat(f.vs);
+        return '<tr data-fu="' + u + '" style="border-top:1px solid var(--line)"><td style="padding:9px 4px"><b>' + u + '</b></td><td align="right">' + f.n + '</td><td align="right">' + (f.toq ? Math.round(f.cut / f.toq * 100) + '%' : '–') + '</td><td align="right" class="' + (f.ok < f.cn ? 'a' : 'g') + '">' + f.ok + '/' + f.cn + '</td><td align="right" class="' + (a == null ? '' : a > 2 ? 'r' : a < -2 ? 'g' : 'a') + '">' + pc(a) + '</td><td align="right" class="' + (f.iss ? 'r' : 'g') + '"><b>' + f.iss + '</b></td></tr>'; }).join('') +
+      (us.length > 1 ? '<tr style="border-top:1px solid var(--line);font-weight:800"><td style="padding:9px 4px">TOTAL</td><td align="right">' + T.n + '</td><td align="right">' + (T.toq ? Math.round(T.cut / T.toq * 100) + '%' : '–') + '</td><td align="right">' + T.ok + '/' + T.cn + '</td><td align="right">' + pc(avg(T.vs)) + '</td><td align="right">' + T.iss + '</td></tr>' : '') + '</table>' : '<div class="empty">No styles.</div>';
+    var att = []; rows.forEach(function (s) { (s.flags || []).forEach(function (f) { att.push({ s: s, f: f }); }); });
+    var pri = { over: 0, cons: 1, tally: 2, data: 3, noapp: 4, nofab: 5 }; att.sort(function (a, b) { return ((pri[a.f.k] || 9) - (pri[b.f.k] || 9)) || (b.s.mod - a.s.mod); });
+    $('fcrAN').textContent = '· ' + att.length;
+    $('fcrA').innerHTML = att.length ? att.slice(0, 30).map(function (x) { var t = FL[x.f.k] || [x.f.k, 'a']; return '<a class="ex" href="audit.html?from=app&q=' + encodeURIComponent(x.s.style) + '" style="text-decoration:none;color:inherit"><span class="tag ' + t[1] + '" style="height:fit-content;white-space:nowrap">' + t[0] + '</span><div><b>' + esc(x.s.u) + ' · ' + esc(x.s.buyer) + ' ' + esc(x.s.style) + '</b><small>' + esc(x.f.t || '') + (x.f.c ? ' · ' + esc(x.f.c) : '') + '</small></div></a>'; }).join('') : '<div class="empty">No FCR issues found.</div>';
+    var list = rows.filter(function (s) { return !Qs || s.hay.indexOf(Qs) > -1; }).sort(function (a, b) { return b.mod - a.mod; }).slice(0, 80);
+    $('fcrS').innerHTML = list.length ? list.map(function (s) { var p = s.toq ? s.cut / s.toq * 100 : 0;
+      return '<a class="line" href="audit.html?from=app&q=' + encodeURIComponent(s.style) + '" style="display:block;text-decoration:none;color:inherit"><div class="top"><b>' + esc(s.u) + ' · ' + esc(s.style) + '</b><span class="tag ' + (s.nIss ? 'r' : 'g') + '">' + (s.nIss ? s.nIss + ' issue' + (s.nIss > 1 ? 's' : '') : 'OK') + '</span></div>' +
+        '<div class="sub">' + esc(s.buyer) + (s.desc ? ' · ' + esc(s.desc) : '') + '</div><div class="sub">Cut <b style="color:#fff">' + n0(s.cut) + '</b> / ' + n0(s.toq) + ' (' + Math.round(p) + '%) · cons ' + n3(s.xn) + ' vs ' + n3(s.an) + ' <b class="' + (s.var == null ? '' : s.var > 2 ? 'r' : s.var < -2 ? 'g' : 'a') + '">' + pc(s.var) + '</b> · end bits ' + n0(s.eb.gen) + '</div>' +
+        '<div class="bar"><i style="width:' + Math.min(100, p) + '%;background:' + (p > 100.5 ? '#FB7185' : p >= 98 ? '#34D399' : '#22D3EE') + ';color:' + (p > 100.5 ? '#FB7185' : '#22D3EE') + '"></i></div></a>'; }).join('') : '<div class="empty">No style matches.</div>';
+    $('fcrAsof').textContent = rows.length + ' styles · last 30 days' + (D.builtS ? ' · ' + D.builtS : '');
+    $('fcrCardS').textContent = all.length + ' styles · ' + all.filter(function (s) { return s.nIss; }).length + ' with issues · tap to see FCR';
+    $('fcrFull').href = 'audit.html?from=app' + (FAC !== 'ALL' ? '&fac=' + FAC : '');
+  }
+  function load(fresh) { if (busy) return; busy = true; var p = { action: 'ecm_list' }; if (fresh) p.fresh = 1;
+    jsonp(p, function (r) { busy = false; if (r && r.ok) { r.styles = (r.styles || []).map(derive); D = r; try { localStorage.setItem('tsplMem_fcrAt', String(Date.now())); } catch (e) {} render(); } else if (!D) $('fcrAsof').textContent = 'Could not load the FCR data, tap Refresh.'; }); }
+  window.__fcrShow = function () { if (!D) load(); else render(); };
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-fu]'); if (b && $('v-fcr').contains(b)) { FAC = b.getAttribute('data-fu'); render(); } });
+  $('fcrQ').addEventListener('input', function () { Qs = this.value.trim().toLowerCase(); render(); });
+  $('fcrRe').addEventListener('click', function () { load(true); });
+  setTimeout(load, 1500);   // home card shows the issue count
 })();
 </script>
     <!-- Help button removed from the app 22-Dec-2026 -->

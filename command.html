@@ -355,7 +355,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   }
   function n1k(v) { v = v || 0; return v >= 10000 ? (Math.round(v / 100) / 10).toLocaleString('en-IN') + 'k' : Math.round(v).toLocaleString('en-IN'); }
   function loadF() { jsonp({ action: 'ecm_list' }, function (r) { if (r && r.ok) { r.styles = (r.styles || []).map(derive); FCR = r; renderFcr(); } else if (!FCR) $('fcrS').textContent = 'FCR data could not be loaded, retrying…'; }); }
-  function openAudit(u, q) { $('ovF').src = 'audit.html?embed=1' + (u ? '&fac=' + encodeURIComponent(u) : '') + (q ? '&q=' + encodeURIComponent(q) : ''); $('ov').classList.add('on'); }
+  function openAudit(u, q) { $('ovF').src = 'audit.html?embed=1' + (/[?&]from=app\b/.test(location.search) ? '&from=app' : '') + (u ? '&fac=' + encodeURIComponent(u) : '') + (q ? '&q=' + encodeURIComponent(q) : ''); $('ov').classList.add('on'); }
   $('fcrOpen').addEventListener('click', function () { openAudit(ONLY); });
   $('fcr').addEventListener('click', function (e) { var r = e.target.closest('[data-fcr]'); if (r) openAudit(r.getAttribute('data-fcr'), r.getAttribute('data-q')); });
   $('ovX').addEventListener('click', function () { $('ov').classList.remove('on'); $('ovF').src = 'about:blank'; });
