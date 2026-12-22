@@ -1,3 +1,13 @@
+// Phone-app sign-in (22-Dec-2026, approved by Rahul): pages opened from the TSPL App (?from=app) by a signed-in app user
+// get a portal session, locked to the user's unit like the unit portals; HO app users get "m.html" (no Excel downloads).
+(function () {
+    try {
+        if (sessionStorage.getItem('userLoggedIn') || !/[?&]from=app\b/.test(location.search) || !localStorage.getItem('tsplToken')) return;
+        var au = JSON.parse(localStorage.getItem('tsplUser') || 'null') || {}, un = String(au.unit || '').toUpperCase();
+        var red = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'].indexOf(un) > -1 ? 'unit_' + un.toLowerCase() + '.html' : 'm.html';
+        sessionStorage.setItem('userLoggedIn', JSON.stringify({ username: au.email || au.name || 'app', redirect: red, app: true }));
+    } catch (e) {}
+})();
 // Merchant logins may only open the merchant portal and the FSA dashboard
 (function () {
     try {
