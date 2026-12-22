@@ -183,7 +183,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     if (PARENT) { var a = PARENT.querySelector('.menu-link[data-embed^="' + url.split('?')[0] + '"]'); if (a) { a.click(); return; } }
     location.href = url + (ONLY ? (url.indexOf('?') > -1 ? '&' : '?') + 'unit=' + ONLY : '');
   }
-  document.addEventListener('click', function (e) { if (e.target.closest('[data-aud]')) { if (ONLY) return; if (/[?&]from=app\b/.test(location.search)) $('fcr').scrollIntoView({ behavior: 'smooth' }); else openAudit(''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-aud]')) { if (ONLY) return; openAudit(''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
 
   // ---------- header ----------
   try { var u = JSON.parse(localStorage.getItem('tsplUser') || 'null'); if (u && u.name) $('ini').textContent = u.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); } catch (e) {}
@@ -365,7 +365,6 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   function openAudit(u, q) { $('ovF').src = 'audit.html?embed=1' + (/[?&]from=app\b/.test(location.search) ? '&from=app' : '') + (u ? '&fac=' + encodeURIComponent(u) : '') + (q ? '&q=' + encodeURIComponent(q) : ''); $('ov').classList.add('on'); }
   $('fcrOpen').addEventListener('click', function () { openAudit(ONLY); });
   var APPV = /[?&]from=app\b/.test(location.search);   // opened from the TSPL App: everything stays in this tab, no portal login
-  if (APPV) $('fcrOpen').style.display = 'none';
   $('fcr').addEventListener('click', function (e) { var f = e.target.closest('[data-fsid]'); if (f && window.TSPLFcr) { window.TSPLFcr.open(f.getAttribute('data-fsid')); return; }
     var r = e.target.closest('[data-fcr]'); if (r) { if (APPV) { $('fcrQ').value = r.getAttribute('data-fcr'); renderFcr(); $('fcrL').scrollIntoView({ behavior: 'smooth', block: 'center' }); } else openAudit(r.getAttribute('data-fcr'), r.getAttribute('data-q')); } });
   $('fcrQ').addEventListener('input', renderFcr);
