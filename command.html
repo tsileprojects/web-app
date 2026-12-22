@@ -209,10 +209,10 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     return '<svg viewBox="0 0 100 34" preserveAspectRatio="none"><polyline fill="none" stroke="' + col + '" stroke-width="2" style="filter:drop-shadow(0 0 4px ' + col + ')" points="' +
       vals.map(function (v, i) { return (i / (vals.length - 1) * 100).toFixed(1) + ',' + (31 - (v - mn) / (mx - mn || 1) * 28).toFixed(1); }).join(' ') + '"/></svg>';
   }
-  function garm(rows) {   // e-Cutmax garments: after wash + direct cut + no-wash main fabric; bitting = before wash
+  function garm(rows) {   // e-Cutmax garments: bitting + direct cut + no-wash main fabric; after wash shown separately
     var K = { bt: 0, aw: 0, dc: 0, nw: 0 };
     (rows || []).forEach(function (x) { if (ONLY && x.u !== ONLY) return; var t = x.cat + ' ' + x.col, ty = /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'nw' : ''; if (ty) K[ty] += x.q || 0; });
-    K.tot = K.aw + K.dc + K.nw; return K;
+    K.tot = K.bt + K.dc + K.nw; return K;
   }
 
   // ---------- render ----------
