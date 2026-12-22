@@ -10,6 +10,9 @@
   // one button per screen: pages shown inside a portal frame use the portal's button
   try { if (window.top !== window && (window.top.TSPLHelp || window.top.document.getElementById('mainFrame') || window.top.document.getElementById('vFrame'))) return; } catch (e) {}
   if (window.TSPLHelp) return;
+  // no Help button in the phone app (22-Dec-2026): the app home, pages opened from the app, the installed app window, and the Command Center
+  try { var _p = (location.pathname.split('/').pop() || '').toLowerCase();
+    if (_p === 'm.html' || _p === 'command.html' || /[?&]from=app\b/.test(location.search) || /\/m\.html/.test(document.referrer) || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone) return; } catch (e) {}
 
   var MAX_PHOTOS = 3, TYPES = ['Error message', 'Data not showing', 'Wrong figures', 'Slow / not loading', 'Login / access', 'Question'];
   var photos = [], busy = false;
