@@ -20,6 +20,10 @@ header{background:var(--navy);color:#fff}
 .seg button.on{background:var(--navy);color:#fff}.seg button small{font-size:11px;opacity:.75;margin-left:4px}
 select,.inp{height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:inherit;background:#fff;color:var(--ink)}
 .inp{width:230px}
+input[type=date]{height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 8px;font:inherit;background:#fff;color:var(--ink)}
+.t-loss{}
+@keyframes lv{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}
+.t-loss{background:#FEE2E2;color:#991B1B}
 .lbl{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .chk{font-size:13px;color:#334155;display:inline-flex;align-items:center;gap:6px}
 main{max-width:1480px;margin:0 auto;padding:18px 22px 40px;display:flex;flex-direction:column;gap:16px}
@@ -72,11 +76,14 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   <div style="display:flex;gap:8px;align-items:center"><button class="hb" id="btnXls" type="button" hidden>Download Excel</button><button class="hb" id="btnRefresh" type="button">Refresh</button><button class="hb" id="btnOut" type="button" hidden>Sign out</button></div>
 </div></header>
 <div class="bar"><div class="bw">
+  <div class="seg" id="vw" role="group" aria-label="View"><button type="button" data-v="ov" class="on">Overview</button><button type="button" data-v="day">Date-wise</button></div>
   <div class="seg" id="fac" role="group" aria-label="Factory"></div>
-  <div class="seg" id="st" role="group" aria-label="Status"></div>
+  <span id="dctl" hidden style="display:none;align-items:center;gap:8px;flex-wrap:wrap"><span class="lbl">From</span><input type="date" id="d1"><span class="lbl">To</span><input type="date" id="d2">
+    <span class="seg" id="dq"><button type="button" data-dq="y">Yesterday</button><button type="button" data-dq="t">Today</button><button type="button" data-dq="7">Last 7 days</button><button type="button" data-dq="m">This month</button></span></span>
+  <span id="ovctl" style="display:contents"><div class="seg" id="st" role="group" aria-label="Status"></div>
   <span class="lbl">Updated</span><select id="days"><option value="7">last 7 days</option><option value="30" selected>last 30 days</option><option value="90">last 90 days</option><option value="180">last 180 days</option></select>
+  <label class="chk"><input type="checkbox" id="onlyIss"> Only styles with issues</label></span>
   <input id="q" class="inp" type="search" placeholder="Search buyer, style, PO…">
-  <label class="chk"><input type="checkbox" id="onlyIss"> Only styles with issues</label>
 </div></div>
 <main id="app"><div class="load"><div class="spin"></div>Loading e-Cutmax data…</div></main>
 <div id="dv" role="dialog" aria-modal="true"><div class="pn"><div class="ph"><div><h3 id="dvT"></h3><div class="sub" id="dvS"></div></div><button class="hb" id="dvX" type="button">&#10005; Close</button></div><div class="pb" id="dvB"></div></div></div>
@@ -101,7 +108,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   var FACS = LOCK ? [LOCK] : ['ALL', 'FIPL', 'TS2', 'TS4', 'TS9', 'AP2'], STS = [['all', 'All'], ['run', 'Cutting'], ['done', 'Completed'], ['new', 'Not started']];
   var FLAG = { over: ['Over cut', 't-over'], cons: ['Cons above approved', 't-cons'], noapp: ['No approved cons', 't-noapp'], nofab: ['Fabric receipt not entered', 't-nofab'], tally: ['Fabric not tallying', 't-tally'], data: ['Check cons entry', 't-data'] };
   function FL(k) { return FLAG[k] || [k, 't-data']; }
-  var F = { fac: LOCK || 'ALL', st: 'all', days: 30, q: '', iss: false, sort: 'mod', dir: -1 };
+  var F = { fac: LOCK || 'ALL', st: 'all', days: 30, q: '', iss: false, sort: 'mod', dir: -1, view: 'ov', d1: '', d2: '', dsort: 'q', ddir: -1 };
   var D = null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function n0(v) { return Math.round(v || 0).toLocaleString('en-IN'); }
@@ -161,10 +168,12 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     var lim = Date.now() - F.days * 864e5, cnt = {};
     if (D) D.styles.forEach(function (s) { if (s.mod >= lim) { cnt[s.u] = (cnt[s.u] || 0) + 1; cnt.ALL = (cnt.ALL || 0) + 1; } });
     document.getElementById('fac').innerHTML = FACS.map(function (u) { return '<button type="button" data-f="' + u + '" class="' + (F.fac === u ? 'on' : '') + '">' + (u === 'ALL' ? 'All factories' : u) + (D ? '<small>' + (cnt[u] || 0) + '</small>' : '') + '</button>'; }).join('');
+    document.querySelectorAll('#vw [data-v]').forEach(function (b) { b.className = b.getAttribute('data-v') === F.view ? 'on' : ''; });
+    var dc = document.getElementById('dctl'); dc.hidden = F.view !== 'day'; dc.style.display = F.view === 'day' ? 'inline-flex' : 'none'; document.getElementById('ovctl').style.display = F.view === 'day' ? 'none' : 'contents';
     document.getElementById('st').innerHTML = STS.map(function (x) { return '<button type="button" data-s="' + x[0] + '" class="' + (F.st === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
   }
   function render() {
-    bar(); if (!D) return;
+    bar(); if (F.view === 'day') return renderDay(); if (!D) return;
     var rows = visible();
     var toq = 0, cut = 0, fab = {}, ebT = {}, issS = 0, fl = { over: 0, cons: 0, noapp: 0, nofab: 0, tally: 0, data: 0 }, fcrOk = 0, tallyOk = 0, withFab = 0, vs = [], run = 0, done = 0;
     rows.forEach(function (s) { toq += s.toq; cut += s.cut; addFab(fab, s.fab); Object.keys(s.eb).forEach(function (u) { var e = ebT[u] || (ebT[u] = { gen: 0, reb: 0, rc: 0, leb: 0, ueb: 0 }); ['gen', 'reb', 'rc', 'leb', 'ueb'].forEach(function (k) { e[k] += s.eb[u][k]; }); }); if (s.nIss) issS++; Object.keys(s.fk).forEach(function (k) { fl[k]++; }); if (s.var != null && Math.abs(s.var) <= 40) vs.push(s.var); if (s.cut && sumK(s.fab, 'av') > 0) { withFab++; if (!s.fk.tally) tallyOk++; } if (s.cut && !s.fk.nofab && !s.fk.noapp) fcrOk++; if (s.st === 'run') run++; if (s.st === 'done') done++; });
@@ -208,6 +217,81 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     h += '<div class="note">Source: each factory\'s e-Cutmax style files (Fabric Completion Report tab F2, Consumption &amp; Style Summary CS, cut records M1–M10, lay-slip records C1–C10, order sheet OS). Read-only: nothing is changed in the factory files. Files updated in the last ' + D.days + ' days are included; the list refreshes every 10 minutes.</div>';
     document.getElementById('app').innerHTML = h;
   }
+  /* ---------- date-wise cutting (lay slips by cut date) - added 22-Dec-2026 ---------- */
+  var DD = {}, DLOAD = '';
+  function ymd(t) { var d = new Date(t), p = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function dShow(d) { var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], x = String(d || '').split('-'); return x.length === 3 ? x[2] + '-' + m[+x[1] - 1] + '-' + x[0].slice(2) : d; }
+  function dayKey() { return (F.d1 || '') + '|' + (F.d2 || ''); }
+  function loadDay(fresh) {
+    var k = dayKey(); if (DLOAD === k && !fresh) return; DLOAD = k;
+    var p = { action: 'ecm_day' }; if (F.d1) p.d1 = F.d1; if (F.d2) p.d2 = F.d2; if (fresh) p.fresh = 1;
+    jsonp(p, function (r) {
+      DLOAD = '';
+      if (!r || !r.ok) { DD[k] = { err: (r && r.error) || 'Could not load the date-wise data. Please press Refresh in a minute.' }; if (F.view === 'day') render(); return; }
+      if (LOCK) r.rows = r.rows.filter(function (x) { return x.u === LOCK; });
+      r.at = Date.now(); DD[k] = r; if (!F.d1) { F.d1 = r.d1; F.d2 = r.d2; DD[dayKey()] = r; }
+      if (F.view === 'day') render();
+    });
+  }
+  function uomU(u) { u = String(u || '').toUpperCase(); return u ? u.charAt(0) + u.slice(1).toLowerCase() : ''; }
+  function byU(o) { var ks = Object.keys(o).filter(function (u) { return o[u]; }); if (!ks.length) return '–'; return ks.map(function (u) { return n1(o[u]) + (u ? ' ' + esc(u) : ''); }).join(' · '); }
+  function lossU(eb, sh, tot) { var ks = Object.keys(tot).filter(function (u) { return tot[u] > 0; }); if (!ks.length) return { t: '–', bad: false };
+    var bad = false; return { t: ks.map(function (u) { var p = ((eb[u] || 0) + (sh[u] || 0)) / tot[u] * 100; if (p > 2) bad = true; return (Math.round(p * 10) / 10) + '%' + (ks.length > 1 && u ? ' ' + esc(u) : ''); }).join(' · '), bad: bad }; }
+  function addU(o, u, v) { o[u] = (o[u] || 0) + (v || 0); }
+  function dayRows(r) {
+    return r.rows.filter(function (x) { return (F.fac === 'ALL' || x.u === F.fac) && (!F.q || (x.u + ' ' + x.buyer + ' ' + x.style + ' ' + x.t + ' ' + x.col).toLowerCase().indexOf(F.q) > -1); });
+  }
+  function styleGarments(rows) {   // garments cut per style and date = biggest fabric category (colours of one category added up)
+    var g = {}; rows.forEach(function (x) { var k = x.id + '|' + x.d, c = String(x.cat || '').toLowerCase(); var s = g[k] || (g[k] = { u: x.u, id: x.id, c: {} }); s.c[c] = (s.c[c] || 0) + (x.q || 0); });
+    var out = {}; Object.keys(g).forEach(function (k) { var s = g[k], m = 0; Object.keys(s.c).forEach(function (c) { if (s.c[c] > m) m = s.c[c]; }); out[k] = { u: s.u, id: s.id, q: m }; });
+    return out;
+  }
+  function renderDay() {
+    var k = dayKey(), r = DD[k];
+    document.getElementById('d1').value = F.d1 || ''; document.getElementById('d2').value = F.d2 || '';
+    if (!r) { document.getElementById('app').innerHTML = '<div class="load"><div class="spin"></div>Loading date-wise cutting…</div>'; loadDay(false); return; }
+    if (r.err) { document.getElementById('app').innerHTML = '<div class="load">' + esc(r.err) + '</div>'; return; }
+    if (!r.withDays) { document.getElementById('app').innerHTML = '<div class="load"><div class="spin"></div>Date-wise cutting is being prepared from the e-Cutmax lay slips (first build takes about 30 minutes). Please check again shortly.</div>'; return; }
+    var rows = dayRows(r), sg = styleGarments(rows), one = r.d1 === r.d2;
+    var per = one ? dShow(r.d1) : dShow(r.d1) + ' to ' + dShow(r.d2);
+    var gq = 0, styles = {}, lays = 0, tot = {}, eb = {}, rc = {}, sh = {}, iss = {}, fs = {};
+    Object.keys(sg).forEach(function (kk) { var s = sg[kk]; gq += s.q; styles[s.id] = 1; var f = fs[s.u] || (fs[s.u] = { q: 0, st: {}, l: 0, tot: {}, eb: {}, rc: {}, sh: {} }); f.q += s.q; f.st[s.id] = 1; });
+    rows.forEach(function (x) { var u = uomU(x.uom); lays += x.l || 0; addU(tot, u, x.tot); addU(eb, u, x.eb); addU(rc, u, x.rc); addU(sh, u, Math.max(0, -(x.pm || 0))); addU(iss, u, x.iss);
+      var f = fs[x.u] || (fs[x.u] = { q: 0, st: {}, l: 0, tot: {}, eb: {}, rc: {}, sh: {} }); f.l += x.l || 0; addU(f.tot, u, x.tot); addU(f.eb, u, x.eb); addU(f.rc, u, x.rc); addU(f.sh, u, Math.max(0, -(x.pm || 0))); });
+    var L = lossU(eb, sh, tot);
+    var live = r.d2 >= r.today, lt = DD[k].at ? new Date(DD[k].at) : new Date(), p2 = function (n) { return ('0' + n).slice(-2); };
+    var h = '<div class="card" style="padding:12px 18px">' + (live ? '<span class="tag" style="background:#DCFCE7;color:#166534;margin-right:8px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#16A34A;margin-right:5px;animation:lv 1.4s infinite"></span>LIVE · updated ' + p2(lt.getHours()) + ':' + p2(lt.getMinutes()) + '</span>' : '') + '<b style="color:var(--navy)">Cutting on ' + per + '</b> <span class="note">· ' + (F.fac === 'ALL' ? 'all factories' : F.fac) + (live ? ' · refreshes by itself every 2 minutes' : '') + ' · by cut date in the e-Cutmax lay slips (C1–C10) and cut log (M1–M10) · data refreshed ' + esc(r.builtS) + (r.pending || r.withDays < r.files ? ' · ' + (r.files - r.withDays) + ' of ' + r.files + ' files still being read' : '') + '</span></div>';
+    h += '<div class="kpis">' + kpi('Garments cut', n0(gq), per, 'b', '#1D4ED8') + kpi('Styles cut', Object.keys(styles).length, rows.length + ' fabric / colour lines', '', '#0B2545') + kpi('Lays', n0(lays), 'number of plies spread', '', '#0B2545') +
+      kpi('Fabric used', byU(tot), 'total fabric used in the lays', '', '#0F766E') + kpi('Fabric issued', byU(iss), 'fresh rolls issued to the lays', '', '#0F766E') +
+      kpi('End bits', byU(eb), 'generated in these lays', '', '#7C3AED') + kpi('Used for re-cut', byU(rc), 'taken from end bits', '', '#7C3AED') + kpi('Lay shortage', byU(sh), 'fabric +/- below zero', '', '#B45309') +
+      kpi('Loss %', L.t, 'end bits + lay shortage / fabric used · norm 2%', L.bad ? 'r' : 'g', '#B91C1C') + '</div>';
+    // factory table
+    var fH = FACS.filter(function (u) { return u !== 'ALL' && fs[u]; }).map(function (u) { var f = fs[u], l = lossU(f.eb, f.sh, f.tot);
+      return '<tr class="click" data-fac="' + u + '"><td class="l"><b>' + u + '</b></td><td>' + Object.keys(f.st).length + '</td><td><b>' + n0(f.q) + '</b></td><td>' + n0(f.l) + '</td><td>' + byU(f.tot) + '</td><td>' + byU(f.eb) + '</td><td>' + byU(f.rc) + '</td><td>' + byU(f.sh) + '</td><td class="' + (l.bad ? 'r' : 'g') + '">' + l.t + '</td></tr>'; }).join('');
+    // trend
+    var tr = (r.trend || []).slice(0, 31).map(function (t) { var sel = t.d >= r.d1 && t.d <= r.d2;
+      return '<tr class="click" data-day="' + t.d + '"' + (sel ? ' style="background:#EFF6FF"' : '') + '><td class="l"><b>' + dShow(t.d) + '</b></td>' + FACS.filter(function (u) { return u !== 'ALL'; }).map(function (u) { return '<td>' + (t.u[u] ? n0(t.u[u]) : '<span class="note">–</span>') + '</td>'; }).join('') + (LOCK ? '' : '<td><b>' + n0(t.q) + '</b></td>') + '</tr>'; }).join('');
+    h += '<div class="row2"><section class="card"><h2>Factory wise <small>' + per + ' · click a factory to filter</small></h2><div class="tw"><table><thead><tr><th class="l">Factory</th><th>Styles</th><th>Garments cut</th><th>Lays</th><th>Fabric used</th><th>End bits</th><th>Re-cut</th><th>Lay shortage</th><th>Loss %</th></tr></thead><tbody>' + (fH || '<tr><td class="l note" colspan="9">No cutting recorded for this date.</td></tr>') + '</tbody></table></div></section>' +
+      '<section class="card"><h2>Day wise garments cut <small>last 31 cutting days · click a date to open it</small></h2><div class="tw" style="max-height:360px"><table><thead><tr><th class="l">Cut date</th>' + FACS.filter(function (u) { return u !== 'ALL'; }).map(function (u) { return '<th>' + u + '</th>'; }).join('') + (LOCK ? '' : '<th>Total</th>') + '</tr></thead><tbody>' + (tr || '<tr><td class="l note" colspan="7">No dated lay slips yet.</td></tr>') + '</tbody></table></div></section></div>';
+    // style / colour table
+    rows.forEach(function (x) { x.cons = x.q ? x.tot / x.q : 0; x.cv = x.ag > 0 && x.cons > 0 ? (x.cons / x.ag - 1) * 100 : null; x.sh = Math.max(0, -(x.pm || 0)); x.lp = x.tot > 0 ? (x.eb + x.sh) / x.tot * 100 : null; });
+    var dcols = [['d', 'Cut date', 'l'], ['u', 'Factory', 'l'], ['buyer', 'Buyer', 'l'], ['style', 'Style', 'l'], ['cat', 'Fabric', 'l'], ['col', 'Colour', 'l'], ['cuts', 'Cut No', 'l'], ['l', 'Lays'], ['q', 'Cut qty'], ['tot', 'Fabric used'], ['cons', 'Gross cons / pc'], ['ag', 'Approved gross'], ['cv', 'Cons var %'], ['eb', 'End bits'], ['rc', 'Re-cut'], ['sh', 'Lay shortage'], ['lp', 'Loss %']];
+    rows.sort(function (a, b) { var x = a[F.dsort], y = b[F.dsort]; if (x == null) x = -1e15; if (y == null) y = -1e15; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * F.ddir; });
+    var body = rows.map(function (x) { var u = uomU(x.uom);
+      return '<tr class="click" data-id="' + x.id + '"><td class="l">' + dShow(x.d) + '</td><td class="l"><b>' + esc(x.u) + '</b></td><td class="l">' + esc(x.buyer) + '</td><td class="l"><b>' + esc(x.style) + '</b></td><td class="l">' + esc(x.cat) + '</td><td class="l">' + esc(x.col) + '</td><td class="l">' + esc(x.cuts) + '</td>' +
+        '<td>' + n0(x.l) + '</td><td><b>' + n0(x.q) + '</b></td><td>' + (x.tot ? n1(x.tot) + ' ' + esc(u) : '–') + '</td><td>' + n3(x.cons) + '</td><td>' + n3(x.ag) + '</td><td class="' + (x.cv == null ? '' : x.cv > 0 ? 'r' : 'g') + '">' + (x.cv == null ? '–' : pct(x.cv)) + '</td>' +
+        '<td>' + (x.eb ? n1(x.eb) : '–') + '</td><td>' + (x.rc ? n1(x.rc) : '–') + '</td><td class="' + (x.sh ? 'a' : '') + '">' + (x.sh ? n1(x.sh) : '–') + '</td><td>' + (x.lp == null ? '–' : '<span class="tag ' + (x.lp > 2 ? 't-loss' : 't-done') + '">' + (Math.round(x.lp * 10) / 10) + '%</span>') + '</td></tr>'; }).join('');
+    h += '<section class="card"><h2>Style &amp; colour wise cutting <small>' + rows.length + ' lines · ' + per + ' · click a line for the full style · click a heading to sort · red = above approved gross cons / loss above 2%</small></h2><div class="tw" style="max-height:640px"><table><thead><tr>' +
+      dcols.map(function (c) { return '<th class="ds ' + (c[2] || '') + '" data-dk="' + c[0] + '" style="cursor:pointer">' + c[1] + (F.dsort === c[0] ? (F.ddir > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }).join('') + '</tr></thead><tbody>' + (body || '<tr><td class="l note" colspan="17">No cutting recorded for ' + per + (F.fac === 'ALL' ? '' : ' in ' + F.fac) + '.</td></tr>') + '</tbody></table></div></section>';
+    h += '<div class="note">Cut date = the date typed in each lay slip (C sheet) or, for cuts without a lay slip, in the cut log (M sheet). Garments cut = the biggest fabric category of a style that day, so body + rib of the same garment are not counted twice. Gross cons / pc = total fabric used ÷ cut qty for that lay. Loss % = (end bits + lay shortage) ÷ fabric used; re-cut is taken out of the end bits. A cut with no date in the lay slip cannot be shown by date.</div>';
+    document.getElementById('app').innerHTML = h;
+  }
+  function setDays(a, b) { F.d1 = a; F.d2 = b || a; render(); }
+  document.getElementById('vw').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b) return; F.view = b.getAttribute('data-v'); render(); });
+  document.getElementById('d1').addEventListener('change', function () { if (!this.value) return; var b = F.d2 && F.d2 >= this.value ? F.d2 : this.value; setDays(this.value, b); });
+  document.getElementById('d2').addEventListener('change', function () { if (!this.value) return; var a = F.d1 && F.d1 <= this.value ? F.d1 : this.value; setDays(a, this.value); });
+  document.getElementById('dq').addEventListener('click', function (e) { var b = e.target.closest('[data-dq]'); if (!b) return; var q = b.getAttribute('data-dq'), now = Date.now(), t = ymd(now);
+    if (q === 't') setDays(t); else if (q === 'y') setDays(ymd(now - 864e5)); else if (q === '7') setDays(ymd(now - 6 * 864e5), t); else setDays(t.slice(0, 8) + '01', t); });
   function sumK(fab, k) { var t = 0; Object.keys(fab).forEach(function (u) { t += fab[u][k] || 0; }); return t; }
 
   /* ---------- style detail ---------- */
@@ -234,7 +318,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     return '<table class="fcr"><thead>' + hd + '</thead><tbody>' + b + '</tbody></table>';
   }
   function openStyle(id) {
-    var s = D.styles.filter(function (x) { return x.id === id; })[0]; if (!s) return;
+    if (!D) return; var s = D.styles.filter(function (x) { return x.id === id; })[0]; if (!s) return;
     document.getElementById('dvT').textContent = s.u + ' · ' + (s.buyer || '') + ' ' + (s.style || '');
     document.getElementById('dvS').textContent = (s.desc || '') + ' · last updated ' + s.modS;
     document.getElementById('dvB').innerHTML = '<div class="load"><div class="spin"></div>Opening the style file…</div>';
@@ -322,6 +406,8 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     });
   }
   document.getElementById('app').addEventListener('click', function (e) {
+    var dt = e.target.closest('[data-day]'); if (dt) { setDays(dt.getAttribute('data-day')); window.scrollTo(0, 0); return; }
+    var dh = e.target.closest('th.ds'); if (dh) { var dk = dh.getAttribute('data-dk'); if (F.dsort === dk) F.ddir = -F.ddir; else { F.dsort = dk; F.ddir = /^(d|u|buyer|style|cat|col|cuts)$/.test(dk) ? 1 : -1; } render(); return; }
     var th = e.target.closest('th.s'); if (th) { var k = th.getAttribute('data-k'); if (F.sort === k) F.dir = -F.dir; else { F.sort = k; F.dir = /^(u|buyer|style|desc|st)$/.test(k) ? 1 : -1; } render(); return; }
     var fr = e.target.closest('[data-fac]'); if (fr) { F.fac = fr.getAttribute('data-fac'); render(); window.scrollTo(0, 0); return; }
     var r = e.target.closest('[data-id]'); if (r) openStyle(r.getAttribute('data-id'));
@@ -374,8 +460,9 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   document.getElementById('days').addEventListener('change', function () { F.days = +this.value; render(); });
   document.getElementById('q').addEventListener('input', function () { F.q = this.value.toLowerCase().trim(); render(); });
   document.getElementById('onlyIss').addEventListener('change', function () { F.iss = this.checked; render(); });
-  document.getElementById('btnRefresh').addEventListener('click', function () { load(true); });
+  document.getElementById('btnRefresh').addEventListener('click', function () { if (F.view === 'day') { delete DD[dayKey()]; DLOAD = ''; loadDay(true); render(); return; } load(true); });
   document.getElementById('btnXls').addEventListener('click', function () {
+    if (F.view === 'day') return dayXls(this);
     if (!D) return; var btn = this; btn.disabled = true; btn.textContent = 'Preparing…';
     function go() {
       var rows = visible(), hdr = ['Factory', 'Buyer', 'Style', 'Description', 'Status', 'Fabric category', 'Color', 'UOM', 'Order qty', 'Total order qty', 'Cut qty', 'Fabric in unit', 'Fabric net used', 'Total utilised', 'Grand total', 'In unit - grand total', 'Booked net cons', 'Approved net cons', 'Actual net cons', 'Actual gross cons', 'End bits generated', 'End bits re-used', 'End bits re-cutting', 'End bits left over', 'End bits unused', 'Issues', 'Updated'];
@@ -390,8 +477,27 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     if (window.XLSX) return go();
     var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = go; sc.onerror = function () { btn.disabled = false; btn.textContent = 'Download Excel'; }; document.head.appendChild(sc);
   });
+  function dayXls(btn) {
+    var r = DD[dayKey()]; if (!r || r.err) return; btn.disabled = true; btn.textContent = 'Preparing…';
+    function go() {
+      var rows = dayRows(r), per = r.d1 === r.d2 ? dShow(r.d1) : dShow(r.d1) + ' to ' + dShow(r.d2);
+      var hdr = ['Cut date', 'Factory', 'Buyer', 'Style', 'Fabric', 'Colour', 'UOM', 'Cut No', 'Lays', 'Cut qty', 'Fabric issued', 'Fabric used', 'Gross cons / pc', 'Approved gross cons', 'Cons var %', 'End bits', 'Used for re-cut', 'Lay shortage', 'Loss %', 'Order qty (fabric line)', 'Cut till date (fabric line)'];
+      var R = function (v, d) { var m = Math.pow(10, d || 1); return Math.round((+v || 0) * m) / m; };
+      var out = rows.map(function (x) { var cons = x.q ? x.tot / x.q : 0, sh = Math.max(0, -(x.pm || 0)); return [dShow(x.d), x.u, x.buyer, x.style, x.cat, x.col, x.uom, x.cuts, x.l || 0, x.q || 0, R(x.iss), R(x.tot), R(cons, 4), x.ag || '', x.ag > 0 && cons > 0 ? R((cons / x.ag - 1) * 100) : '', R(x.eb), R(x.rc), R(sh), x.tot > 0 ? R((x.eb + sh) / x.tot * 100) : '', x.toq || 0, x.cumCut || 0]; });
+      var ws = XLSX.utils.aoa_to_sheet([['Texport Syndicate · e-Cutmax date-wise cutting · ' + (F.fac === 'ALL' ? 'All factories' : F.fac) + ' · ' + per], [], hdr].concat(out));
+      ws['!cols'] = hdr.map(function (h, i) { return { wch: i < 8 ? 16 : 13 }; });
+      var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Date-wise cutting'); XLSX.writeFile(wb, 'eCutmax_Cutting_' + F.fac + '_' + r.d1 + (r.d2 !== r.d1 ? '_to_' + r.d2 : '') + '.xlsx');
+      btn.disabled = false; btn.textContent = 'Download Excel';
+    }
+    if (window.XLSX) return go();
+    var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = go; sc.onerror = function () { btn.disabled = false; btn.textContent = 'Download Excel'; }; document.head.appendChild(sc);
+  }
+  setInterval(function () {   // live: the date-wise view including today re-reads every 2 minutes (e-Cutmax files are re-read every 10 minutes)
+    if (document.hidden || F.view !== 'day' || document.getElementById('dv').style.display === 'block') return;
+    var r = DD[dayKey()]; if (r && !r.err && r.d2 >= r.today) loadDay(false);
+  }, 2 * 60000);
   bar(); load(false);
-  setInterval(function () { if (!document.hidden && document.getElementById('dv').style.display !== 'block') load(false); }, 10 * 60000);
+  setInterval(function () { if (!document.hidden && document.getElementById('dv').style.display !== 'block') { load(false); if (F.view === 'day') { delete DD[dayKey()]; render(); } } }, 10 * 60000);
 })();
 </script>
 <script src="js/help.js" defer></script>
