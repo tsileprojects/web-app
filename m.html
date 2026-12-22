@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1630">
+<meta name="theme-color" content="#030712">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TSPL">
 <title>TSPL App</title>
@@ -125,6 +125,72 @@
   body { padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
   .banner { bottom:calc(84px + env(safe-area-inset-bottom)); border-radius:14px; }
   .sheet .in { border-radius:22px 22px 0 0; }
+
+  /* ---- Command Center look (22-Dec-2026): dark glass + neon, visual only, no logic changes ---- */
+  :root, html.tspl-dark { --bg:#030712; --card:rgba(15,23,42,.62); --line:rgba(148,163,184,.16); --text:#E2E8F0; --muted:#8291AD; --soft:rgba(148,163,184,.09);
+    --brand:#22D3EE; --good:#34D399; --warn:#FBBF24; --bad:#FB7185; --nav:#030712; --c1:#22D3EE; --c2:#A78BFA; --c3:#F472B6;
+    --shadow:0 10px 34px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05); color-scheme:dark; }
+  html { background:#030712; }
+  body { background:radial-gradient(700px 420px at 0% -10%,rgba(34,211,238,.20),transparent 60%),radial-gradient(640px 480px at 110% 8%,rgba(167,139,250,.22),transparent 60%),radial-gradient(600px 420px at 50% 115%,rgba(244,114,182,.14),transparent 60%),#030712;
+    background-attachment:fixed; font-family:'Segoe UI',Inter,system-ui,-apple-system,Roboto,Arial,sans-serif; }
+  body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:none; background-image:linear-gradient(rgba(148,163,184,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.05) 1px,transparent 1px); background-size:40px 40px; -webkit-mask-image:radial-gradient(ellipse at center,#000 35%,transparent 85%); mask-image:radial-gradient(ellipse at center,#000 35%,transparent 85%); }
+  header { background:rgba(3,7,18,.72); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border-bottom:1px solid rgba(34,211,238,.18); box-shadow:0 8px 30px rgba(0,0,0,.5); }
+  header .t { font-size:19px; letter-spacing:.22em; font-weight:900; display:flex; align-items:center; gap:10px; }
+  header .t::before { content:'T'; width:32px; height:32px; border-radius:10px; flex:none; display:flex; align-items:center; justify-content:center; letter-spacing:0; font-size:15px; color:#fff;
+    background:#0B1120; box-shadow:0 0 0 2px #22D3EE, 0 0 18px rgba(34,211,238,.55); }
+  header .t span { background:linear-gradient(90deg,#67E8F9,#C4B5FD,#F9A8D4); -webkit-background-clip:text; background-clip:text; color:transparent; letter-spacing:.18em; font-size:13px; }
+  .chip { background:rgba(34,211,238,.08); border-color:rgba(34,211,238,.35); color:#A5F3FC; }
+  .net { background:rgba(52,211,153,.14); color:#34D399; box-shadow:inset 0 0 0 1px rgba(52,211,153,.4); display:inline-flex; align-items:center; gap:6px; }
+  .net::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 0 0 rgba(52,211,153,.7); animation:ccp 1.6s infinite; }
+  .net.off { background:rgba(251,113,133,.14); color:#FB7185; box-shadow:inset 0 0 0 1px rgba(251,113,133,.45); }
+  @keyframes ccp { 70% { box-shadow:0 0 0 8px rgba(52,211,153,0); } 100% { box-shadow:0 0 0 0 rgba(52,211,153,0); } }
+  .card, .kpi, .unit, .act, html.tspl-dark .card, html.tspl-dark .kpi, html.tspl-dark .unit, html.tspl-dark .act {
+    background:var(--card); border:1px solid var(--line); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:var(--shadow); position:relative; overflow:hidden; }
+  .card::after, .kpi::after, .unit::after { content:''; position:absolute; inset:0; pointer-events:none; border-radius:inherit; background:linear-gradient(135deg,rgba(255,255,255,.06),transparent 38%); }
+  #todayCard { border-left:1px solid var(--line) !important; border-top:2px solid #22D3EE !important; }
+  h2 { font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:#CBD5E1; }
+  h2::before { content:'\25C6'; color:#22D3EE; margin-right:6px; font-size:10px; }
+  h2 > span:first-child { display:inline; flex:1; }
+  h2 a, .lnk { color:#67E8F9; }
+  .asof { color:var(--muted); letter-spacing:.04em; }
+  .kpi { padding:14px; border-top:2px solid var(--c, #22D3EE); }
+  .kpi::before { display:none; }
+  .kpi .l { letter-spacing:.16em; font-size:10.5px; }
+  .kpi .v { font-weight:900; color:#fff; text-shadow:0 0 22px rgba(34,211,238,.35); }
+  .kpi .v.g, .v.g { color:#34D399; } .kpi .v.a { color:#FBBF24; } .kpi .v.r { color:#FB7185; }
+  .unit { border-top:2px solid rgba(34,211,238,.5); }
+  .unit .h b { letter-spacing:.08em; font-size:19px; }
+  .u3 div { background:rgba(2,6,23,.45); border:1px solid var(--line); }
+  .u3 b { color:#fff; }
+  .bar { background:rgba(148,163,184,.12); } .bar i { box-shadow:0 0 12px currentColor; }
+  .tag { background:rgba(148,163,184,.1) !important; letter-spacing:.1em; text-transform:uppercase; font-size:10px; font-weight:800; }
+  .tag.g { color:#34D399 !important; box-shadow:inset 0 0 0 1px rgba(52,211,153,.4); background:rgba(52,211,153,.12) !important; }
+  .tag.a { color:#FBBF24 !important; box-shadow:inset 0 0 0 1px rgba(251,191,36,.4); background:rgba(251,191,36,.12) !important; }
+  .tag.r { color:#FB7185 !important; box-shadow:inset 0 0 0 1px rgba(251,113,133,.45); background:rgba(251,113,133,.12) !important; }
+  .tag.m { color:#94A3B8 !important; box-shadow:inset 0 0 0 1px rgba(148,163,184,.3); }
+  .act { color:#CBD5E1; } .act i { background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(167,139,250,.18)); box-shadow:inset 0 0 0 1px rgba(34,211,238,.3), 0 0 16px rgba(34,211,238,.15); }
+  .po-card { background:linear-gradient(120deg,rgba(30,27,75,.85),rgba(14,116,144,.55)) !important; border:1px solid rgba(167,139,250,.35) !important; }
+  .po-card .po-go { background:linear-gradient(90deg,#22D3EE,#A78BFA); color:#0B1120; }
+  .ex, .line, .req, .stk, .note, .prog, .set, .q li { border-color:var(--line) !important; }
+  .dot { box-shadow:0 0 10px currentColor; }
+  .seg { background:rgba(2,6,23,.5); border:1px solid var(--line); }
+  .seg button { color:var(--muted); } .seg button.sel { background:linear-gradient(90deg,rgba(34,211,238,.25),rgba(167,139,250,.25)); color:#fff; box-shadow:inset 0 0 0 1px rgba(34,211,238,.4); }
+  input, select, textarea { background:rgba(2,6,23,.55); border:1px solid var(--line); color:#E2E8F0; }
+  input:focus, select:focus, textarea:focus { outline:1px solid #22D3EE; box-shadow:0 0 18px rgba(34,211,238,.25); background:rgba(2,6,23,.75); }
+  select option { background:#0B1120; color:#E2E8F0; }
+  .btn { background:rgba(15,23,42,.7); border:1px solid var(--line); color:#E2E8F0; }
+  .btn.pri { background:linear-gradient(90deg,#22D3EE,#A78BFA); border:0; color:#0B1120; font-weight:800; box-shadow:0 0 22px rgba(34,211,238,.3); }
+  .btn.ok { background:linear-gradient(90deg,#10B981,#34D399); border:0; color:#022C22; }
+  .chips button { background:rgba(15,23,42,.6); border-color:var(--line); color:#C4B5FD; } .chips button.sel { background:linear-gradient(90deg,#22D3EE,#A78BFA); color:#0B1120; border:0; }
+  .prog .ab { background:linear-gradient(135deg,#0E7490,#6D28D9); box-shadow:0 0 12px rgba(34,211,238,.25); }
+  .ans td, .ans th { border-color:var(--line); }
+  nav.bottom, html.tspl-dark nav.bottom { background:rgba(3,7,18,.78); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); border:1px solid rgba(34,211,238,.22); box-shadow:0 10px 36px rgba(0,0,0,.6), 0 0 24px rgba(34,211,238,.08); }
+  nav.bottom button { color:#7C8BA8; } nav.bottom button.sel { color:#67E8F9; }
+  nav.bottom button.sel i { background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(167,139,250,.22)); box-shadow:0 0 16px rgba(34,211,238,.3); }
+  .sheet { background:rgba(2,6,23,.7); } .sheet .in { background:#0B1120; border:1px solid rgba(34,211,238,.25); border-bottom:0; box-shadow:0 -10px 40px rgba(34,211,238,.12); }
+  .banner { background:linear-gradient(90deg,#0B1120,#1E1B4B); border:1px solid rgba(34,211,238,.35); }
+  .skel { background:linear-gradient(90deg,rgba(148,163,184,.06) 25%,rgba(148,163,184,.16) 37%,rgba(148,163,184,.06) 63%); background-size:400% 100%; }
+  .m { color:var(--muted); }
 </style>
 <script>try { if (localStorage.getItem('tsplTheme') === 'dark') document.documentElement.classList.add('tspl-dark'); } catch (e) {}</script>
 <script src="js/i18n.js"></script>
