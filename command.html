@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>try { if (!sessionStorage.getItem('userLoggedIn')) location.replace('index.html'); } catch (e) {}</script>
+<script>try { if (!sessionStorage.getItem('userLoggedIn') && !localStorage.getItem('tsplToken')) location.replace(/[?&]from=app\b/.test(location.search) ? 'm.html' : 'index.html'); } catch (e) {}</script>
 <script src="js/unitlock.js?v=1"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -184,7 +184,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   // ---------- header ----------
   try { var u = JSON.parse(localStorage.getItem('tsplUser') || 'null'); if (u && u.name) $('ini').textContent = u.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); } catch (e) {}
   var UL = {}; try { UL = JSON.parse(sessionStorage.getItem('userLoggedIn') || '{}') || {}; } catch (e) {}
-  if (!PARENT) { $('back').style.display = 'flex'; $('back').href = UL.redirect && UL.redirect !== 'command.html' ? UL.redirect : 'main_ho.html'; }
+  if (!PARENT) { $('back').style.display = 'flex'; $('back').href = /[?&]from=app\b/.test(location.search) ? 'm.html' : UL.redirect && UL.redirect !== 'command.html' ? UL.redirect : 'main_ho.html'; if (/[?&]from=app\b/.test(location.search)) $('back').innerHTML = '&#8592; App'; }
   if (ONLY) { $('fcr').style.display = 'none'; document.querySelectorAll('[data-aud]').forEach(function (a) { a.style.display = 'none'; }); }   // FCR audit is for HO / CEO logins only
   if (ONLY) { $('brandSub').textContent = ONLY + ' COMMAND CENTER'; $('liveT').textContent = 'LIVE · ' + ONLY; }
   function clock() { var d = new Date(); $('clk').textContent = d.toTimeString().slice(0, 8); $('dte').textContent = d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase().replace(/,/g, ' ·'); }

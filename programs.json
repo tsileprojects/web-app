@@ -2,6 +2,19 @@
 "built": "2026-11-05",
 "programs": [
 {
+"name": "Command Center",
+"url": "command.html",
+"group": "",
+"portals": [
+"HO",
+"AP2",
+"FIPL",
+"TS2",
+"TS4",
+"TS9"
+]
+},
+{
 "name": "MMR Dashboard",
 "url": "https://lookerstudio.google.com/embed/reporting/9e1780c1-e6ec-4152-8a39-f06907767a79/page/bxz5D",
 "group": "",
