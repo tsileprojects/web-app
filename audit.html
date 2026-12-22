@@ -388,9 +388,11 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
           var UT = (r.util || []).filter(function (u) { return u.cat == k; })[0], aw = stg[k] === 'After wash';
           if (aw && UT && !T.nr) { T.eb = UT.endBits || 0; T.rc = UT.rc || 0; }   // after wash: end bits / re-cut from the C-sheet summary
           rowsH += '<tr class="tot"><td class="l" colspan="4"><b>' + esc(cn3[k] || ('Fabric ' + k)) + ' — total (' + T.n + ' cuts' + (um[k] ? ', ' + esc(um[k]) : '') + ')</b></td><td><b>' + n0(T.lays) + '</b></td><td></td><td><b>' + n0(T.qty) + '</b></td><td><b>' + n0(T.nr) + '</b></td><td><b>' + n1(T.iss) + '</b></td><td><b>' + n1(T.reb) + '</b></td><td><b>' + n1(T.br) + '</b></td><td><b>' + n1(T.used) + '</b></td><td><b>' + n1(T.eb) + '</b></td><td><b>' + n1(T.bal) + '</b></td><td><b>' + n1(T.tot) + '</b></td><td><b>' + n1(T.pm) + '</b></td><td><b>' + n1(T.rc) + '</b></td><td><b>' + n3(T.qs ? (T.used + T.eb) / T.qs : 0) + '</b></td></tr>';
-          if (aw) { var ab = UT || {};
+          if (aw) { var ab = UT || {}, E = awEst(r, k);
             rowsH += '<tr><td class="l" colspan="18" style="background:' + (ab.endBits ? '#F0F9FF' : '#FEF2F2') + ';font-size:12px">&nbsp;&nbsp;<b>After-wash end bits</b> (C sheet summary): generated <b>' + n1(ab.endBits || 0) + '</b> · unused <b>' + n1(ab.ueb || 0) + '</b> · re-used <b>' + n1(ab.reb || 0) + '</b> · used for re-cut <b>' + n1(ab.rc || 0) + '</b> · left over <b>' + n1(ab.leb || 0) + '</b>' +
-              (ab.endBits ? '' : ' &nbsp;<span style="color:#B91C1C;font-weight:700">after-wash roll-wise lay slip not entered — after-wash end bits can be measured only when the factory enters it in the after-wash C sheet</span>') + '</td></tr>'; }
+              (ab.endBits ? '' : ' &nbsp;<span style="color:#64748B">(no roll-wise after-wash lay slip — calculated below)</span>') + '</td></tr>';
+            if (E) rowsH += '<tr><td class="l" colspan="18" style="background:#FFFBEB;font-size:12px">&nbsp;&nbsp;<b>Calculated after wash</b> (no roll numbers needed): estimated end bits <b>' + n1(E.eb) + ' kg</b> (' + n1(E.pct) + '% of the washed bits — trim between the washed bit (lay length × fabric width) and the after-wash marker (M length × M width), per cut in the M sheet)' +
+              ' · washed bits in <b>' + n0(E.inQ) + ' pcs</b> (' + n0(E.inBits) + ' bits, ' + n1(E.inKg) + ' kg) · cut after wash <b>' + n0(E.outQ) + ' pcs</b>' + (E.balQ ? ' · <span style="color:' + (E.balQ > 0 ? '#B45309' : '#B91C1C') + '">' + (E.balQ > 0 ? 'still to cut after wash ' : 'cut more than washed ') + '<b>' + n0(Math.abs(E.balQ)) + ' pcs</b> ≈ ' + n1(Math.abs(E.balKg)) + ' kg</span>' : ' · all washed bits cut') + '</td></tr>'; }
         });
         h += '<section class="card"><h2>Lay slip-wise fabric details <small>' + SL.length + ' cuts · before wash and after wash · click a row with ▸ for roll-wise details · lay slips (C sheets) + minusing records (M sheets)</small></h2>' + (CANXL() ? '<div style="text-align:right;margin:-6px 0 8px"><button type="button" data-xl="slips" style="border:1px solid #16A34A;background:#F0FDF4;color:#166534;font-weight:700;font-size:12px;border-radius:8px;padding:6px 12px;cursor:pointer">&#11015; Download Excel</button></div>' : '') +
           '<div class="tw" style="max-height:560px"><table><thead><tr><th class="l">Fabric</th><th>Cut №</th><th class="l">Date</th><th class="l">Lot</th><th>Lays</th><th>Ways</th><th>Cut qty</th><th>Rolls issued</th><th>Fabric issued</th><th>Re-used end bits</th><th>B-roll used</th><th>Fabric used</th><th>End bits</th><th>Balance roll</th><th>Total fabric used</th><th>Fabric +/-</th><th>Used for re-cut</th><th>Cons / pc</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
@@ -438,9 +440,25 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     var fr = e.target.closest('[data-fac]'); if (fr) { F.fac = fr.getAttribute('data-fac'); render(); window.scrollTo(0, 0); return; }
     var r = e.target.closest('[data-id]'); if (r) openStyle(r.getAttribute('data-id'));
   });
+  function awEst(r, k) {   // after-wash end bits without roll-wise entry: from the M-sheet marker vs washed bit, and bits in vs pcs cut
+    var cats = r.cats || [], aw = cats.filter(function (c) { return c.n == k; })[0]; if (!aw) return null;
+    var norm = function (x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var bt = cats.filter(function (c) { return /\(bitting\)/i.test(c.cat || '') && norm(c.col) === norm(aw.col); })[0]; if (!bt) return null;
+    var bc = (r.cuts || []).filter(function (c) { return c.cat == bt.n && (c.qty > 0 || c.lay > 0); }), ac = (r.cuts || []).filter(function (c) { return c.cat == k && (c.qty > 0 || c.lay > 0); });
+    if (!bc.length || !ac.length) return null;
+    var inQ = 0, inBits = 0, inKg = 0, w = {}; bc.forEach(function (c) { inQ += c.qty || 0; inBits += c.lay || 0; inKg += (c.lay || 0) * (c.bw || 0); w[c.ways] = (w[c.ways] || 0) + 1; });
+    var wpb = +Object.keys(w).sort(function (a, b) { return w[b] - w[a]; })[0] || 0;   // pcs per bit = ways of the bitting lays
+    var U = (r.util || []).filter(function (u) { return u.cat == bt.n; })[0]; if (U && U.net) inKg = U.net;   // washed bits weight = bitting fabric net used
+    var outQ = 0, eb = 0, kgIn = 0;
+    ac.forEach(function (c) { outQ += c.qty || 0; var bits = wpb ? (c.qty || 0) / wpb : (c.lay || 0), bw = c.bw || (inBits ? inKg / inBits : 0);
+      var ar = (c.laylen > 0 && c.fw > 0 && c.mlen > 0 && c.mw > 0) ? (c.mlen * c.mw) / (c.laylen * c.fw) : 1; if (ar > 1) ar = 1;
+      eb += bits * bw * (1 - ar); kgIn += bits * bw; });
+    var perPc = inQ ? inKg / inQ : 0, balQ = inQ - outQ;
+    return { eb: eb, pct: kgIn ? eb / kgIn * 100 : 0, inQ: inQ, inBits: inBits, inKg: inKg, outQ: outQ, balQ: balQ, balKg: balQ * perPc };
+  }
   function ecmAllSlips(r) {   // C-sheet lay slips + M-sheet cuts without a lay slip (e.g. after-wash fabrics), by fabric then cut no
     var have = {}; (r.slips || []).forEach(function (x) { have[x.cat + '|' + String(x.no).trim()] = 1; });
-    var extra = (r.cuts || []).filter(function (c) { return !have[c.cat + '|' + String(c.no).trim()]; }).map(function (c) { return { cat: c.cat, no: c.no, lot: c.lot, lays: c.lay, ways: c.ways, qty: c.qty, date: c.date, mlen: c.mlen, laylen: c.laylen, mw: c.mw, fw: c.fw, start: c.start, end: c.end, reqKg: c.reqKg, reqM: c.reqM, mOnly: true, rolls: [] }; });
+    var extra = (r.cuts || []).filter(function (c) { return !have[c.cat + '|' + String(c.no).trim()]; }).map(function (c) { return { cat: c.cat, no: c.no, lot: c.lot, lays: c.lay, ways: c.ways, qty: c.qty, date: c.date, mlen: c.mlen, laylen: c.laylen, mw: c.mw, fw: c.fw, start: c.start, end: c.end, reqKg: c.reqKg, reqM: c.reqM, bw: c.bw, mOnly: true, rolls: [] }; });
     return (r.slips || []).concat(extra).sort(function (a, b) { return (a.cat - b.cat) || ((parseFloat(a.no) || 0) - (parseFloat(b.no) || 0)); });
   }
   function CANXL() { if (LOCK) return false; var b = document.getElementById('btnXls'); return IS_AUD || !!(b && !b.hidden); }   // auditor may download the style tables (end bits / utilisation / cut log)
