@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="js/unitlock.js?v=1"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TSPL Command Center</title>
+<style>
+:root{--c1:#22D3EE;--c2:#A78BFA;--c3:#F472B6;--gold:#FBBF24;--ok:#34D399;--bad:#FB7185;--txt:#E2E8F0;--mut:#8291AD;--glass:rgba(15,23,42,.58);--edge:rgba(148,163,184,.16)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{font-family:"Segoe UI",Inter,system-ui,sans-serif;color:var(--txt);background:#030712;overflow-x:hidden;font-size:14px}
+.bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(900px 500px at 12% -10%,rgba(34,211,238,.20),transparent 60%),radial-gradient(800px 600px at 100% 10%,rgba(167,139,250,.22),transparent 60%),radial-gradient(700px 500px at 60% 120%,rgba(244,114,182,.16),transparent 60%),#030712}
+.grd{position:fixed;inset:0;z-index:-1;background-image:linear-gradient(rgba(148,163,184,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.05) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at center,#000 40%,transparent 85%);mask-image:radial-gradient(ellipse at center,#000 40%,transparent 85%)}
+.wrap{padding:18px 24px 26px;max-width:1600px;margin:0 auto}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:18px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);position:relative;overflow:hidden}
+.glass::after{content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.06),transparent 35%)}
+header{display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:46px;height:46px;border-radius:14px;background:conic-gradient(from 200deg,var(--c1),var(--c2),var(--c3),var(--c1));display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(34,211,238,.45)}
+.mark b{width:38px;height:38px;border-radius:11px;background:#0B1120;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#fff}
+.brand h1{margin:0;font-size:20px;letter-spacing:.18em;font-weight:800}
+.brand small{display:block;color:var(--mut);letter-spacing:.3em;font-size:10px;margin-top:2px}
+.nav{display:flex;gap:4px;padding:5px;border-radius:14px}
+.nav a{padding:8px 13px;border-radius:10px;font-size:13px;color:var(--mut);text-decoration:none;font-weight:600;cursor:pointer}
+.nav a:hover{color:#fff}
+.nav a.on{color:#fff;background:linear-gradient(90deg,rgba(34,211,238,.25),rgba(167,139,250,.25));box-shadow:inset 0 0 0 1px rgba(34,211,238,.35)}
+.right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.search{width:320px;padding:11px 14px;border-radius:12px;color:var(--mut);font-size:13px;display:flex;gap:8px;cursor:pointer}
+.search kbd{margin-left:auto;font-size:10.5px;border:1px solid var(--edge);border-radius:6px;padding:1px 6px}
+.clock{text-align:right}.clock b{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:.04em}.clock span{display:block;font-size:11px;color:var(--mut);letter-spacing:.2em}
+.av{width:42px;height:42px;border-radius:50%;padding:2px;background:conic-gradient(var(--c1),var(--c3),var(--c1))}.av b{width:100%;height:100%;border-radius:50%;background:#0B1120;display:flex;align-items:center;justify-content:center;font-size:13px}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:16px}
+.h1{padding:22px 24px;min-height:250px}.h1>*:not(svg){position:relative;z-index:1}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.25em;color:var(--ok);font-weight:800}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:p 1.6s infinite}
+@keyframes p{70%{box-shadow:0 0 0 10px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.big{font-size:64px;font-weight:900;line-height:1;margin:12px 0 4px;background:linear-gradient(90deg,#fff,#A5F3FC 50%,#C4B5FD);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.lbl{color:var(--mut);font-size:12px;letter-spacing:.22em;text-transform:uppercase}
+.sub{display:flex;gap:26px;margin-top:16px;flex-wrap:wrap}.sub div b{display:block;font-size:22px}.sub div span{font-size:11px;color:var(--mut);letter-spacing:.15em;text-transform:uppercase}
+.sub div.click{cursor:pointer}.sub div.click:hover b{color:var(--c1)}
+.up{color:var(--ok)}.dn{color:var(--bad)}.wa{color:var(--gold)}
+svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.sub{max-width:58%}
+.gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:18px;align-items:center}
+.g{text-align:center}.g svg{width:100%;max-width:170px}.g .t{font-size:11px;color:var(--mut);letter-spacing:.2em;text-transform:uppercase;margin-top:-6px}.g .s{font-size:11.5px;color:var(--mut);margin-top:4px}
+.row3{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:16px}
+.fac{padding:16px;cursor:pointer;transition:transform .15s,box-shadow .15s}.fac:hover{transform:translateY(-2px);box-shadow:0 14px 44px rgba(0,0,0,.55),0 0 0 1px rgba(34,211,238,.35)}
+.fac .top{display:flex;justify-content:space-between;align-items:center}
+.fac h3{margin:0;font-size:20px;letter-spacing:.08em}
+.st{font-size:10px;font-weight:800;letter-spacing:.18em;padding:4px 9px;border-radius:20px;white-space:nowrap}
+.st.ok{color:var(--ok);background:rgba(52,211,153,.12);box-shadow:inset 0 0 0 1px rgba(52,211,153,.35)}
+.st.w{color:var(--gold);background:rgba(251,191,36,.12);box-shadow:inset 0 0 0 1px rgba(251,191,36,.35)}
+.st.b{color:var(--bad);background:rgba(251,113,133,.12);box-shadow:inset 0 0 0 1px rgba(251,113,133,.4)}
+.st.m{color:var(--mut);background:rgba(148,163,184,.1);box-shadow:inset 0 0 0 1px rgba(148,163,184,.3)}
+.fac .fl{font-size:10px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fac .n{font-size:30px;font-weight:800;margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.meter{height:6px;border-radius:6px;background:rgba(148,163,184,.12);overflow:hidden;margin:8px 0 10px}
+.meter i{display:block;height:100%;border-radius:6px}
+.fac .kv{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);gap:6px}.fac .kv b{color:var(--txt)}
+.fac svg{width:100%;height:36px;margin-top:8px}
+.bot{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:16px}
+.pan{padding:18px 20px}.pan h2{margin:0 0 14px;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#CBD5E1;display:flex;align-items:center;gap:8px}
+.pan h2 small{margin-left:auto;font-size:11px;color:var(--c1);letter-spacing:.1em;text-transform:none}
+.bars{display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:10px}
+.bars>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bars i{width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--c1),rgba(34,211,238,.1));box-shadow:0 0 18px rgba(34,211,238,.35)}
+.bars i.x{background:linear-gradient(180deg,var(--c2),rgba(167,139,250,.1));box-shadow:0 0 18px rgba(167,139,250,.35);opacity:.5}
+.bars span{font-size:11px;color:var(--mut)}.bars em{font-style:normal;font-size:10.5px;color:#A5F3FC}
+.alert{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--edge)}.alert:last-child{border:0}
+.alert .ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;font-size:15px}
+.alert b{font-size:13px;display:block}.alert span{font-size:12px;color:var(--mut)}
+.alerts{max-height:330px;overflow:auto}
+.ai{display:flex;gap:8px}.ai input{flex:1;padding:12px 14px;border-radius:12px;background:rgba(2,6,23,.6);border:1px solid rgba(34,211,238,.35);box-shadow:0 0 24px rgba(34,211,238,.12);font:inherit;font-size:13px;color:#A5F3FC;outline:none}
+.ai button{border:0;border-radius:12px;padding:0 16px;font-weight:800;color:#0B1120;background:linear-gradient(90deg,var(--c1),var(--c2));cursor:pointer}
+.ans{margin-top:12px;font-size:13px;line-height:1.6;color:#CBD5E1;max-height:220px;overflow:auto;white-space:pre-wrap}.ans b{color:#fff}
+.chip{display:inline-block;margin:10px 6px 0 0;font-size:11.5px;padding:5px 11px;border-radius:20px;border:1px solid var(--edge);color:#C4B5FD;cursor:pointer;background:none;font-family:inherit}
+.chip:hover{border-color:var(--c2)}
+.ticker{margin-top:16px;padding:10px 0;white-space:nowrap;overflow:hidden;font-size:12.5px;color:var(--mut)}
+.ticker div{display:inline-block;padding-left:20px;animation:tk 45s linear infinite}.ticker b{color:#fff;margin:0 4px}.ticker i{color:var(--c1);font-style:normal;margin:0 18px}
+@keyframes tk{to{transform:translateX(-100%)}}
+.foot{margin-top:10px;font-size:11px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap}
+.foot a{color:var(--c1);cursor:pointer}
+.sk{background:linear-gradient(90deg,rgba(148,163,184,.08) 25%,rgba(148,163,184,.2) 37%,rgba(148,163,184,.08) 63%);background-size:400% 100%;animation:sh 1.3s ease infinite;border-radius:8px;color:transparent!important}
+@keyframes sh{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.pal{position:fixed;inset:0;background:rgba(2,6,23,.7);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:50}
+.pal.on{display:flex}
+.pal .box{width:min(640px,92vw);padding:14px}
+.pal input{width:100%;padding:13px 14px;border-radius:12px;background:rgba(2,6,23,.8);border:1px solid rgba(34,211,238,.4);color:#fff;font:inherit;font-size:15px;outline:none}
+.pal .res{max-height:52vh;overflow:auto;margin-top:10px}
+.pal .it{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;cursor:pointer}
+.pal .it:hover,.pal .it.sel{background:rgba(34,211,238,.12)}
+.pal .it span{font-size:11px;color:var(--mut);margin-left:auto}
+.pal .ab{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,#0E7490,#6D28D9)}
+@media(max-width:1200px){.hero,.bot{grid-template-columns:1fr}.row3{grid-template-columns:repeat(3,1fr)}.search{width:220px}}
+@media(max-width:700px){.row3{grid-template-columns:1fr 1fr}.big{font-size:46px}.nav{display:none}.search{display:none}.gauges{grid-template-columns:1fr 1fr 1fr;padding:10px}}
+</style>
+</head>
+<body><div class="bg"></div><div class="grd"></div>
+<div class="wrap">
+<header>
+ <div class="brand"><div class="mark"><b>T</b></div><div><h1>TSPL</h1><small id="brandSub">COMMAND CENTER</small></div></div>
+ <nav class="nav glass" id="nav"><a class="on">Overview</a><a data-go="report.html">Production</a><a data-go="audit.html">Cutting</a><a data-go="fsa.html">Quality</a><a data-go="live.html">Live room</a><a data-go="tv.html">TV</a><a data-go="home.html">Classic</a></nav>
+ <div class="right"><div class="search glass" id="srch">&#8981; Search any program…<kbd>Ctrl K</kbd></div>
+ <div class="clock"><b id="clk">--:--:--</b><span id="dte"></span></div><div class="av"><b id="ini">TS</b></div></div>
+</header>
+
+<section class="hero">
+ <div class="glass h1">
+  <div class="live"><i></i><span id="liveT">LIVE · ALL FACTORIES</span></div>
+  <div class="lbl" style="margin-top:14px">Pieces produced today</div>
+  <div class="big sk" id="pcs">00,000</div>
+  <div style="font-size:13px;color:var(--mut)" id="pcsN"><span class="sk">loading the DPR…</span></div>
+  <div class="sub" id="subs"></div>
+  <svg class="area" id="area" viewBox="0 0 400 200" preserveAspectRatio="none"></svg>
+ </div>
+ <div class="glass gauges" id="gauges"></div>
+</section>
+
+<section class="row3" id="facs"></section>
+
+<section class="bot">
+ <div class="glass pan"><h2>&#9670; Output by hour <small id="barsN">today · cyan = pcs · violet = hourly target</small></h2><div class="bars" id="bars"></div></div>
+ <div class="glass pan"><h2>&#9670; Alerts <small id="alN"></small></h2><div class="alerts" id="alerts"><div class="sk" style="height:120px"></div></div></div>
+ <div class="glass pan"><h2>&#9670; Ask TSPL AI</h2>
+  <form class="ai" id="aiF"><input id="aiQ" placeholder="Ask anything, e.g. which TS9 lines were below 50% today?" autocomplete="off"><button>Ask</button></form>
+  <div class="ans" id="ans"></div>
+  <div id="chips"><button type="button" class="chip">Which lines are below 50% efficiency today?</button><button type="button" class="chip">Top 5 defects this week</button><button type="button" class="chip">Output vs target by factory this month</button></div>
+ </div>
+</section>
+<div class="glass ticker" id="tick"><div>&nbsp;</div></div>
+<div class="foot"><span id="upd">Live from DPR, COT, DQR, FSA and e-Cutmax</span><span>· today's output refreshes every minute</span><a data-go="home.html">Open the classic home</a></div>
+</div>
+
+<div class="pal" id="pal"><div class="glass box"><input id="palQ" placeholder="Type a program name, e.g. needle, FSA, e-Cutmax, TS4…" autocomplete="off"><div class="res" id="palR"></div></div></div>
+
+<script src="js/tspl-config.js?v=20261122e"></script>
+<script>
+(function () {
+  'use strict';
+  var PARENT = null; try { if (window.parent !== window && window.parent.document) PARENT = window.parent.document; } catch (e) { PARENT = null; }
+  var PPAGE = ''; try { PPAGE = (window.parent.location.pathname.split('/').pop() || '').replace('.html', ''); } catch (e) {}
+  var ONLY = ((PPAGE.match(/^unit_(ap2|fipl|ts2|ts4|ts9)$/) || [])[1] || new URLSearchParams(location.search).get('unit') || '').toUpperCase();
+  var KP = null, TD = null, EC = null;
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function n0(v) { return v == null ? '–' : Math.round(v).toLocaleString('en-IN'); }
+  function p1(v) { return v == null ? '–' : (Math.round(v * 10) / 10).toFixed(1) + '%'; }
+  function dmy(s) { if (!s) return ''; var p = String(s).split('-'); return +p[2] + '-' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1]; }
+  function jsonp(params, cb, ms) {
+    if (!window.TSPL_MONITOR_URL) return cb(null);
+    var name = '__cc' + Date.now() + Math.floor(Math.random() * 1e4), s = document.createElement('script'), done = false;
+    window[name] = function (r) { done = true; window[name] = function () {}; cb(r); };
+    s.src = window.TSPL_MONITOR_URL + '?' + Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&') + '&callback=' + name + '&_=' + Date.now();
+    s.onerror = function () { if (!done) { done = true; cb(null); } };
+    setTimeout(function () { if (!done) { done = true; window[name] = function () {}; cb(null); } }, ms || 170000);
+    document.body.appendChild(s);
+  }
+  function go(url) {   // open another program: inside the portal use its menu, else navigate
+    if (PARENT) { var a = PARENT.querySelector('.menu-link[data-embed^="' + url.split('?')[0] + '"]'); if (a) { a.click(); return; } }
+    location.href = url + (ONLY ? (url.indexOf('?') > -1 ? '&' : '?') + 'unit=' + ONLY : '');
+  }
+  document.addEventListener('click', function (e) { var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
+
+  // ---------- header ----------
+  try { var u = JSON.parse(localStorage.getItem('tsplUser') || 'null'); if (u && u.name) $('ini').textContent = u.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); } catch (e) {}
+  if (ONLY) { $('brandSub').textContent = ONLY + ' COMMAND CENTER'; $('liveT').textContent = 'LIVE · ' + ONLY; }
+  function clock() { var d = new Date(); $('clk').textContent = d.toTimeString().slice(0, 8); $('dte').textContent = d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase().replace(/,/g, ' ·'); }
+  clock(); setInterval(clock, 1000);
+
+  // ---------- helpers ----------
+  function units(arr) { return (arr || []).filter(function (u) { return !ONLY || u.unit === ONLY; }); }
+  function glow(id, col) { return '<filter id="' + id + '"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'; }
+  function gauge(v, lbl, col, sub, id) {
+    var r = 62, c = 2 * Math.PI * r, p = v == null ? 0 : Math.max(0, Math.min(v, 100)) / 100;
+    return '<div class="g"><svg viewBox="0 0 170 170"><defs>' + glow('f' + id) + '</defs><circle cx="85" cy="85" r="' + r + '" fill="none" stroke="rgba(148,163,184,.12)" stroke-width="12"/>' +
+      '<circle cx="85" cy="85" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (c * p) + ' ' + c + '" transform="rotate(-90 85 85)" filter="url(#f' + id + ')"/>' +
+      '<circle cx="85" cy="85" r="46" fill="none" stroke="rgba(148,163,184,.08)" stroke-dasharray="2 6"/><text x="85" y="94" text-anchor="middle" font-size="' + (v != null && v >= 100 ? 27 : 30) + '" font-weight="800" fill="#fff">' + (v == null ? '–' : (Math.round(v * 10) / 10) + '%') + '</text></svg><div class="t">' + lbl + '</div><div class="s">' + sub + '</div></div>';
+  }
+  function spark(vals, col) {
+    if (!vals || vals.length < 2) return '<svg viewBox="0 0 100 34"></svg>';
+    var mn = Math.min.apply(0, vals) - 2, mx = Math.max.apply(0, vals) + 2;
+    return '<svg viewBox="0 0 100 34" preserveAspectRatio="none"><polyline fill="none" stroke="' + col + '" stroke-width="2" style="filter:drop-shadow(0 0 4px ' + col + ')" points="' +
+      vals.map(function (v, i) { return (i / (vals.length - 1) * 100).toFixed(1) + ',' + (31 - (v - mn) / (mx - mn || 1) * 28).toFixed(1); }).join(' ') + '"/></svg>';
+  }
+  function garm(rows) {   // e-Cutmax garments: after wash + direct cut + no-wash main fabric; bitting = before wash
+    var K = { bt: 0, aw: 0, dc: 0, nw: 0 };
+    (rows || []).forEach(function (x) { if (ONLY && x.u !== ONLY) return; var t = x.cat + ' ' + x.col, ty = /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'nw' : ''; if (ty) K[ty] += x.q || 0; });
+    K.tot = K.aw + K.dc + K.nw; return K;
+  }
+
+  // ---------- render ----------
+  function render() {
+    var tu = TD && TD.ok ? units(TD.units) : [], ku = KP && KP.ok ? units(KP.units) : [];
+    var byK = {}; ku.forEach(function (u) { byK[u.unit] = u; });
+    var tp = 0, tt = 0, hrs = [], hd = 0;
+    tu.forEach(function (u) { tp += u.pro || 0; tt += u.tgt || 0; hd = Math.max(hd, u.hoursDone || 0); (u.hours || []).forEach(function (h, i) { hrs[i] = (hrs[i] || 0) + (h || 0); }); });
+    var ach = tt ? tp / tt * 100 : null, exp = tt && hd ? tt * hd / 9 : null, pace = exp ? tp / exp * 100 : null;
+    if (TD) {
+      $('pcs').classList.remove('sk'); $('pcs').textContent = n0(tp);
+      $('pcsN').innerHTML = TD.ok ? (tt ? 'target <b style="color:#fff">' + n0(tt) + '</b> · <b style="color:#fff">' + p1(ach) + '</b> achieved · hour ' + hd + ' of 9' : 'no target entered in the DPR yet') + ' · ' + dmy(TD.date) + ' ' + esc(TD.time || '') : 'today\'s DPR could not be read';
+    }
+    // efficiency / FSA
+    var te = 0, ta = 0, fp = 0, ff = 0; ku.forEach(function (u) { te += u.earn || 0; ta += u.avail || 0; fp += u.fsaPass || 0; ff += u.fsaFail || 0; });
+    var eff = ta ? te / ta * 100 : null, fsa = fp + ff ? fp / (fp + ff) * 100 : null;
+    var em = 0, emN = 0; ku.forEach(function (u) { if (u.effMtd != null) { em += u.effMtd; emN++; } });
+    var G = garm(EC && EC.rows);
+    $('subs').innerHTML = '<div class="click" data-go="audit.html"><b>' + (EC ? n0(G.tot) : '…') + '</b><span>Garments cut' + (EC && EC.d1 ? ' · ' + dmy(EC.d1) : '') + '</span></div>' +
+      '<div class="click" data-go="audit.html"><b>' + (EC ? n0(G.aw) : '…') + '</b><span>After wash</span></div>' +
+      '<div class="click" data-go="report.html"><b>' + p1(eff) + '</b><span>Efficiency · ' + (KP ? dmy(KP.effDate) : '') + '</span></div>' +
+      '<div class="click" data-go="fsa.html"><b>' + (fp + ff ? fp + ' / ' + ff : '–') + '</b><span>FSA pass / fail · month</span></div>';
+    // hero area: cumulative pcs by hour
+    if (hrs.length) {
+      var cum = [], s = 0; hrs.forEach(function (h, i) { if (i < Math.max(hd, 1)) { s += h; cum.push(s); } });
+      var mx = Math.max(tt, s, 1), pts = cum.map(function (v, i) { return [cum.length === 1 ? 400 : i / (cum.length - 1) * 400, 190 - v / mx * 170]; });
+      if (pts.length === 1) pts.unshift([0, 190]);
+      var d = 'M' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' L'), tY = (190 - tt / mx * 170).toFixed(1);
+      $('area').innerHTML = '<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22D3EE" stop-opacity=".55"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></linearGradient>' + glow('gl') + '</defs>' +
+        (tt ? '<line x1="0" x2="400" y1="' + tY + '" y2="' + tY + '" stroke="#A78BFA" stroke-dasharray="6 6" stroke-width="1.5" opacity=".7"/><text x="396" y="' + (tY - 6) + '" text-anchor="end" font-size="11" fill="#C4B5FD">target ' + n0(tt) + '</text>' : '') +
+        '<path d="' + d + ' L400,200 L0,200Z" fill="url(#ga)"/><path d="' + d + '" fill="none" stroke="#67E8F9" stroke-width="3" filter="url(#gl)"/>' +
+        '<circle cx="' + pts[pts.length - 1][0] + '" cy="' + pts[pts.length - 1][1] + '" r="6" fill="#fff" filter="url(#gl)"/>';
+    }
+    // gauges
+    $('gauges').innerHTML = gauge(ach, 'Output vs target', '#22D3EE', TD && TD.ok ? 'today so far' : '', 'a') + gauge(eff, 'Efficiency', '#A78BFA', KP ? 'last full day · ' + dmy(KP.effDate) : 'loading', 'b') + gauge(fsa, 'FSA pass', '#F472B6', KP ? fp + ' pass · ' + ff + ' fail · month' : 'loading', 'c');
+    // factory cards
+    var list = (tu.length ? tu : ku).map(function (u) { return u.unit; });
+    $('facs').innerHTML = list.map(function (n) {
+      var t = tu.filter(function (x) { return x.unit === n; })[0] || {}, k = byK[n] || {};
+      var a = t.tgt ? t.pro / t.tgt * 100 : null, ex = t.tgt && t.hoursDone ? t.tgt * t.hoursDone / 9 : null, pc = ex ? t.pro / ex * 100 : null;
+      var st = !t.tgt && !t.pro ? ['m', 'NOT ENTERED'] : !t.tgt ? ['w', 'NO TARGET'] : pc == null ? ['m', 'NOT STARTED'] : pc >= 98 ? ['ok', 'ON TRACK'] : pc >= 90 ? ['w', 'WATCH'] : ['b', 'BEHIND'];
+      var col = { ok: '#34D399', w: '#FBBF24', b: '#FB7185', m: '#94A3B8' }[st[0]];
+      var tr = ((KP && KP.trend) || {})[n] || [];
+      return '<div class="glass fac" data-u="' + n + '" title="Open ' + n + ' line-wise detail"><div class="top"><h3>' + n + '</h3><span class="st ' + st[0] + '">' + st[1] + '</span></div>' +
+        '<div class="n">' + n0(t.pro || 0) + '</div><div class="lbl fl">pcs today · target ' + n0(t.tgt) + (t.lines ? ' · ' + t.lines + ' lines' : '') + '</div>' +
+        '<div class="meter"><i style="width:' + Math.min(a || 0, 100) + '%;background:linear-gradient(90deg,' + col + '55,' + col + ');box-shadow:0 0 12px ' + col + '"></i></div>' +
+        '<div class="kv"><span>Done <b>' + p1(a) + '</b></span><span>Eff <b>' + p1(k.eff) + '</b></span><span>FSA <b>' + (k.fsa != null ? Math.round(k.fsa) + '%' : '–') + '</b></span></div>' +
+        spark(tr.map(function (x) { return x.eff; }), col) + '<div class="kv" style="font-size:10.5px"><span>efficiency trend · ' + tr.length + ' days</span><span>MTD <b>' + p1(k.effMtd) + '</b></span></div></div>';
+    }).join('');
+    // bars
+    if (hrs.length) {
+      var ht = tt / 9, top = Math.max.apply(0, hrs.concat([ht, 1]));
+      $('bars').innerHTML = hrs.map(function (h, i) { return '<div><em>' + (h ? n0(h) : '') + '</em><div style="display:flex;gap:4px;width:100%;height:150px;align-items:flex-end"><i style="height:' + Math.max(2, h / top * 150) + 'px' + (h ? '' : ';opacity:.15') + '"></i><i class="x" style="height:' + (ht / top * 150) + 'px"></i></div><span>H' + (i + 1) + '</span></div>'; }).join('');
+    }
+    // alerts
+    var al = [];
+    if (KP && KP.openIssues) al.push(['#FB7185', '&#9888;', KP.openIssues + ' program issue' + (KP.openIssues > 1 ? 's' : '') + ' open', 'see Program status', 'status.html']);
+    tu.forEach(function (u) {
+      var ex = u.tgt && u.hoursDone ? u.tgt * u.hoursDone / 9 : null, pc = ex ? u.pro / ex * 100 : null;
+      if (!u.tgt && !u.pro) al.push(['#FB7185', '&#9888;', u.unit + ' · production not entered in the DPR', 'today ' + dmy(TD.date), 'report.html']);
+      else if (!u.tgt) al.push(['#FBBF24', '&#9998;', u.unit + ' · no day target in the DPR', n0(u.pro) + ' pcs entered', 'report.html']);
+      else if (pc != null && pc < 90) al.push(['#FB7185', '&#9660;', u.unit + ' behind pace · ' + p1(pc), n0(u.pro) + ' of ' + n0(Math.round(ex)) + ' expected by hour ' + u.hoursDone, 'report.html']);
+    });
+    ku.forEach(function (u) {
+      if (u.eff != null && u.eff < 45) al.push(['#FBBF24', '&#9201;', u.unit + ' efficiency ' + p1(u.eff), 'on ' + dmy(KP.effDate) + ' · below 45%', 'report.html']);
+      if (u.effMtd != null && u.effPrevMonth != null && u.effMtd - u.effPrevMonth <= -5) al.push(['#FBBF24', '&#8600;', u.unit + ' efficiency down this month', p1(u.effMtd) + ' vs ' + p1(u.effPrevMonth) + ' last month', 'report.html']);
+      if (u.fsa != null && u.fsa < 70) al.push(['#FB7185', '&#10007;', u.unit + ' FSA pass ' + p1(u.fsa), 'this month', 'fsa.html']);
+    });
+    if (EC) {
+      var fx = (EC.fixRows || []).filter(function (x) { return !ONLY || x.u === ONLY; });
+      if (fx.length) al.push(['#FBBF24', '&#9986;', fx.length + ' e-Cutmax entry error' + (fx.length > 1 ? 's' : '') + ' auto-corrected', fx.slice(0, 2).map(function (x) { return x.style + ' cut ' + x.no + ': ' + n0(x.was) + ' → ' + n0(x.now); }).join(' · '), 'audit.html']);
+      var fu = EC.fsrUnits || [], miss = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'].filter(function (u) { return fu.indexOf(u) < 0 && (!ONLY || u === ONLY); });
+      if (miss.length) al.push(['#A78BFA', '&#8679;', 'FSR not uploaded · ' + miss.join(', '), 'drop it in the "TSPL FSR Upload" folder', 'audit.html']);
+    }
+    if (KP || TD) {
+      $('alN').textContent = al.length ? al.length + ' active' : 'all clear';
+      $('alerts').innerHTML = al.length ? al.map(function (a) { return '<div class="alert" data-go="' + a[4] + '" style="cursor:pointer"><div class="ic" style="background:' + a[0] + '22;color:' + a[0] + '">' + a[1] + '</div><div><b>' + esc(a[2]) + '</b><span>' + esc(a[3]) + '</span></div></div>'; }).join('')
+        : '<div class="alert"><div class="ic" style="background:#34D39922;color:#34D399">&#10003;</div><div><b>All factories on track</b><span>nothing needs attention right now</span></div></div>';
+    }
+    // ticker
+    var tk = tu.map(function (u) { return '<i>&#9679;</i>' + u.unit + '<b>' + n0(u.pro) + '</b>pcs · ' + (u.tgt ? p1(u.pro / u.tgt * 100) + ' of target' : 'no target') + (byK[u.unit] ? ' · eff ' + p1(byK[u.unit].eff) : ''); }).join('');
+    if (EC) tk += '<i>&#9679;</i>Garments cut<b>' + n0(G.tot) + '</b>· after wash ' + n0(G.aw) + ' · direct ' + n0(G.dc) + ' · bitting ' + n0(G.bt);
+    if (KP) tk += '<i>&#9679;</i>FSA this month<b>' + fp + ' pass · ' + ff + ' fail</b>';
+    if (tk) $('tick').innerHTML = '<div>' + tk + tk + '</div>';
+    $('upd').textContent = 'Live from DPR, COT, DQR, FSA and e-Cutmax' + (TD && TD.time ? ' · today\'s output as of ' + TD.time : '');
+  }
+  $('facs').addEventListener('click', function (e) { var f = e.target.closest('[data-u]'); if (f) location.href = 'report.html?unit=' + f.getAttribute('data-u'); });
+
+  // ---------- data ----------
+  function loadK() { jsonp({ action: 'kpis' }, function (r) { if (r && r.ok) { KP = r; render(); } else if (!KP) setTimeout(loadK, 60000); }); }
+  function loadT() { jsonp({ action: 'today', fresh: 1 }, function (r) { if (r) { TD = r; render(); } }, 90000); }
+  function loadE() { jsonp({ action: 'ecm_day' }, function (r) { if (r && r.ok) { EC = r; render(); } }); }
+  render(); loadK(); loadT(); loadE();
+  setInterval(function () { if (!document.hidden) loadT(); }, 60000);
+  setInterval(loadK, 5 * 60000); setInterval(loadE, 10 * 60000);
+
+  // ---------- Ask TSPL ----------
+  var HIST = [];
+  function ask(q) {
+    q = String(q || '').trim(); if (!q) return;
+    $('aiQ').value = q; $('ans').innerHTML = '<span style="color:#A5F3FC">Thinking…</span>';
+    jsonp({ action: 'ask', q: (ONLY ? '[' + ONLY + '] ' : '') + q, h: JSON.stringify(HIST.slice(-4)) }, function (r) {
+      if (!r) { $('ans').textContent = 'No answer from the server, please try again.'; return; }
+      if (!r.ok) { $('ans').textContent = r.error || 'Sorry, something went wrong.'; return; }
+      HIST.push({ q: q, a: r.answer });
+      $('ans').innerHTML = esc(r.answer || '').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+      if ((r.followups || []).length) $('chips').innerHTML = r.followups.slice(0, 3).map(function (x) { return '<button type="button" class="chip">' + esc(x) + '</button>'; }).join('');
+    }, 120000);
+  }
+  $('aiF').addEventListener('submit', function (e) { e.preventDefault(); ask($('aiQ').value); });
+  $('chips').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) ask(c.textContent); });
+
+  // ---------- Ctrl+K program search (uses the portal menu) ----------
+  var APPS = [], SEL = 0;
+  function collect() {
+    APPS = []; if (!PARENT) return; var seen = {};
+    PARENT.querySelectorAll('aside .menu-link').forEach(function (a) {
+      var key = a.getAttribute('data-embed') || a.getAttribute('href') || ''; if (!key || key === '#' || seen[key]) return; seen[key] = 1;
+      var sp = a.querySelector('span'), nm = (sp ? sp.textContent : a.textContent).trim(); if (!nm) return;
+      var menu = a.closest('details'), grp = menu && menu.querySelector('summary') ? menu.querySelector('summary').textContent.trim() : '';
+      APPS.push({ el: a, name: nm, grp: grp });
+    });
+  }
+  function palR() {
+    var q = $('palQ').value.trim().toLowerCase(), l = APPS.filter(function (a) { return !q || (a.name + ' ' + a.grp).toLowerCase().indexOf(q) > -1; }).slice(0, 40);
+    SEL = Math.min(SEL, Math.max(l.length - 1, 0));
+    $('palR').innerHTML = !PARENT ? '<div class="it">Open the Command Center from the portal to search programs.</div>' : l.length ? l.map(function (a, i) { var w = a.name.split(/\s+/); return '<div class="it' + (i === SEL ? ' sel' : '') + '" data-i="' + APPS.indexOf(a) + '"><div class="ab">' + esc(((w[0] || '?')[0] + (w[1] ? w[1][0] : '')).toUpperCase()) + '</div>' + esc(a.name) + '<span>' + esc(a.grp) + '</span></div>'; }).join('') : '<div class="it">No program matches.</div>';
+  }
+  function palOpen() { collect(); $('pal').classList.add('on'); $('palQ').value = ''; SEL = 0; palR(); setTimeout(function () { $('palQ').focus(); }, 30); }
+  function palClose() { $('pal').classList.remove('on'); }
+  $('srch').addEventListener('click', palOpen);
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palOpen(); }
+    else if (e.key === 'Escape') palClose();
+    else if ($('pal').classList.contains('on') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); SEL += e.key === 'ArrowDown' ? 1 : -1; if (SEL < 0) SEL = 0; palR(); }
+    else if ($('pal').classList.contains('on') && e.key === 'Enter') { var s = $('palR').querySelector('.it.sel[data-i]'); if (s) { palClose(); APPS[+s.getAttribute('data-i')].el.click(); } }
+  });
+  $('palQ').addEventListener('input', function () { SEL = 0; palR(); });
+  $('palR').addEventListener('click', function (e) { var it = e.target.closest('[data-i]'); if (it) { palClose(); APPS[+it.getAttribute('data-i')].el.click(); } });
+  $('pal').addEventListener('click', function (e) { if (e.target === $('pal')) palClose(); });
+})();
+</script>
+<script src="js/help.js" defer></script>
+</body>
+</html>
