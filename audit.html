@@ -110,6 +110,12 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   function FL(k) { return FLAG[k] || [k, 't-data']; }
   var F = { fac: LOCK || 'ALL', st: 'all', days: 30, q: '', iss: false, sort: 'mod', dir: -1, view: 'ov', d1: '', d2: '', dsort: 'q', ddir: -1 };
   var D = null;
+  (function () {   // opened inside the Command Center (22-Dec-2026): no Home / Sign out, factory + search from the link
+    var P = new URLSearchParams(location.search);
+    if (P.get('embed') === '1') { document.getElementById('homeBtn').style.display = 'none'; document.getElementById('btnOut').style.display = 'none'; }
+    var pf = (P.get('fac') || '').toUpperCase(); if (pf && FACS.indexOf(pf) > -1) F.fac = pf;
+    var pq = P.get('q'); if (pq) { F.q = pq.toLowerCase().trim(); document.getElementById('q').value = pq; }
+  })();
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function n0(v) { return Math.round(v || 0).toLocaleString('en-IN'); }
   function n1(v) { return (Math.round((v || 0) * 10) / 10).toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }

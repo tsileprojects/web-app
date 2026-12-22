@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try { if (!sessionStorage.getItem('userLoggedIn')) location.replace('index.html'); } catch (e) {}</script>
 <script src="js/unitlock.js?v=1"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -80,6 +81,21 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 .foot a{color:var(--c1);cursor:pointer}
 .sk{background:linear-gradient(90deg,rgba(148,163,184,.08) 25%,rgba(148,163,184,.2) 37%,rgba(148,163,184,.08) 63%);background-size:400% 100%;animation:sh 1.3s ease infinite;border-radius:8px;color:transparent!important}
 @keyframes sh{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.fcr{margin-top:16px}.fcrH{display:flex;align-items:center;gap:12px;margin:0 0 12px}.fcrH h2{margin:0;font-size:15px;letter-spacing:.22em;text-transform:uppercase}
+.fcrH small{color:var(--mut);font-size:12px}.fcrH .btn{margin-left:auto;border:0;border-radius:12px;padding:10px 16px;font-weight:800;color:#0B1120;background:linear-gradient(90deg,var(--gold),#F472B6);cursor:pointer;font-family:inherit;box-shadow:0 0 24px rgba(251,191,36,.3)}
+.fk{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}.fk .glass{padding:14px 16px}.fk .v{font-size:26px;font-weight:800;margin:6px 0 2px;font-variant-numeric:tabular-nums}.fk .n{font-size:11.5px;color:var(--mut)}
+.fr2{display:grid;grid-template-columns:1fr 1.15fr;gap:16px}
+.tb{width:100%;border-collapse:collapse;font-size:13px}.tb th{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);text-align:right;padding:8px 8px;border-bottom:1px solid var(--edge);font-weight:700}
+.tb td{padding:10px 8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.08);font-variant-numeric:tabular-nums}.tb .l{text-align:left}.tb tr.c{cursor:pointer}.tb tr.c:hover td{background:rgba(34,211,238,.06)}
+.tb tr.tt td{font-weight:800;color:#fff;border-top:1px solid var(--edge);background:rgba(34,211,238,.06)}
+.fl{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--edge);cursor:pointer}.fl:last-child{border:0}.fl:hover b{color:var(--c1)}
+.fl .tg{font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 8px;border-radius:20px;white-space:nowrap;height:fit-content}
+.fl b{font-size:13px}.fl div span{display:block;font-size:12px;color:var(--mut)}
+.ov{position:fixed;inset:0;background:rgba(2,6,23,.82);display:none;z-index:60;padding:18px}.ov.on{display:block}
+.ov .box{height:100%;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;border:1px solid rgba(34,211,238,.35);box-shadow:0 0 60px rgba(34,211,238,.2)}
+.ov .bar2{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0B1120;color:#fff;font-weight:800;letter-spacing:.12em;font-size:13px}.ov .bar2 button{margin-left:auto;border:1px solid var(--edge);background:none;color:#fff;border-radius:10px;padding:6px 14px;cursor:pointer;font-family:inherit}
+.ov iframe{flex:1;border:0;background:#fff;width:100%}
+@media(max-width:1200px){.fk{grid-template-columns:repeat(3,1fr)}.fr2{grid-template-columns:1fr}}
 .pal{position:fixed;inset:0;background:rgba(2,6,23,.7);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:50}
 .pal.on{display:flex}
 .pal .box{width:min(640px,92vw);padding:14px}
@@ -97,8 +113,8 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 <div class="wrap">
 <header>
  <div class="brand"><div class="mark"><b>T</b></div><div><h1>TSPL</h1><small id="brandSub">COMMAND CENTER</small></div></div>
- <nav class="nav glass" id="nav"><a class="on">Overview</a><a data-go="report.html">Production</a><a data-go="audit.html">Cutting</a><a data-go="fsa.html">Quality</a><a data-go="live.html">Live room</a><a data-go="tv.html">TV</a><a data-go="home.html">Classic</a></nav>
- <div class="right"><div class="search glass" id="srch">&#8981; Search any program…<kbd>Ctrl K</kbd></div>
+ <nav class="nav glass" id="nav"><a class="on">Overview</a><a data-go="report.html">Production</a><a data-aud="1">Cutting &amp; FCR</a><a data-go="fsa.html">Quality</a><a data-go="live.html">Live room</a><a data-go="tv.html">TV</a><a data-go="home.html">Classic</a></nav>
+ <div class="right"><a class="search glass" id="back" style="width:auto;text-decoration:none;color:#fff;display:none" href="#">&#8592; Dashboard</a><div class="search glass" id="srch">&#8981; Search any program…<kbd>Ctrl K</kbd></div>
  <div class="clock"><b id="clk">--:--:--</b><span id="dte"></span></div><div class="av"><b id="ini">TS</b></div></div>
 </header>
 
@@ -125,10 +141,16 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   <div id="chips"><button type="button" class="chip">Which lines are below 50% efficiency today?</button><button type="button" class="chip">Top 5 defects this week</button><button type="button" class="chip">Output vs target by factory this month</button></div>
  </div>
 </section>
+<section class="fcr" id="fcr"><div class="fcrH"><h2>&#9670; e-Cutmax &amp; FCR</h2><small id="fcrS">Fabric Consumption Reconciliation · loading…</small><button type="button" class="btn" id="fcrOpen">Open full FCR audit &#8599;</button></div>
+ <div class="fk" id="fcrK"><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div></div>
+ <div class="fr2"><div class="glass pan"><h2>&#9670; FCR · factory summary <small>last 30 days · click a factory to open its FCR</small></h2><div style="overflow:auto"><table class="tb" id="fcrF"></table></div></div>
+ <div class="glass pan"><h2>&#9670; FCR · needs attention <small id="fcrAN"></small></h2><div class="alerts" id="fcrA" style="max-height:360px"></div></div></div>
+</section>
 <div class="glass ticker" id="tick"><div>&nbsp;</div></div>
 <div class="foot"><span id="upd">Live from DPR, COT, DQR, FSA and e-Cutmax</span><span>· today's output refreshes every minute</span><a data-go="home.html">Open the classic home</a></div>
 </div>
 
+<div class="ov" id="ov"><div class="box"><div class="bar2">&#9670; E-CUTMAX &amp; FCR AUDIT<button type="button" id="ovX">&#10005; Close</button></div><iframe id="ovF" title="e-Cutmax and FCR audit"></iframe></div></div>
 <div class="pal" id="pal"><div class="glass box"><input id="palQ" placeholder="Type a program name, e.g. needle, FSA, e-Cutmax, TS4…" autocomplete="off"><div class="res" id="palR"></div></div></div>
 
 <script src="js/tspl-config.js?v=20261122e"></script>
@@ -157,10 +179,13 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     if (PARENT) { var a = PARENT.querySelector('.menu-link[data-embed^="' + url.split('?')[0] + '"]'); if (a) { a.click(); return; } }
     location.href = url + (ONLY ? (url.indexOf('?') > -1 ? '&' : '?') + 'unit=' + ONLY : '');
   }
-  document.addEventListener('click', function (e) { var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-aud]')) { if (!ONLY) openAudit(''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
 
   // ---------- header ----------
   try { var u = JSON.parse(localStorage.getItem('tsplUser') || 'null'); if (u && u.name) $('ini').textContent = u.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); } catch (e) {}
+  var UL = {}; try { UL = JSON.parse(sessionStorage.getItem('userLoggedIn') || '{}') || {}; } catch (e) {}
+  if (!PARENT) { $('back').style.display = 'flex'; $('back').href = UL.redirect && UL.redirect !== 'command.html' ? UL.redirect : 'main_ho.html'; }
+  if (ONLY) { $('fcr').style.display = 'none'; document.querySelectorAll('[data-aud]').forEach(function (a) { a.style.display = 'none'; }); }   // FCR audit is for HO / CEO logins only
   if (ONLY) { $('brandSub').textContent = ONLY + ' COMMAND CENTER'; $('liveT').textContent = 'LIVE · ' + ONLY; }
   function clock() { var d = new Date(); $('clk').textContent = d.toTimeString().slice(0, 8); $('dte').textContent = d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase().replace(/,/g, ' ·'); }
   clock(); setInterval(clock, 1000);
@@ -202,8 +227,8 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     var eff = ta ? te / ta * 100 : null, fsa = fp + ff ? fp / (fp + ff) * 100 : null;
     var em = 0, emN = 0; ku.forEach(function (u) { if (u.effMtd != null) { em += u.effMtd; emN++; } });
     var G = garm(EC && EC.rows);
-    $('subs').innerHTML = '<div class="click" data-go="audit.html"><b>' + (EC ? n0(G.tot) : '…') + '</b><span>Garments cut' + (EC && EC.d1 ? ' · ' + dmy(EC.d1) : '') + '</span></div>' +
-      '<div class="click" data-go="audit.html"><b>' + (EC ? n0(G.aw) : '…') + '</b><span>After wash</span></div>' +
+    $('subs').innerHTML = '<div class="click" data-aud="1"><b>' + (EC ? n0(G.tot) : '…') + '</b><span>Garments cut' + (EC && EC.d1 ? ' · ' + dmy(EC.d1) : '') + '</span></div>' +
+      '<div class="click" data-aud="1"><b>' + (EC ? n0(G.aw) : '…') + '</b><span>After wash</span></div>' +
       '<div class="click" data-go="report.html"><b>' + p1(eff) + '</b><span>Efficiency · ' + (KP ? dmy(KP.effDate) : '') + '</span></div>' +
       '<div class="click" data-go="fsa.html"><b>' + (fp + ff ? fp + ' / ' + ff : '–') + '</b><span>FSA pass / fail · month</span></div>';
     // hero area: cumulative pcs by hour
@@ -280,6 +305,62 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   setInterval(function () { if (!document.hidden) loadT(); }, 60000);
   setInterval(loadK, 5 * 60000); setInterval(loadE, 10 * 60000);
 
+  // ---------- e-Cutmax & FCR (same rules as the audit page overview) ----------
+  var FL = { over: ['OVER CUT', '#FB7185'], cons: ['CONS > APPROVED', '#FB7185'], tally: ['NOT TALLYING', '#FBBF24'], data: ['CHECK CONS', '#FBBF24'], noapp: ['NO APPROVED CONS', '#A78BFA'], nofab: ['NO FABRIC RECEIPT', '#A78BFA'] };
+  function sumK(o, k) { var t = 0; Object.keys(o).forEach(function (u) { t += o[u][k] || 0; }); return t; }
+  function derive(s) {
+    var cats = (s.cats || []).filter(function (c) { return c.toq || c.cut || c.nu || c.av; }), grp = {}, order = [];
+    cats.forEach(function (c) { var k = String(c.cat || '').trim().toLowerCase() || ('#' + c.n), g = grp[k]; if (!g) { g = grp[k] = { toq: 0, cut: 0, nu: 0, anW: 0, anQ: 0, xnW: 0, xnQ: 0 }; order.push(k); }
+      g.toq += c.toq || 0; g.cut += c.cut || 0; g.nu += c.nu || 0; var w = c.cut || c.toq || 0; if (c.an > 0 && w) { g.anW += c.an * w; g.anQ += w; } if (c.xn > 0 && w) { g.xnW += c.xn * w; g.xnQ += w; } });
+    var m = order.map(function (k) { return grp[k]; }).sort(function (a, b) { return (b.toq || 0) - (a.toq || 0); })[0] || {};
+    var an = m.anQ ? m.anW / m.anQ : 0, xn = m.cut && m.nu ? m.nu / m.cut : (m.xnQ ? m.xnW / m.xnQ : 0);
+    s.toq = m.toq || 0; s.cut = m.cut || 0; s.st = !s.cut ? 'new' : (s.toq && s.cut >= s.toq * 0.98) ? 'done' : 'run';
+    var fab = {}; cats.forEach(function (c) { var u = (c.uom || '').toUpperCase() || '—', f = fab[u] || (fab[u] = { av: 0, tu: 0 }); f.av += c.av || 0; f.tu += c.tu || 0; }); s.fab = fab;
+    var eb = { gen: 0, used: 0, leb: 0 }; cats.forEach(function (c) { if (c.eb) { eb.gen += c.eb.gen || 0; eb.used += (c.eb.reb || 0) + (c.eb.rc || 0); eb.leb += c.eb.leb || 0; } }); s.eb = eb;
+    s.var = an && xn ? (xn / an - 1) * 100 : null; s.fk = {}; (s.flags || []).forEach(function (f) { s.fk[f.k] = 1; }); s.nIss = (s.flags || []).length;
+    return s;
+  }
+  var FCR = null;
+  function renderFcr() {
+    if (!FCR) return;
+    var lim = Date.now() - 30 * 864e5, rows = FCR.styles.filter(function (s) { return s.mod >= lim && (!ONLY || s.u === ONLY); });
+    var toq = 0, cut = 0, fav = 0, ftu = 0, eg = 0, eu = 0, el = 0, iss = 0, ov = 0, fcrOk = 0, tOk = 0, wF = 0, vs = [], run = 0, done = 0, fs = {};
+    rows.forEach(function (s) {
+      toq += s.toq; cut += s.cut; fav += sumK(s.fab, 'av'); ftu += sumK(s.fab, 'tu'); eg += s.eb.gen; eu += s.eb.used; el += s.eb.leb; if (s.nIss) iss++; if (s.fk.over) ov++;
+      if (s.var != null && Math.abs(s.var) <= 40) vs.push(s.var); if (s.cut && sumK(s.fab, 'av') > 0) { wF++; if (!s.fk.tally) tOk++; } if (s.cut && !s.fk.nofab && !s.fk.noapp) fcrOk++; if (s.st === 'run') run++; if (s.st === 'done') done++;
+      var f = fs[s.u] || (fs[s.u] = { n: 0, toq: 0, cut: 0, iss: 0, vs: [], eg: 0, eu: 0, cn: 0, ok: 0, av: 0, tu: 0, ov: 0 }); f.n++; f.toq += s.toq; f.cut += s.cut; f.eg += s.eb.gen; f.eu += s.eb.used; f.av += sumK(s.fab, 'av'); f.tu += sumK(s.fab, 'tu'); if (s.nIss) f.iss++; if (s.fk.over) f.ov++;
+      if (s.var != null && Math.abs(s.var) <= 40) f.vs.push(s.var); if (s.cut) { f.cn++; if (!s.fk.nofab && !s.fk.noapp) f.ok++; } });
+    var avg = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }, av = avg(vs);
+    var pc = function (v) { return v == null ? '–' : (v > 0 ? '+' : '') + (Math.round(v * 10) / 10) + '%'; };
+    var tile = function (l, v, n, col) { return '<div class="glass" style="border-top:2px solid ' + col + '"><div class="lbl" style="font-size:10.5px">' + l + '</div><div class="v" style="color:' + (col === '#E2E8F0' ? '#fff' : col) + '">' + v + '</div><div class="n">' + n + '</div></div>'; };
+    $('fcrS').textContent = 'Fabric Consumption Reconciliation · ' + rows.length + ' styles updated in the last 30 days' + (FCR.builtS ? ' · index ' + FCR.builtS : '');
+    $('fcrK').innerHTML = tile('Styles', rows.length, run + ' cutting · ' + done + ' completed', '#22D3EE') + tile('Order qty', n0(toq), 'main fabric, incl. allowance', '#E2E8F0') +
+      tile('Cut qty', n0(cut), toq ? Math.round(cut / toq * 100) + '% of order' : '–', '#22D3EE') + tile('FCR complete', fcrOk + ' / ' + (run + done), 'fabric receipt + approved cons entered', fcrOk < run + done ? '#FBBF24' : '#34D399') +
+      tile('Fabric tallies', tOk + ' / ' + wF, 'fabric in unit = fabric accounted', tOk < wF ? '#FBBF24' : '#34D399') +
+      tile('Cons vs approved', pc(av), 'actual vs approved net cons · ' + vs.length + ' styles', av == null ? '#E2E8F0' : av > 2 ? '#FB7185' : av < -2 ? '#34D399' : '#FBBF24') +
+      tile('Fabric in / used', n1k(fav) + ' / ' + n1k(ftu), 'all fabric units together', '#A78BFA') +
+      tile('Styles with issues', iss, rows.length ? Math.round(iss / rows.length * 100) + '% of styles' : '–', iss ? '#FB7185' : '#34D399') + tile('Over cut styles', ov, 'cut more than order + allowed', ov ? '#FB7185' : '#34D399') +
+      tile('End bits re-used', eg ? Math.round(eu / eg * 100) + '%' : '–', n1k(eg) + ' generated · ' + n1k(el) + ' left over', eg && eu / eg >= .5 ? '#34D399' : '#FBBF24');
+    var us = Object.keys(fs).sort(), T = { n: 0, toq: 0, cut: 0, ok: 0, cn: 0, iss: 0, ov: 0, eg: 0, eu: 0, vs: [] };
+    $('fcrF').innerHTML = '<thead><tr><th class="l">Factory</th><th>Styles</th><th>Order</th><th>Cut</th><th>Cut %</th><th>FCR complete</th><th>Cons var</th><th>End bits used</th><th>Over cut</th><th>Issues</th></tr></thead><tbody>' +
+      us.map(function (u) { var f = fs[u], a = avg(f.vs); T.n += f.n; T.toq += f.toq; T.cut += f.cut; T.ok += f.ok; T.cn += f.cn; T.iss += f.iss; T.ov += f.ov; T.eg += f.eg; T.eu += f.eu; T.vs = T.vs.concat(f.vs);
+        return '<tr class="c" data-fcr="' + u + '"><td class="l"><b>' + u + '</b></td><td>' + f.n + '</td><td>' + n0(f.toq) + '</td><td>' + n0(f.cut) + '</td><td>' + (f.toq ? Math.round(f.cut / f.toq * 100) + '%' : '–') + '</td><td class="' + (f.ok < f.cn ? 'wa' : 'up') + '">' + f.ok + ' / ' + f.cn + '</td><td class="' + (a == null ? '' : a > 2 ? 'dn' : a < -2 ? 'up' : 'wa') + '">' + pc(a) + '</td><td>' + (f.eg ? Math.round(f.eu / f.eg * 100) + '%' : '–') + '</td><td class="' + (f.ov ? 'dn' : '') + '">' + f.ov + '</td><td class="' + (f.iss ? 'dn' : 'up') + '"><b>' + f.iss + '</b></td></tr>'; }).join('') +
+      (us.length > 1 ? '<tr class="tt"><td class="l">GRAND TOTAL</td><td>' + T.n + '</td><td>' + n0(T.toq) + '</td><td>' + n0(T.cut) + '</td><td>' + (T.toq ? Math.round(T.cut / T.toq * 100) + '%' : '–') + '</td><td>' + T.ok + ' / ' + T.cn + '</td><td>' + pc(avg(T.vs)) + '</td><td>' + (T.eg ? Math.round(T.eu / T.eg * 100) + '%' : '–') + '</td><td>' + T.ov + '</td><td>' + T.iss + '</td></tr>' : '') + '</tbody>';
+    var att = []; rows.forEach(function (s) { (s.flags || []).forEach(function (f) { att.push({ s: s, f: f }); }); });
+    var pri = { over: 0, cons: 1, tally: 2, data: 3, noapp: 4, nofab: 5 }; att.sort(function (a, b) { return ((pri[a.f.k] || 9) - (pri[b.f.k] || 9)) || (b.s.mod - a.s.mod); });
+    $('fcrAN').textContent = att.length + ' findings';
+    $('fcrA').innerHTML = att.slice(0, 40).map(function (x) { var t = FL[x.f.k] || [String(x.f.k).toUpperCase(), '#FBBF24'];
+      return '<div class="fl" data-fcr="' + esc(x.s.u) + '" data-q="' + esc(x.s.style) + '"><span class="tg" style="color:' + t[1] + ';background:' + t[1] + '1f;box-shadow:inset 0 0 0 1px ' + t[1] + '66">' + t[0] + '</span><div><b>' + esc(x.s.u) + ' · ' + esc(x.s.buyer) + ' ' + esc(x.s.style) + '</b><span>' + esc(x.f.t || '') + (x.f.c ? ' · ' + esc(x.f.c) : '') + '</span></div></div>'; }).join('') ||
+      '<div class="fl"><span class="tg" style="color:#34D399;background:#34D3991f">ALL OK</span><div><b>No FCR issues found</b></div></div>';
+  }
+  function n1k(v) { v = v || 0; return v >= 10000 ? (Math.round(v / 100) / 10).toLocaleString('en-IN') + 'k' : Math.round(v).toLocaleString('en-IN'); }
+  function loadF() { jsonp({ action: 'ecm_list' }, function (r) { if (r && r.ok) { r.styles = (r.styles || []).map(derive); FCR = r; renderFcr(); } else if (!FCR) $('fcrS').textContent = 'FCR data could not be loaded, retrying…'; }); }
+  function openAudit(u, q) { $('ovF').src = 'audit.html?embed=1' + (u ? '&fac=' + encodeURIComponent(u) : '') + (q ? '&q=' + encodeURIComponent(q) : ''); $('ov').classList.add('on'); }
+  $('fcrOpen').addEventListener('click', function () { openAudit(ONLY); });
+  $('fcr').addEventListener('click', function (e) { var r = e.target.closest('[data-fcr]'); if (r) openAudit(r.getAttribute('data-fcr'), r.getAttribute('data-q')); });
+  $('ovX').addEventListener('click', function () { $('ov').classList.remove('on'); $('ovF').src = 'about:blank'; });
+  if (!ONLY) { loadF(); setInterval(loadF, 10 * 60000); }
+
   // ---------- Ask TSPL ----------
   var HIST = [];
   function ask(q) {
@@ -317,7 +398,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   $('srch').addEventListener('click', palOpen);
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palOpen(); }
-    else if (e.key === 'Escape') palClose();
+    else if (e.key === 'Escape') { palClose(); if ($('ov').classList.contains('on')) $('ovX').click(); }
     else if ($('pal').classList.contains('on') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); SEL += e.key === 'ArrowDown' ? 1 : -1; if (SEL < 0) SEL = 0; palR(); }
     else if ($('pal').classList.contains('on') && e.key === 'Enter') { var s = $('palR').querySelector('.it.sel[data-i]'); if (s) { palClose(); APPS[+s.getAttribute('data-i')].el.click(); } }
   });
