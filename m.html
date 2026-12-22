@@ -229,13 +229,22 @@
   <!-- FCR (22-Dec-2026) -->
   <section class="view" id="v-fcr">
     <div class="asof"><button class="lnk" type="button" id="fcrBack">&#8249; Home</button><span id="fcrAsof">Loading…</span><button class="lnk" type="button" id="fcrRe">Refresh</button></div>
+    <div class="seg" id="fcrMode"><button type="button" data-fm="day" class="sel">&#128197; Date-wise cutting</button><button type="button" data-fm="ov">&#128203; FCR overview</button></div>
     <div class="seg" id="fcrFac"></div>
+    <div id="fcrDay">
+      <div class="card" style="padding:12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="fdD1" type="date" style="flex:1;min-width:130px;margin:0"><span class="m">to</span><input id="fdD2" type="date" style="flex:1;min-width:130px;margin:0"></div>
+        <div class="chips" id="fdQuick" style="margin:10px 0 0;padding:0"><button type="button" data-fq="0" class="sel">Today</button><button type="button" data-fq="1">Yesterday</button><button type="button" data-fq="7">Last 7 days</button><button type="button" data-fq="m">This month</button></div>
+        <div class="m" id="fdInfo" style="font-size:11.5px;margin-top:8px"></div></div>
+      <div id="fdBody"><div class="skel"></div></div>
+    </div>
+    <div id="fcrOv" hidden>
     <div class="kpis" id="fcrK"><div class="kpi skel"></div><div class="kpi skel"></div><div class="kpi skel"></div><div class="kpi skel"></div></div>
     <div class="card"><h2><span>Factory summary</span></h2><div id="fcrF" style="overflow-x:auto"><div class="skel"></div></div></div>
     <div class="card"><h2><span>Needs attention <span class="m" id="fcrAN" style="font-size:11px;letter-spacing:0"></span></span></h2><div id="fcrA"><div class="skel"></div></div></div>
     <div class="card"><h2><span>Style-wise FCR</span></h2><input id="fcrQ" type="search" placeholder="Search buyer, style…" style="margin:0 0 8px"><div id="fcrS"><div class="skel"></div></div></div>
     <p class="m" style="text-align:center;font-size:12px">Tap any style for its full FCR: consumption by fabric, cut log with all cons, utilisation and PO break-up.</p>
-    <a class="btn full" href="audit.html?from=app" style="display:block;text-align:center;text-decoration:none;margin-bottom:12px">Open the full portal FCR audit (date-wise, Excel views) &#8250;</a>
+    </div>
+    <a class="btn full" href="audit.html?from=app" style="display:block;text-align:center;text-decoration:none;margin-bottom:12px">Open the full portal FCR audit &#8250;</a>
   </section>
 
   <!-- REPORT -->
@@ -874,7 +883,7 @@
     var cats = (s.cats || []).filter(function (c) { return c.toq || c.cut || c.nu || c.av; }), grp = {}, order = [];
     cats.forEach(function (c) { var k = String(c.cat || '').trim().toLowerCase() || ('#' + c.n), g = grp[k]; if (!g) { g = grp[k] = { toq: 0, cut: 0, nu: 0, anW: 0, anQ: 0, xnW: 0, xnQ: 0 }; order.push(k); }
       g.toq += c.toq || 0; g.cut += c.cut || 0; g.nu += c.nu || 0; var w = c.cut || c.toq || 0; if (c.an > 0 && w) { g.anW += c.an * w; g.anQ += w; } if (c.xn > 0 && w) { g.xnW += c.xn * w; g.xnQ += w; } });
-    var m = order.map(function (k) { return grp[k]; }).sort(function (a, b) { return (b.toq || 0) - (a.toq || 0); })[0] || {};
+    var m = order.map(function (k) { return grp[k]; }).sort(function (a, b) { return ((b.cut > 0) - (a.cut > 0)) || (b.toq || 0) - (a.toq || 0); })[0] || {};
     s.an = m.anQ ? m.anW / m.anQ : 0; s.xn = m.cut && m.nu ? m.nu / m.cut : (m.xnQ ? m.xnW / m.xnQ : 0);
     s.toq = m.toq || 0; s.cut = m.cut || 0; s.st = !s.cut ? 'new' : (s.toq && s.cut >= s.toq * 0.98) ? 'done' : 'run';
     var fab = {}; cats.forEach(function (c) { var u = (c.uom || '').toUpperCase() || '—', f = fab[u] || (fab[u] = { av: 0, tu: 0 }); f.av += c.av || 0; f.tu += c.tu || 0; }); s.fab = fab;
@@ -917,10 +926,84 @@
   }
   function load(fresh) { if (busy) return; busy = true; var p = { action: 'ecm_list' }; if (fresh) p.fresh = 1;
     jsonp(p, function (r) { busy = false; if (r && r.ok) { r.styles = (r.styles || []).map(derive); D = r; try { localStorage.setItem('tsplMem_fcrAt', String(Date.now())); } catch (e) {} render(); } else if (!D) $('fcrAsof').textContent = 'Could not load the FCR data, tap Refresh.'; }); }
-  window.__fcrShow = function () { if (!D) load(); else render(); };
-  document.addEventListener('click', function (e) { var f = e.target.closest('[data-fsid]'); if (f && window.TSPLFcr) { window.TSPLFcr.open(f.getAttribute('data-fsid')); return; } var b = e.target.closest('[data-fu]'); if (b && $('v-fcr').contains(b)) { FAC = b.getAttribute('data-fu'); render(); } });
+  // ---------- date-wise cutting (same as the web date-wise view; live) ----------
+  var MODE = 'day', DY = null, DKEY = '', dBusy = false;
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dS(d) { var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], p = String(d || '').split('-'); return p.length === 3 ? +p[2] + '-' + m[+p[1] - 1] : d; }
+  function quick(k) { var t = new Date(), a = new Date(t), b = new Date(t);
+    if (k === '1') { a.setDate(t.getDate() - 1); b = new Date(a); } else if (k === '7') a.setDate(t.getDate() - 6); else if (k === 'm') a.setDate(1);
+    $('fdD1').value = ymd(a); $('fdD2').value = ymd(b);
+    document.querySelectorAll('#fdQuick button').forEach(function (x) { x.classList.toggle('sel', x.getAttribute('data-fq') === k); }); loadDay(); }
+  function ty(x) { var t = x.cat + ' ' + x.col; return /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'nw' : ''; }
+  function loadDay(fresh) {
+    var d1 = $('fdD1').value, d2 = $('fdD2').value || d1; if (!d1) return; var key = d1 + '|' + d2;
+    if (dBusy && key === DKEY) return; DKEY = key; dBusy = true; if (!DY || DY.key !== key) $('fdBody').innerHTML = '<div class="skel"></div><div class="skel" style="margin-top:10px"></div>';
+    var p = { action: 'ecm_day', d1: d1, d2: d2 }; if (fresh) p.fresh = 1;
+    jsonp(p, function (r) { dBusy = false; if (key !== DKEY) return; if (!r || !r.ok) { $('fdBody').innerHTML = '<div class="card empty">Could not load the cutting data, tap Refresh.</div>'; return; } r.key = key; DY = r; renderDay(); });
+  }
+  function renderDay() {
+    if (!D) $('fcrFac').innerHTML = ['ALL'].concat(UNITS).map(function (u) { return '<button type="button" data-fu="' + u + '" class="' + (FAC === u ? 'sel' : '') + '">' + (u === 'ALL' ? 'All' : u) + '</button>'; }).join('');
+    var r = DY; if (!r) return;
+    var rows = r.rows.filter(function (x) { return FAC === 'ALL' || x.u === FAC; });
+    var per = r.d1 === r.d2 ? dS(r.d1) : dS(r.d1) + ' – ' + dS(r.d2);
+    // FSR = official cut qty where the factory sends it
+    var fsrU = {}, fsrS = {}; (r.fsrRows || []).forEach(function (x) { if (FAC !== 'ALL' && x.u !== FAC) return; fsrS[x.u] = (fsrS[x.u] || 0) + (x.q || 0); });
+    (r.trend || []).forEach(function (t) { if (t.d >= r.d1 && t.d <= r.d2 && t.fsr) Object.keys(t.fsr).forEach(function (u) { fsrU[u] = 1; }); });
+    var F = {}, K = { bt: 0, aw: 0, dc: 0, nw: 0, l: 0, fab: 0, eb: 0 };
+    rows.forEach(function (x) { var t = ty(x); var f = F[x.u] || (F[x.u] = { bt: 0, aw: 0, dc: 0, nw: 0, st: {}, l: 0, fab: 0, eb: 0 }); f.fab += x.tot || 0; f.eb += x.eb || 0; K.fab += x.tot || 0; K.eb += x.eb || 0; if (!t) return; f[t] += x.q || 0; K[t] += x.q || 0; if (t !== 'bt') { f.l += x.l || 0; K.l += x.l || 0; f.st[x.id] = 1; } });
+    var ecG = K.aw + K.dc + K.nw, off = 0, us = Object.keys(F).concat(Object.keys(fsrS)).filter(function (u, i, a) { return a.indexOf(u) === i; }).sort();
+    us.forEach(function (u) { var f = F[u] || { aw: 0, dc: 0, nw: 0 }; off += fsrU[u] && fsrS[u] != null ? fsrS[u] : f.aw + f.dc + f.nw; });
+    var tl = function (l, v, c, sub) { return '<div class="kpi" style="--c:' + c + '"><div class="l">' + l + '</div><div class="v">' + n0(v) + '</div><div class="n">' + (sub || '') + '</div></div>'; };
+    var h = '<div class="card" style="border-top:2px solid #22D3EE"><h2><span>Garments cut · ' + per + '</span></h2><div style="font-size:40px;font-weight:900;color:#fff;text-shadow:0 0 24px rgba(34,211,238,.4);line-height:1.1">' + n0(off) + '</div>' +
+      '<div class="m" style="font-size:12px">' + (Object.keys(fsrU).length ? 'official: FSR for ' + Object.keys(fsrU).sort().join(', ') + ', e-Cutmax for the others' : 'from the e-Cutmax lay slips') + ' · e-Cutmax garments ' + n0(ecG) + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px">' + [['Bitting', K.bt, '#FBBF24'], ['After wash', K.aw, '#34D399'], ['Direct cut', K.dc, '#A78BFA'], ['No wash', K.nw, '#94A3B8'], ['Total', ecG, '#22D3EE']].map(function (x) {
+        return '<div style="background:' + x[2] + '1a;border:1px solid ' + x[2] + '55;border-radius:10px;padding:6px 4px;text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;color:' + x[2] + ';text-transform:uppercase">' + x[0] + '</div><div style="font-size:15px;font-weight:900;color:#fff">' + n0(x[1]) + '</div></div>'; }).join('') + '</div>' +
+      '<div class="m" style="font-size:11px;margin-top:6px">Total = after wash + direct cut + no wash. Bitting is cut again after wash, so it is not added.</div></div>';
+    h += '<div class="kpis">' + tl('Lays', K.l, '#22D3EE', 'plies spread') + tl('Fabric used', K.fab, '#A78BFA', 'laid + end bits') + tl('End bits', K.eb, '#F472B6', K.fab ? (Math.round(K.eb / K.fab * 1000) / 10) + '% of fabric' : '') + tl('Styles cut', us.reduce(function (a, u) { return a + Object.keys((F[u] || {}).st || {}).length; }, 0), '#34D399', 'garment lines') + '</div>';
+    // factory table
+    var T = { o: 0, bt: 0, aw: 0, dc: 0, nw: 0 };
+    h += '<div class="card"><h2><span>Factory wise</span></h2><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap"><tr style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em"><td style="padding:6px 4px">Unit</td><td align="right">Garments</td><td align="right" style="color:#FBBF24">Bitting</td><td align="right" style="color:#34D399">After wash</td><td align="right" style="color:#A78BFA">Direct</td><td align="right">No wash</td></tr>' +
+      us.map(function (u) { var f = F[u] || { bt: 0, aw: 0, dc: 0, nw: 0 }, o = fsrU[u] && fsrS[u] != null ? fsrS[u] : f.aw + f.dc + f.nw; T.o += o; T.bt += f.bt; T.aw += f.aw; T.dc += f.dc; T.nw += f.nw;
+        return '<tr style="border-top:1px solid var(--line)"><td style="padding:9px 4px"><b>' + u + '</b> <small class="m">' + (fsrU[u] ? 'FSR' : 'e-Cutmax') + '</small></td><td align="right"><b>' + n0(o) + '</b></td><td align="right">' + n0(f.bt) + '</td><td align="right">' + n0(f.aw) + '</td><td align="right">' + n0(f.dc) + '</td><td align="right">' + n0(f.nw) + '</td></tr>'; }).join('') +
+      '<tr style="border-top:1px solid var(--line);font-weight:900;color:#fff"><td style="padding:9px 4px">GRAND TOTAL</td><td align="right">' + n0(T.o) + '</td><td align="right">' + n0(T.bt) + '</td><td align="right">' + n0(T.aw) + '</td><td align="right">' + n0(T.dc) + '</td><td align="right">' + n0(T.nw) + '</td></tr></table></div></div>';
+    // style & colour lines
+    var G = {}, ck = function (c) { return String(c || '').toUpperCase().replace(/\(\s*DIRECT\s*CUT\s*\)/, '').replace(/\s+/g, ' ').trim(); };
+    rows.forEach(function (x) { var t = ty(x); if (!t) return; var k = x.id + '|' + ck(x.col), o = G[k] || (G[k] = { id: x.id, u: x.u, buyer: x.buyer, style: x.style, col: ck(x.col), bt: 0, aw: 0, dc: 0, nw: 0, f: { bt: 0, aw: 0, dc: 0, nw: 0 }, cn: {}, est: 0, ds: {} });
+      o[t] += x.q || 0; o.f[t] += x.tot || 0; if (t !== 'bt') o.est += x.est || 0; o.ds[x.d] = 1; if (x.cuts) (o.cn[t] = o.cn[t] || []).push(x.cuts); });
+    var g = Object.keys(G).map(function (k) { var o = G[k]; o.q = o.aw + o.dc + o.nw; return o; }).sort(function (a, b) { return (b.q + b.bt) - (a.q + a.bt); });
+    var cs = function (o, t) { return o[t] && o.f[t] ? (o.f[t] / o[t]).toFixed(3) : ''; };
+    h += '<div class="card"><h2><span>Style &amp; colour wise · ' + g.length + '</span></h2>' + (g.length ? g.map(function (o) {
+      var cell = function (lb, t, c) { return o[t] ? '<div style="background:' + c + '14;border-radius:8px;padding:5px 7px"><small style="display:block;font-size:9.5px;color:' + c + ';font-weight:800;text-transform:uppercase;letter-spacing:.05em">' + lb + '</small><b style="color:#fff">' + n0(o[t]) + '</b>' + (cs(o, t) ? '<small style="display:block;font-size:10.5px" class="m">cons ' + cs(o, t) + '</small>' : '') + '</div>' : ''; };
+      return '<a class="line" data-fsid="' + esc(o.id) + '" style="display:block;text-decoration:none;color:inherit;cursor:pointer"><div class="top"><b>' + esc(o.u) + ' · ' + esc(o.style) + '</b><b style="color:#22D3EE">' + n0(o.q) + '</b></div><div class="sub">' + esc(o.buyer) + ' · ' + esc(o.col) + (o.est ? ' · <span class="a">' + n0(o.est) + ' pcs no cut date</span>' : '') + '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:5px;margin-top:6px">' + cell('Bitting', 'bt', '#FBBF24') + cell('After wash', 'aw', '#34D399') + cell('Direct', 'dc', '#A78BFA') + cell('No wash', 'nw', '#94A3B8') + '</div>' +
+        '<div class="sub" style="margin-top:4px">Cut № ' + esc(['bt', 'aw', 'dc', 'nw'].filter(function (t) { return o.cn[t]; }).map(function (t) { return ({ bt: 'B ', aw: 'AW ', dc: 'DC ', nw: '' })[t] + o.cn[t].join(','); }).join(' · ')) + '</div></a>'; }).join('') : '<div class="empty">No cutting in e-Cutmax for this date.</div>') + '</div>';
+    // FSR lines
+    var fr = (r.fsrRows || []).filter(function (x) { return FAC === 'ALL' || x.u === FAC; });
+    if (fr.length) { var ft = 0; fr.forEach(function (x) { ft += x.q || 0; });
+      h += '<div class="card"><h2><span>FSR · official cutting · ' + n0(ft) + '</span></h2>' + fr.sort(function (a, b) { return b.q - a.q; }).map(function (x) { return '<div class="line"><div class="top"><b>' + esc(x.u) + ' · ' + esc(x.style) + '</b><b>' + n0(x.q) + '</b></div><div class="sub">' + dS(x.d) + ' · ' + esc(x.buyer) + ' · ' + esc(x.col) + (x.cum ? ' · till date ' + n0(x.cum) : '') + '</div></div>'; }).join('') + '</div>'; }
+    // entry errors
+    var fx = (r.fixRows || []).filter(function (x) { return FAC === 'ALL' || x.u === FAC; });
+    if (fx.length) h += '<div class="card" style="border-top:2px solid #FB7185"><h2><span>e-Cutmax entry errors corrected · ' + fx.length + '</span></h2>' + fx.map(function (x) { return '<div class="line"><div class="top"><b>' + esc(x.u) + ' · ' + esc(x.style) + ' · cut ' + esc(x.no) + '</b><span><s class="r">' + n0(x.was) + '</s> → <b class="g">' + n0(x.now) + '</b></span></div><div class="sub">' + dS(x.d) + ' · ' + esc(x.why || '') + '</div></div>'; }).join('') + '</div>';
+    // day-wise trend
+    var tr = (r.trend || []).slice(0, 31), UN = FAC === 'ALL' ? UNITS : [FAC], GT = 0;
+    h += '<div class="card"><h2><span>Day wise garments cut</span></h2><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap"><tr style="color:var(--muted);font-size:10px;text-transform:uppercase"><td style="padding:6px 4px">Date</td>' + UN.map(function (u) { return '<td align="right">' + u + '</td>'; }).join('') + (UN.length > 1 ? '<td align="right">Total</td>' : '') + '</tr>' +
+      tr.map(function (t) { var tot = 0; var c = UN.map(function (u) { var v = t.fsr && t.fsr[u] != null ? t.fsr[u] : (t.u && t.u[u]) || 0; tot += v; return '<td align="right">' + (v ? n0(v) : '<span class="m">–</span>') + '</td>'; }).join(''); GT += tot;
+        return '<tr data-fdd="' + t.d + '" style="border-top:1px solid var(--line);cursor:pointer' + (t.d >= r.d1 && t.d <= r.d2 ? ';background:rgba(34,211,238,.08)' : '') + '"><td style="padding:8px 4px"><b>' + dS(t.d) + '</b></td>' + c + (UN.length > 1 ? '<td align="right"><b>' + n0(tot) + '</b></td>' : '') + '</tr>'; }).join('') +
+      '<tr style="border-top:1px solid var(--line);font-weight:900;color:#fff"><td style="padding:8px 4px">GRAND TOTAL</td>' + UN.map(function (u) { var s2 = 0; tr.forEach(function (t) { s2 += t.fsr && t.fsr[u] != null ? t.fsr[u] : (t.u && t.u[u]) || 0; }); return '<td align="right">' + n0(s2) + '</td>'; }).join('') + (UN.length > 1 ? '<td align="right">' + n0(GT) + '</td>' : '') + '</tr></table></div><div class="m" style="font-size:11px;margin-top:6px">Tap a date to open it. TS9 from the FSR where uploaded, others from e-Cutmax.</div></div>';
+    $('fdBody').innerHTML = h;
+    $('fdInfo').textContent = 'Live · data refreshed ' + (r.builtS || '') + (r.pending ? ' · ' + r.pending + ' files still being read' : '') + ' · updates every 2 minutes';
+  }
+  function setMode(m) { MODE = m; document.querySelectorAll('#fcrMode button').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-fm') === m); }); $('fcrDay').hidden = m !== 'day'; $('fcrOv').hidden = m !== 'ov'; if (m === 'day' && !DY) loadDay(); if (m === 'ov' && !D) load(); }
+  $('fcrMode').addEventListener('click', function (e) { var b = e.target.closest('[data-fm]'); if (b) setMode(b.getAttribute('data-fm')); });
+  $('fdQuick').addEventListener('click', function (e) { var b = e.target.closest('[data-fq]'); if (b) quick(b.getAttribute('data-fq')); });
+  ['fdD1', 'fdD2'].forEach(function (id) { $(id).addEventListener('change', function () { document.querySelectorAll('#fdQuick button').forEach(function (x) { x.classList.remove('sel'); }); if ($('fdD2').value < $('fdD1').value) $('fdD2').value = $('fdD1').value; loadDay(); }); });
+  $('fdBody').addEventListener('click', function (e) { var t = e.target.closest('[data-fdd]'); if (t) { $('fdD1').value = $('fdD2').value = t.getAttribute('data-fdd'); document.querySelectorAll('#fdQuick button').forEach(function (x) { x.classList.remove('sel'); }); loadDay(); window.scrollTo(0, 0); } });
+  setInterval(function () { if (!document.hidden && MODE === 'day' && $('v-fcr').classList.contains('on')) loadDay(true); }, 120000);
+  (function () { var t = new Date(); $('fdD1').value = $('fdD2').value = ymd(t); })();
+  window.__fcrShow = function () { if (MODE === 'day') { if (!DY) loadDay(); else renderDay(); } if (!D) load(); else render(); };
+  document.addEventListener('click', function (e) { var f = e.target.closest('[data-fsid]'); if (f && window.TSPLFcr) { window.TSPLFcr.open(f.getAttribute('data-fsid')); return; } var b = e.target.closest('[data-fu]'); if (b && $('v-fcr').contains(b)) { FAC = b.getAttribute('data-fu'); render(); renderDay(); } });
   $('fcrQ').addEventListener('input', function () { Qs = this.value.trim().toLowerCase(); render(); });
-  $('fcrRe').addEventListener('click', function () { load(true); });
+  $('fcrRe').addEventListener('click', function () { load(true); if (MODE === 'day') loadDay(true); });
   setTimeout(load, 1500);   // home card shows the issue count
 })();
 </script>

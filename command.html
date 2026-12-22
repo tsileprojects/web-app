@@ -316,7 +316,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     var cats = (s.cats || []).filter(function (c) { return c.toq || c.cut || c.nu || c.av; }), grp = {}, order = [];
     cats.forEach(function (c) { var k = String(c.cat || '').trim().toLowerCase() || ('#' + c.n), g = grp[k]; if (!g) { g = grp[k] = { toq: 0, cut: 0, nu: 0, anW: 0, anQ: 0, xnW: 0, xnQ: 0 }; order.push(k); }
       g.toq += c.toq || 0; g.cut += c.cut || 0; g.nu += c.nu || 0; var w = c.cut || c.toq || 0; if (c.an > 0 && w) { g.anW += c.an * w; g.anQ += w; } if (c.xn > 0 && w) { g.xnW += c.xn * w; g.xnQ += w; } });
-    var m = order.map(function (k) { return grp[k]; }).sort(function (a, b) { return (b.toq || 0) - (a.toq || 0); })[0] || {};
+    var m = order.map(function (k) { return grp[k]; }).sort(function (a, b) { return ((b.cut > 0) - (a.cut > 0)) || (b.toq || 0) - (a.toq || 0); })[0] || {};
     var an = m.anQ ? m.anW / m.anQ : 0, xn = m.cut && m.nu ? m.nu / m.cut : (m.xnQ ? m.xnW / m.xnQ : 0);
     s.toq = m.toq || 0; s.cut = m.cut || 0; s.st = !s.cut ? 'new' : (s.toq && s.cut >= s.toq * 0.98) ? 'done' : 'run';
     var fab = {}; cats.forEach(function (c) { var u = (c.uom || '').toUpperCase() || '—', f = fab[u] || (fab[u] = { av: 0, tu: 0 }); f.av += c.av || 0; f.tu += c.tu || 0; }); s.fab = fab;
