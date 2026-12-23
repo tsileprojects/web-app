@@ -93,7 +93,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 .fl b{font-size:13px}.fl div span{display:block;font-size:12px;color:var(--mut)}
 .ov{position:fixed;inset:0;background:rgba(2,6,23,.82);display:none;z-index:60;padding:18px}.ov.on{display:block}
 .ov .box{height:100%;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;border:1px solid rgba(34,211,238,.35);box-shadow:0 0 60px rgba(34,211,238,.2)}
-.ov .bar2{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0B1120;color:#fff;font-weight:800;letter-spacing:.12em;font-size:13px}.ov .bar2 button{margin-left:auto;border:1px solid var(--edge);background:none;color:#fff;border-radius:10px;padding:6px 14px;cursor:pointer;font-family:inherit}
+.ov .bar2{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0B1120;color:#fff;font-weight:800;letter-spacing:.12em;font-size:13px}.ov .bar2 button{margin-left:0;border:1px solid var(--edge);background:none;color:#fff;border-radius:10px;padding:6px 14px;cursor:pointer;font-family:inherit}
 .ov iframe{flex:1;border:0;background:#fff;width:100%}
 @media(max-width:1200px){.fk{grid-template-columns:repeat(3,1fr)}.fr2{grid-template-columns:1fr}}
 .pal{position:fixed;inset:0;background:rgba(2,6,23,.7);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:50}
@@ -108,7 +108,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 @media(max-width:1200px){.hero,.bot{grid-template-columns:1fr}.row3{grid-template-columns:repeat(3,1fr)}.search{width:220px}}
 @media(max-width:700px){.row3{grid-template-columns:1fr 1fr}.big{font-size:46px}.nav{display:none}.search{display:none}.gauges{grid-template-columns:1fr 1fr 1fr;padding:10px}}
 </style>
-<script src="js/fresh.js" data-ver="20261223c"></script>
+<script src="js/fresh.js" data-ver="20261223e"></script>
 </head>
 <body><div class="bg"></div><div class="grd"></div>
 <div class="wrap">
@@ -154,7 +154,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 <div class="foot"><span id="upd">Live from DPR, COT, DQR, FSA and e-Cutmax</span><span>· today's output refreshes every minute</span><a data-go="home.html">Open the classic home</a></div>
 </div>
 
-<div class="ov" id="ov"><div class="box"><div class="bar2">&#9670; E-CUTMAX &amp; FCR AUDIT<button type="button" id="ovX">&#10005; Close</button></div><iframe id="ovF" title="e-Cutmax and FCR audit"></iframe></div></div>
+<div class="ov" id="ov"><div class="box"><div class="bar2">&#9670; E-CUTMAX &amp; FCR AUDIT<span style="margin-left:auto;display:flex;gap:8px"><button type="button" id="ovBk">&#8249; Back</button><button type="button" id="ovX">&#10005; Close</button></span></div><iframe id="ovF" title="e-Cutmax and FCR audit"></iframe></div></div>
 <div class="pal" id="pal"><div class="glass box"><input id="palQ" placeholder="Type a program name, e.g. needle, FSA, e-Cutmax, TS4…" autocomplete="off"><div class="res" id="palR"></div></div></div>
 
 <script src="js/tspl-config.js?v=20261122e"></script>
@@ -184,7 +184,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     if (PARENT) { var a = PARENT.querySelector('.menu-link[data-embed^="' + url.split('?')[0] + '"]'); if (a) { a.click(); return; } }
     location.href = url + (ONLY ? (url.indexOf('?') > -1 ? '&' : '?') + 'unit=' + ONLY : '');
   }
-  document.addEventListener('click', function (e) { if (e.target.closest('[data-aud]')) { if (ONLY) return; openAudit(''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
+  document.addEventListener('click', function (e) { var au = e.target.closest('[data-aud]'); if (au) { if (ONLY) return; openAudit('', '', au.getAttribute('data-aud') === 'awdc' ? 'aw,dc' : ''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
 
   // ---------- header ----------
   try { var u = JSON.parse(localStorage.getItem('tsplUser') || 'null'); if (u && u.name) $('ini').textContent = u.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); } catch (e) {}
@@ -232,8 +232,8 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     var eff = ta ? te / ta * 100 : null, fsa = fp + ff ? fp / (fp + ff) * 100 : null;
     var em = 0, emN = 0; ku.forEach(function (u) { if (u.effMtd != null) { em += u.effMtd; emN++; } });
     var G = garm(EC && EC.rows);
-    $('subs').innerHTML = '<div class="click" data-aud="1"><b>' + (EC ? n0(G.tot) : '…') + '</b><span>Garments cut' + (EC && EC.d1 ? ' · ' + dmy(EC.d1) : '') + '</span></div>' +
-      '<div class="click" data-aud="1"><b>' + (EC ? n0(G.aw) : '…') + '</b><span>After wash</span></div>' +
+    $('subs').innerHTML = '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.tot) : '…') + '</b><span>Garments cut' + (EC && EC.d1 ? ' · ' + dmy(EC.d1) : '') + '</span></div>' +
+      '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.aw) : '…') + '</b><span>After wash</span></div>' +
       '<div class="click" data-go="report.html"><b>' + p1(eff) + '</b><span>Efficiency · ' + (KP ? dmy(KP.effDate) : '') + '</span></div>' +
       '<div class="click" data-go="fsa.html"><b>' + (fp + ff ? fp + ' / ' + ff : '–') + '</b><span>FSA pass / fail · month</span></div>';
     // hero area: cumulative pcs by hour
@@ -363,12 +363,13 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   }
   function n1k(v) { v = v || 0; return v >= 10000 ? (Math.round(v / 100) / 10).toLocaleString('en-IN') + 'k' : Math.round(v).toLocaleString('en-IN'); }
   function loadF() { jsonp({ action: 'ecm_list' }, function (r) { if (r && r.ok) { r.styles = (r.styles || []).map(derive); FCR = r; renderFcr(); } else if (!FCR) $('fcrS').textContent = 'FCR data could not be loaded, retrying…'; }); }
-  function openAudit(u, q) { $('ovF').src = 'audit.html?embed=1' + (/[?&]from=app\b/.test(location.search) ? '&from=app' : '') + (u ? '&fac=' + encodeURIComponent(u) : '') + (q ? '&q=' + encodeURIComponent(q) : ''); $('ov').classList.add('on'); }
+  function openAudit(u, q, g) { $('ovF').src = 'audit.html?embed=1' + (g ? '&gty=' + encodeURIComponent(g) : '') + (/[?&]from=app\b/.test(location.search) ? '&from=app' : '') + (u ? '&fac=' + encodeURIComponent(u) : '') + (q ? '&q=' + encodeURIComponent(q) : ''); $('ov').classList.add('on'); }
   $('fcrOpen').addEventListener('click', function () { openAudit(ONLY); });
   var APPV = /[?&]from=app\b/.test(location.search);   // opened from the TSPL App: everything stays in this tab, no portal login
   $('fcr').addEventListener('click', function (e) { var f = e.target.closest('[data-fsid]'); if (f && window.TSPLFcr) { window.TSPLFcr.open(f.getAttribute('data-fsid')); return; }
     var r = e.target.closest('[data-fcr]'); if (r) { if (APPV) { $('fcrQ').value = r.getAttribute('data-fcr'); renderFcr(); $('fcrL').scrollIntoView({ behavior: 'smooth', block: 'center' }); } else openAudit(r.getAttribute('data-fcr'), r.getAttribute('data-q')); } });
   $('fcrQ').addEventListener('input', renderFcr);
+  $('ovBk').addEventListener('click', function () { try { var d = $('ovF').contentWindow.document, dv = d.getElementById('dv'); if (dv && dv.style.display === 'block') { d.getElementById('dvBk').click(); return; } } catch (e) {} $('ovX').click(); });
   $('ovX').addEventListener('click', function () { $('ov').classList.remove('on'); $('ovF').src = 'about:blank'; });
   if (!ONLY) { loadF(); setInterval(loadF, 10 * 60000); }
 

@@ -77,7 +77,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 .cwG{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cwN{margin-top:10px}.cwL{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .cwV{font-size:40px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.cwS{font-size:12px;color:#94A3B8;margin-top:2px}.cwF{margin-top:10px;font-size:11.5px;color:#64748B;border-top:1px solid rgba(148,163,184,.15);padding-top:8px}
 </style>
-<script src="js/fresh.js" data-ver="20261223d"></script>
+<script src="js/fresh.js" data-ver="20261223e"></script>
 </head>
 <body>
 <header><div class="hw">
@@ -96,7 +96,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   <input id="q" class="inp" type="search" placeholder="Search buyer, style, PO…">
 </div></div>
 <main id="app"><div class="load"><div class="spin"></div>Loading e-Cutmax data…</div></main>
-<div id="dv" role="dialog" aria-modal="true"><div class="pn"><div class="ph"><div><h3 id="dvT"></h3><div class="sub" id="dvS"></div></div><button class="hb" id="dvX" type="button">&#10005; Close</button></div><div class="pb" id="dvB"></div></div></div>
+<div id="dv" role="dialog" aria-modal="true"><div class="pn"><div class="ph"><div><h3 id="dvT"></h3><div class="sub" id="dvS"></div></div><div style="display:flex;gap:8px"><button class="hb" id="dvBk" type="button">&#8249; Back</button><button class="hb" id="dvX" type="button">&#10005; Close</button></div></div><div class="pb" id="dvB"></div></div></div>
 <script src="security.js"></script>
 <script src="js/tspl-config.js?v=20261122e"></script>
 <script>
@@ -125,6 +125,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     var P = new URLSearchParams(location.search);
     if (P.get('embed') === '1') { document.getElementById('homeBtn').style.display = 'none'; document.getElementById('btnOut').style.display = 'none'; }
     var pf = (P.get('fac') || '').toUpperCase(); if (pf && FACS.indexOf(pf) > -1) F.fac = pf;
+    var pg = P.get('gty'); if (pg && /^(aw|dc|bt|aw,dc)$/.test(pg)) { F.view = 'day'; window.__pendGty = pg; }
     var pq = P.get('q'); if (pq) { F.q = pq.toLowerCase().trim(); document.getElementById('q').value = pq; }
   })();
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -290,6 +291,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     var KB = { bt: 0, aw: 0, dc: 0, nw: 0 }; rows.forEach(function (x) { var t = x.cat + ' ' + x.col, ty = x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'dc' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'dc' : ''; if (ty) KB[ty] += x.q || 0; });
     var awQ = 0, awS = {}; rows.forEach(function (x) { if (x.main && /after\s*wash/i.test(x.cat)) { awQ += x.q || 0; awS[x.id] = 1; } });
     window.__gc = { r: r, rows: rows, fsrR: fsrR, FU: FU, fsrDay: fsrDay, per: per };
+    if (window.__pendGty) { var pgt = window.__pendGty; window.__pendGty = ''; setTimeout(function () { openGty(pgt); }, 0); }
     var gb = function (lbl, v, bg, fg, b) { return '<div style="background:' + bg + ';border-radius:8px;padding:6px 8px;text-align:center;min-width:0"><div style="font-size:10.5px;font-weight:700;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em;white-space:nowrap">' + lbl + '</div><div style="font-size:' + (b ? '20px' : '17px') + ';font-weight:800;color:' + fg + '">' + n0(v) + '</div></div>'; };
     var ecG = KB.bt + KB.dc + KB.nw;   // 22-Dec-2026 (Rahul): garments = bitting + direct cut + no wash; after wash = the same pieces cut again after washing, shown separately
     // 23-Dec-2026 (Mr. Basan): two separate windows — Bitting (before wash) | After wash + Direct cut; no total
@@ -350,6 +352,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   /* Garments cut -> every garment line cut in the period, with details (22-Dec-2026) */
   var GC = { srt: 'style', dir: 1 };
   function openGarm() {
+    vPush('garm');
     window.__gtyCur = null;
     var X = window.__gc; if (!X) return; var r = X.r, per = X.per;
     var useF = function (u) { return X.FU[u] && X.fsrDay[u] != null; };
@@ -405,7 +408,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' + b('aw', 'After wash', '#059669') + b('dc', 'Direct cut', '#7C3AED') + b('aw,dc', 'After wash + Direct cut', '#0891B2') + '</div>'; }
   function gtyOf(x) { var t = x.cat + ' ' + x.col; return x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'dc' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'dc' : ''; }
   function openGty(tys) {
-    window.__gtyCur = tys;
+    vPush('gty:' + tys); window.__gtyCur = tys;
     var X = window.__gc; if (!X) return; var per = X.per, want = tys.split(','), multi = want.length > 1;
     var ck = function (c) { return String(c || '').toUpperCase().replace(/\(\s*DIRECT\s*CUT\s*\)/, '').replace(/\s+/g, ' ').trim(); };
     var AWm = {}; X.rows.forEach(function (x) { if (gtyOf(x) === 'aw') AWm[x.id + '|' + ck(x.col)] = (AWm[x.id + '|' + ck(x.col)] || 0) + (x.q || 0); });
@@ -503,6 +506,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     return '<table class="fcr"><thead>' + hd + '</thead><tbody>' + b + '</tbody></table>';
   }
   function openStyle(id) {
+    vPush('style:' + id);
     if (!D) return; var s = D.styles.filter(function (x) { return x.id === id; })[0]; if (!s) return;
     document.getElementById('dvT').textContent = s.u + ' · ' + (s.buyer || '') + ' ' + (s.style || '');
     document.getElementById('dvS').textContent = (s.desc || '') + ' · last updated ' + s.modS;
@@ -580,7 +584,12 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
       document.getElementById('dvB').innerHTML = h;
     });
   }
-  function closeDv() { document.getElementById('dv').style.display = 'none'; document.body.style.overflow = ''; }
+  // 23-Dec-2026: Back button — goes to the previous window, or closes when there is none
+  var VH = [], VCUR = null, VBACK = false;
+  function vPush(k) { var open = document.getElementById('dv').style.display === 'block'; if (!VBACK && open && VCUR && VCUR !== k) VH.push(VCUR); VBACK = false; VCUR = k; }
+  function vBack() { var k = VH.pop(); if (!k) return closeDv(); VBACK = true; if (k === 'garm') openGarm(); else if (k.indexOf('gty:') === 0) openGty(k.slice(4)); else if (k.indexOf('style:') === 0) openStyle(k.slice(6)); }
+  function closeDv() { document.getElementById('dv').style.display = 'none'; document.body.style.overflow = ''; VH = []; VCUR = null; }
+  document.getElementById('dvBk').addEventListener('click', vBack);
   document.getElementById('dvX').addEventListener('click', closeDv);
   document.getElementById('dv').addEventListener('click', function (e) { if (e.target === this) closeDv(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDv(); });
@@ -599,7 +608,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     });
   }
   document.getElementById('app').addEventListener('click', function (e) {
-    var gm = e.target.closest('[data-garm]'); if (gm) { var gv = gm.getAttribute('data-garm'); if (gv === '1') openGarm(); else openGty(gv); return; }
+    var gm = e.target.closest('[data-garm]'); if (gm) { var gv = gm.getAttribute('data-garm'); if (gv === 'aw' || gv === 'dc') gv = 'aw,dc'; if (gv === '1') openGarm(); else openGty(gv); return; }
     var dt = e.target.closest('[data-day]'); if (dt) { setDays(dt.getAttribute('data-day')); window.scrollTo(0, 0); return; }
     var dh = e.target.closest('th.ds'); if (dh) { var dk = dh.getAttribute('data-dk'); if (F.dsort === dk) F.ddir = -F.ddir; else { F.dsort = dk; F.ddir = /^(d|u|buyer|style|cat|col|cuts)$/.test(dk) ? 1 : -1; } render(); return; }
     var th = e.target.closest('th.s'); if (th) { var k = th.getAttribute('data-k'); if (F.sort === k) F.dir = -F.dir; else { F.sort = k; F.dir = /^(u|buyer|style|desc|st)$/.test(k) ? 1 : -1; } render(); return; }
