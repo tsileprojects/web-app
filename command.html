@@ -211,7 +211,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   }
   function garm(rows) {   // e-Cutmax garments: bitting + direct cut + no-wash main fabric; after wash shown separately
     var K = { bt: 0, aw: 0, dc: 0, nw: 0 };
-    (rows || []).forEach(function (x) { if (ONLY && x.u !== ONLY) return; var t = x.cat + ' ' + x.col, ty = x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'nw' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'nw' : ''; if (ty) K[ty] += x.q || 0; });
+    (rows || []).forEach(function (x) { if (ONLY && x.u !== ONLY) return; var t = x.cat + ' ' + x.col, ty = x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'dc' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'dc' : ''; if (ty) K[ty] += x.q || 0; });
     K.tot = K.bt + K.dc + K.nw; return K;
   }
 
