@@ -944,7 +944,7 @@
     if (k === '1') { a.setDate(t.getDate() - 1); b = new Date(a); } else if (k === '7') a.setDate(t.getDate() - 6); else if (k === 'm') a.setDate(1);
     $('fdD1').value = ymd(a); $('fdD2').value = ymd(b);
     document.querySelectorAll('#fdQuick button').forEach(function (x) { x.classList.toggle('sel', x.getAttribute('data-fq') === k); }); loadDay(); }
-  function ty(x) { var t = x.cat + ' ' + x.col; return /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'nw' : ''; }
+  function ty(x) { var t = x.cat + ' ' + x.col; return x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'nw' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'nw' : ''; }
   function loadDay(fresh) {
     var d1 = $('fdD1').value, d2 = $('fdD2').value || d1; if (!d1) return; var key = d1 + '|' + d2;
     if (dBusy && key === DKEY) return; DKEY = key; dBusy = true; if (!DY || DY.key !== key) $('fdBody').innerHTML = '<div class="skel"></div><div class="skel" style="margin-top:10px"></div>';
