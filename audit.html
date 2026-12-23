@@ -94,7 +94,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 .cwG{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cwG3{grid-template-columns:1.15fr 1fr 1fr}.cwG3>.cwN:first-child{border-right:1px solid rgba(148,163,184,.18);padding-right:12px}@media(max-width:700px){.cwG3{grid-template-columns:1fr}.cwG3>.cwN:first-child{border-right:0}}.cwN{margin-top:10px}.cwL{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .cwV{font-size:40px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.cwS{font-size:12px;color:#94A3B8;margin-top:2px}.cwF{margin-top:10px;font-size:11.5px;color:#64748B;border-top:1px solid rgba(148,163,184,.15);padding-top:8px}
 </style>
-<script src="js/fresh.js" data-ver="20261223n"></script>
+<script src="js/fresh.js" data-ver="20261223o"></script>
 </head>
 <body>
 <header><div class="hw">
@@ -116,6 +116,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 <div id="dv" role="dialog" aria-modal="true"><div class="pn"><div class="ph"><div><h3 id="dvT"></h3><div class="sub" id="dvS"></div></div><div style="display:flex;gap:8px"><button class="hb" id="dvBk" type="button">&#8249; Back</button><button class="hb" id="dvX" type="button">&#10005; Close</button></div></div><div class="pb" id="dvB"></div></div></div>
 <script src="security.js"></script>
 <script src="js/tspl-config.js?v=20261122e"></script>
+<script src="js/cut-target.js?v=20261223a"></script>
 <script>
 (function () {
   'use strict';
@@ -432,9 +433,6 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   var GTO = { b: {}, s: {} };
   var GPAL = ['#22D3EE', '#A78BFA', '#F472B6', '#34D399', '#FBBF24', '#60A5FA', '#FB923C', '#F87171', '#2DD4BF', '#C084FC'];
   function gtyTree(g, nm, c0, per, multi, isB) {
-    var CKt = function (c) { return String(c || '').toUpperCase().replace(/\(\s*DIRECT\s*CUT\s*\)/, '').replace(/\s+/g, ' ').trim(); }, TG = {}, TGu = {};
-    var GTARGET = window.TSPL_CUT_TARGET || null;   /* 23-Dec-2026: target stays 0 until the target Excel from Rahul is loaded */
-    if (GTARGET) GTARGET.forEach(function (st) { (st.cats || []).forEach(function (c) { if (/fusing/i.test(String(c.col || '') + ' ' + String(c.cat || ''))) return; var k = st.id + '|' + CKt(c.col); TG[k] = Math.max(TG[k] || 0, c.toq || c.oq || 0); /* one garment order per colour: body, rib and bitting fabrics carry the same qty */ }); });
     var B = {}, bo = [];
     g.forEach(function (x) {
       var bk = String(x.buyer || '-').trim() || '-', b = B[bk] || (B[bk] = (bo.push(bk), { n: bk, S: {}, so: [] }));
@@ -442,40 +440,56 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
       var ck = x.col + '|' + x.t, c = st.C[ck] || (st.C[ck] = (st.co.push(ck), { col: x.col, t: x.t, id: x.id, cn: [], ds: {}, q: 0, l: 0, f: 0, aw: 0 }));
       c.q += x.q; c.l += x.l; c.f += x.f; c.aw += x.aw || 0; if (x.cuts) c.cn.push(x.cuts); c.ds[x.d] = 1;
     });
-    Object.keys(B).forEach(function (bk) { var b = B[bk]; b.so.forEach(function (sid) { var st = b.S[sid]; st.co.forEach(function (k) { var c = st.C[k], tk = c.id + '|' + CKt(c.col); c.tg = TGu[tk] ? 0 : (TG[tk] || 0); TGu[tk] = 1; }); }); });
-    var sum = function (lst) { var S = { q: 0, aw: 0, dc: 0, bt: 0, l: 0, f: 0, awc: 0, tg: 0 }; lst.forEach(function (c) { S.tg += c.tg || 0; S.q += c.q; S[c.t] = (S[c.t] || 0) + c.q; S.l += c.l; S.f += c.f; S.awc += c.aw; }); return S; };
+    /* Target = TS9 day-wise cutting plan (A FTY + B FTY, js/cut-target.js): CUTTING plan in the after wash / direct cut window, BITING plan in the
+       bitting window, summed over the selected dates. Matched to the e-Cutmax style by its style number; when several files carry the same number the
+       target goes once, to the file with the most pieces. Plan lines with no e-Cutmax match / no cutting yet are shown as "(plan)" rows with 0 cut. */
+    var PL = window.TSPL_CUT_PLAN, pd1 = F.d1, pd2 = F.d2 || F.d1, pk = isB ? 'bit' : 'cut', planOn = !!(PL && PL.rows && pd1 && (F.fac === 'ALL' || F.fac === 'TS9'));
+    var num1 = function (v) { var m = String(v || '').match(/\d{4,}/); return m ? m[0] : ''; };
+    var PT = {}, plOnly = [];
+    if (planOn) PL.rows.forEach(function (p) { var t = 0; Object.keys(p[pk] || {}).forEach(function (d) { if (d >= pd1 && d <= pd2) t += p[pk][d] || 0; }); if (!t) return;
+      if (/^\d{4,5}$/.test(p.n)) { var o = PT[p.n] || (PT[p.n] = { t: 0, nm: [] }); o.t += t; o.nm.push(p.st); } else plOnly.push({ n: '', st: p.st, t: t }); });
+    var best = {};
+    Object.keys(B).forEach(function (bk) { B[bk].so.forEach(function (sid) { var st = B[bk].S[sid]; if (st.u !== 'TS9') return; var n = num1(st.style); if (!n || !PT[n]) return;
+      var q = 0; st.co.forEach(function (ck) { q += st.C[ck].q; }); if (!best[n] || q > best[n].q) best[n] = { q: q, st: st }; }); });
+    Object.keys(PT).forEach(function (n) { if (best[n]) best[n].st.ptg = PT[n].t; else plOnly.push({ n: n, st: PT[n].nm.join(' / '), t: PT[n].t }); });
+    plOnly.forEach(function (p, i) {
+      var by = /primark/i.test(p.st) ? 'Primark' : ''; if (!by && p.n) ((D && D.styles) || []).some(function (s2) { if (s2.u === 'TS9' && num1(s2.style) === p.n && s2.buyer) { by = s2.buyer; return true; } return false; });
+      by = by || 'TS9 plan'; var b = B[by] || (B[by] = (bo.push(by), { n: by, S: {}, so: [] })), id = 'plan_' + i;
+      b.S[id] = { id: id, u: 'TS9', style: p.st + ' (plan)', C: {}, co: [], ptg: p.t, plan: 1 }; b.so.push(id);
+    });
+    var sum = function (lst) { var S = { q: 0, aw: 0, dc: 0, bt: 0, l: 0, f: 0, awc: 0, tg: 0 }; lst.forEach(function (c) { S.q += c.q; S[c.t] = (S[c.t] || 0) + c.q; S.l += c.l; S.f += c.f; S.awc += c.aw; }); return S; };
     var cols = function (st) { return st.co.map(function (k) { return st.C[k]; }); };
-    var bl = bo.map(function (k) { var b = B[k], all = []; b.so.forEach(function (s2) { all = all.concat(cols(b.S[s2])); }); b.T = sum(all); b.so.forEach(function (s2) { b.S[s2].T = sum(cols(b.S[s2])); }); b.so.sort(function (x, y) { return b.S[y].T.q - b.S[x].T.q; }); return b; })
+    var bl = bo.map(function (k) { var b = B[k], all = []; b.so.forEach(function (s2) { all = all.concat(cols(b.S[s2])); }); b.T = sum(all); b.so.forEach(function (s2) { b.S[s2].T = sum(cols(b.S[s2])); b.S[s2].T.tg = b.S[s2].ptg || 0; b.T.tg += b.S[s2].ptg || 0; }); b.so.sort(function (x, y) { return b.S[y].T.q - b.S[x].T.q; }); return b; })
       .sort(function (x, y) { return y.T.q - x.T.q; });
     var G = { q: 0, aw: 0, dc: 0, l: 0, f: 0, awc: 0, tg: 0 }; bl.forEach(function (b) { ['q', 'aw', 'dc', 'l', 'f', 'awc', 'tg'].forEach(function (k) { G[k] += b.T[k] || 0; }); });
     var mx = bl.reduce(function (m, b) { return Math.max(m, b.T.q); }, 1);
     var dd = function (o) { return Object.keys(o).sort().map(function (d) { return d.slice(8) + '-' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+d.slice(5, 7) - 1]; }).join(', '); };
     var cz = function (q, f) { return q && f ? n3(f / q) : '–'; };
     var num = function (T, strong) {
-      return '<td class="gN tg">' + n0(T.tg || 0) + '</td><td class="gN tq">' + (strong ? '<b>' : '') + n0(T.q) + (strong ? '</b>' : '') + (T.tg ? '<span class="gPc">' + Math.round(T.q / T.tg * 100) + '%</span>' : '') + '</td>' +
+      return '<td class="gN tg">' + (T.tg == null ? '<span style="color:#64748B">–</span>' : n0(T.tg || 0)) + '</td><td class="gN tq">' + (strong ? '<b>' : '') + n0(T.q) + (strong ? '</b>' : '') + (T.tg && !T.noPct ? '<span class="gPc">' + Math.round(T.q / T.tg * 100) + '%</span>' : '') + '</td>' +
         (multi ? '<td class="gN aw">' + (T.aw ? n0(T.aw) : '–') + '</td><td class="gN dc">' + (T.dc ? n0(T.dc) : '–') + '</td>' : '') +
         '<td class="gN">' + n0(T.l) + '</td><td class="gN">' + n0(Math.round(T.f * 10) / 10) + '</td><td class="gN">' + cz(T.q, T.f) + '</td>' +
         (isB ? '<td class="gN">' + (T.awc ? n0(T.awc) : '–') + '</td><td class="gN ' + (T.q - T.awc > 0 ? 'pend' : '') + '">' + n0(Math.max(T.q - T.awc, 0)) + '</td>' : '');
     };
-    var hd = '<tr><th class="l">Buyer &rsaquo; Style &rsaquo; Colour</th><th class="tg" title="Cutting target (to be loaded)">Target</th><th>' + (multi ? 'Total pcs' : nm + ' pcs') + '</th>' + (multi ? '<th class="aw">After wash</th><th class="dc">Direct cut</th>' : '') + '<th>Lays</th><th>Fabric used</th><th>Cons / pc</th>' + (isB ? '<th>After wash cut</th><th>Still to cut after wash</th>' : '') + '</tr>';
+    var hd = '<tr><th class="l">Buyer &rsaquo; Style &rsaquo; Colour</th><th class="tg" title="TS9 day-wise cutting plan for the selected dates">Target</th><th>' + (multi ? 'Total pcs' : nm + ' pcs') + '</th>' + (multi ? '<th class="aw">After wash</th><th class="dc">Direct cut</th>' : '') + '<th>Lays</th><th>Fabric used</th><th>Cons / pc</th>' + (isB ? '<th>After wash cut</th><th>Still to cut after wash</th>' : '') + '</tr>';
     var rows = bl.map(function (b, bi) {
       var pc = GPAL[bi % GPAL.length], bk = 'b' + bi, bOpen = !!GTO.b[b.n];
-      var r = '<tr class="gB' + (bOpen ? ' open' : '') + '" data-gtb="' + bk + '" data-gbn="' + esc(b.n) + '" style="--pc:' + pc + '"><td class="l"><span class="gCar">&#9656;</span><span class="gDot"></span><b class="gBn">' + esc(b.n) + '</b><span class="gMeta">' + b.so.length + ' style' + (b.so.length > 1 ? 's' : '') + '</span><span class="gBar"><i style="width:' + Math.max(4, Math.round(b.T.q / mx * 100)) + '%"></i></span></td>' + num(b.T, 1) + '</tr>';
+      var r = '<tr class="gB' + (bOpen ? ' open' : '') + '" data-gtb="' + bk + '" data-gbn="' + esc(b.n) + '" style="--pc:' + pc + '"><td class="l"><span class="gCar">&#9656;</span><span class="gDot"></span><b class="gBn">' + esc(b.n) + '</b><span class="gMeta">' + b.so.length + ' style' + (b.so.length > 1 ? 's' : '') + '</span><span class="gBar"><i style="width:' + Math.max(4, Math.round(b.T.q / mx * 100)) + '%"></i></span></td>' + num(Object.assign({}, b.T, { noPct: F.fac !== 'TS9' }), 1) + '</tr>';
       b.so.forEach(function (sid, si) {
         var st = b.S[sid], sk = bk + 's' + si, sOpen = bOpen && !!GTO.s[b.n + '|' + sid], cl = cols(st).sort(function (x, y) { return y.q - x.q; });
         r += '<tr class="gS' + (sOpen ? ' open' : '') + '" data-gpb="' + bk + '" data-gts="' + sk + '" data-gsk="' + esc(b.n + '|' + sid) + '" style="--pc:' + pc + (bOpen ? '' : ';display:none') + '"><td class="l"><span class="gCar">&#9656;</span><b>' + esc(st.style) + '</b><span class="gU">' + esc(st.u) + '</span><span class="gMeta">' + cl.length + ' colour' + (cl.length > 1 ? 's' : '') + '</span></td>' + num(st.T) + '</tr>';
         cl.forEach(function (c) {
-          var T = { tg: c.tg, q: c.q, l: c.l, f: c.f, awc: c.aw, aw: c.t === 'aw' ? c.q : 0, dc: c.t === 'dc' ? c.q : 0 };
+          var T = { tg: null, q: c.q, l: c.l, f: c.f, awc: c.aw, aw: c.t === 'aw' ? c.q : 0, dc: c.t === 'dc' ? c.q : 0 };
           r += '<tr class="gC" data-gpb="' + bk + '" data-gps="' + sk + '" data-gid="' + esc(c.id) + '" style="--pc:' + pc + (sOpen ? '' : ';display:none') + '" title="Click for the full cut log"><td class="l"><span class="gTy" style="color:' + GTN[c.t][4] + ';background:' + GTN[c.t][3] + '">' + GTN[c.t][0] + '</span><b>' + esc(c.col) + '</b><span class="gMeta">cut ' + esc(c.cn.join(', ')) + ' · ' + dd(c.ds) + '</span></td>' + num(T) + '</tr>';
         });
       });
       return r;
     }).join('');
-    var gt = '<tr class="gG"><td class="l"><b>GRAND TOTAL</b><span class="gMeta">' + bl.length + ' buyers</span></td>' + num(G, 1) + '</tr>';
+    var gt = '<tr class="gG"><td class="l"><b>GRAND TOTAL</b><span class="gMeta">' + bl.length + ' buyers</span></td>' + num(Object.assign({}, G, { noPct: F.fac !== 'TS9' }), 1) + '</tr>';
     return '<section class="gT" style="--c0:' + c0 + '"><div class="gTh"><div><div class="gTt">' + nm + ' <i>buyer &rsaquo; style &rsaquo; colour</i></div><div class="gTs">' + bl.length + ' buyers · ' + per + ' · click a buyer to open its styles, a style to open its colours, a colour for its cut log</div></div>' +
       '<div class="gTb"><button type="button" data-gx="1">Expand all</button><button type="button" data-gx="0">Collapse all</button></div></div>' +
       '<div class="gTw"><table class="gTab"><thead>' + hd + '</thead><tbody>' + (rows || '<tr><td class="l" style="color:#94A3B8;padding:18px">No ' + nm.toLowerCase() + ' cutting in e-Cutmax for this period.</td></tr>') + (bl.length ? gt : '') + '</tbody></table></div>' +
-      '<div class="gTn">' + (isB ? 'Bitting = pieces cut before the outside wash. "Still to cut after wash" = bitting − after wash cut for the same style &amp; colour. ' : '') + 'Target: to be loaded from the cutting target file. Direct cut = everything cut without wash. Cons / pc = fabric used (laid + end bits) ÷ pcs, in the fabric UOM.</div></section>';
+      '<div class="gTn">' + (isB ? 'Bitting = pieces cut before the outside wash. "Still to cut after wash" = bitting − after wash cut for the same style &amp; colour. ' : '') + 'Target = TS9 cutting plan (A FTY + B FTY) for the selected dates' + (isB ? ' — bitting plan' : ' — cutting plan') + '; style-wise, so colours show –. Rows marked (plan) are planned styles with no e-Cutmax cutting in this period. % = pcs cut ÷ target. Direct cut = everything cut without wash. Cons / pc = fabric used (laid + end bits) ÷ pcs, in the fabric UOM.</div></section>';
   }
   function gtyShow(root) {
     root.querySelectorAll('tr.gB').forEach(function (b) { var bo = b.classList.contains('open'), bk = b.getAttribute('data-gtb');
