@@ -1,0 +1,16 @@
+{
+  "id": "./cutting.html",
+  "name": "TSPL Cutting",
+  "short_name": "TSPL Cutting",
+  "description": "Live cutting, FCR and fabric issue alerts for Texport Syndicate cutting rooms",
+  "start_url": "./cutting.html",
+  "scope": "./cutting",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050913",
+  "theme_color": "#050913",
+  "icons": [
+    { "src": "img/cut-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "img/cut-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

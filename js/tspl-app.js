@@ -97,7 +97,7 @@
           jsonp({ action: 'cid_done', cid: params.cid }, function (r) {
             if (!r) return cb(null);
             if (r.done) return cb({ ok: true });
-            if (++tries >= 4) return cb({ ok: false, error: 'Photo not saved yet - will retry' });
+            if (++tries >= (params.action === 'gsm_report' ? 10 : 4)) return cb({ ok: false, error: 'Photo not saved yet - will retry' });
             setTimeout(check, 2500);
           }, 20000);
         })();
@@ -137,7 +137,7 @@
           if (i >= items.length) { Q.busy = false; Q.changed(); return cb && cb(); }
           var it = items[i++];
           var params = Object.assign({}, it.params, { token: A.token(), login: login(), page: PAGE });
-          var send = params.action === 'note_photo' ? postThenCheck : jsonp;
+          var send = (params.action === 'note_photo' || params.action === 'gsm_report') ? postThenCheck : jsonp;   /* photos are POSTed */
           send(params, function (r) {
             if (!r) { Q.busy = false; Q.changed(); return cb && cb(); }               // still offline - stop
             if (r.ok) { Q.remove(it.cid, next); if (Q.onSent) Q.onSent(it, r); }

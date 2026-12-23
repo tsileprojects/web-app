@@ -1,7 +1,7 @@
 /* TSPL app: opens instantly from the phone's saved copy and updates in the
    background (stale-while-revalidate). Live data from Google is never cached here.
    Bump VERSION whenever app files change - the app then shows "New version". */
-const VERSION = 'tspl-app-v75';
+const VERSION = 'tspl-app-v76';
 const SHELL = ['m.html', 'manifest.webmanifest', 'programs.json',
   'js/tspl-config.js', 'js/tspl-app.js', 'js/home-btn.js', 'js/i18n.js', 'img/app-192.png', 'img/tsilfaviconn.png'];
 
@@ -10,7 +10,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.indexOf('tspl-app-') === 0 && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
