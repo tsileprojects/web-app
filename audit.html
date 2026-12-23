@@ -74,7 +74,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 .gTs{font-size:11.5px;color:#94A3B8;margin-top:3px}.gTb button{background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.3);color:#E2E8F0;font-weight:700;font-size:11.5px;border-radius:999px;padding:6px 12px;margin-left:6px;cursor:pointer}.gTb button:hover{border-color:var(--c0);color:#fff}
 .gTw{max-height:620px;overflow:auto}.gTab{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .gTab thead th{position:sticky;top:0;z-index:2;background:#0A1124;color:#94A3B8;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;padding:10px 12px;text-align:right;border-bottom:1px solid rgba(148,163,184,.2);white-space:nowrap}.gTab th.l,.gTab td.l{text-align:left}.gTab th.aw{color:#34D399}.gTab th.dc{color:#A78BFA}
-.gTab td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:nowrap}.gN{text-align:right;font-variant-numeric:tabular-nums;color:#CBD5E1}.gN.aw{color:#6EE7B7}.gN.dc{color:#C4B5FD}.gN.tq{color:#fff}.gN.pend{color:#FCA5A5;font-weight:800}
+.gTab td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:nowrap}.gN{text-align:right;font-variant-numeric:tabular-nums;color:#CBD5E1}.gN.aw{color:#6EE7B7}.gN.dc{color:#C4B5FD}.gN.tq{color:#fff}.gN.tg{color:#FCD34D;font-weight:700}.gTab th.tg{color:#FBBF24}.gPc{display:inline-block;min-width:34px;margin-left:6px;font-size:10px;font-weight:800;color:#0B1220;background:#67E8F9;border-radius:6px;padding:1px 5px;text-align:center}.gN.pend{color:#FCA5A5;font-weight:800}
 .gB{cursor:pointer;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 16%,transparent),transparent 70%)}.gB td{padding:13px 12px;font-size:14px;border-bottom:1px solid rgba(148,163,184,.14)}.gB td:first-child{box-shadow:inset 4px 0 0 var(--pc)}.gB:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 28%,transparent),transparent 80%)}
 .gBn{color:#fff;font-size:15px;text-shadow:0 0 14px color-mix(in srgb,var(--pc) 55%,transparent)}.gDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pc);box-shadow:0 0 10px var(--pc);margin:0 9px 0 4px;vertical-align:1px}
 .gCar{display:inline-block;width:14px;color:var(--pc);transition:transform .2s ease;font-size:12px}.open>td>.gCar{transform:rotate(90deg)}
@@ -94,7 +94,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 .cwG{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cwG3{grid-template-columns:1.15fr 1fr 1fr}.cwG3>.cwN:first-child{border-right:1px solid rgba(148,163,184,.18);padding-right:12px}@media(max-width:700px){.cwG3{grid-template-columns:1fr}.cwG3>.cwN:first-child{border-right:0}}.cwN{margin-top:10px}.cwL{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .cwV{font-size:40px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.cwS{font-size:12px;color:#94A3B8;margin-top:2px}.cwF{margin-top:10px;font-size:11.5px;color:#64748B;border-top:1px solid rgba(148,163,184,.15);padding-top:8px}
 </style>
-<script src="js/fresh.js" data-ver="20261223k"></script>
+<script src="js/fresh.js" data-ver="20261223l"></script>
 </head>
 <body>
 <header><div class="hw">
@@ -432,6 +432,8 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   var GTO = { b: {}, s: {} };
   var GPAL = ['#22D3EE', '#A78BFA', '#F472B6', '#34D399', '#FBBF24', '#60A5FA', '#FB923C', '#F87171', '#2DD4BF', '#C084FC'];
   function gtyTree(g, nm, c0, per, multi, isB) {
+    var CKt = function (c) { return String(c || '').toUpperCase().replace(/\(\s*DIRECT\s*CUT\s*\)/, '').replace(/\s+/g, ' ').trim(); }, TG = {}, TGu = {};
+    ((D && D.styles) || []).forEach(function (st) { (st.cats || []).forEach(function (c) { if (/fusing/i.test(String(c.col || '') + ' ' + String(c.cat || ''))) return; var k = st.id + '|' + CKt(c.col); TG[k] = Math.max(TG[k] || 0, c.toq || c.oq || 0);   // one garment order per colour: body, rib and bitting fabrics carry the same qty }); });
     var B = {}, bo = [];
     g.forEach(function (x) {
       var bk = String(x.buyer || '-').trim() || '-', b = B[bk] || (B[bk] = (bo.push(bk), { n: bk, S: {}, so: [] }));
@@ -439,20 +441,22 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
       var ck = x.col + '|' + x.t, c = st.C[ck] || (st.C[ck] = (st.co.push(ck), { col: x.col, t: x.t, id: x.id, cn: [], ds: {}, q: 0, l: 0, f: 0, aw: 0 }));
       c.q += x.q; c.l += x.l; c.f += x.f; c.aw += x.aw || 0; if (x.cuts) c.cn.push(x.cuts); c.ds[x.d] = 1;
     });
-    var sum = function (lst) { var S = { q: 0, aw: 0, dc: 0, bt: 0, l: 0, f: 0, awc: 0 }; lst.forEach(function (c) { S.q += c.q; S[c.t] = (S[c.t] || 0) + c.q; S.l += c.l; S.f += c.f; S.awc += c.aw; }); return S; };
+    Object.keys(B).forEach(function (bk) { var b = B[bk]; b.so.forEach(function (sid) { var st = b.S[sid]; st.co.forEach(function (k) { var c = st.C[k], tk = c.id + '|' + CKt(c.col); c.tg = TGu[tk] ? 0 : (TG[tk] || 0); TGu[tk] = 1; }); }); });
+    var sum = function (lst) { var S = { q: 0, aw: 0, dc: 0, bt: 0, l: 0, f: 0, awc: 0, tg: 0 }; lst.forEach(function (c) { S.tg += c.tg || 0; S.q += c.q; S[c.t] = (S[c.t] || 0) + c.q; S.l += c.l; S.f += c.f; S.awc += c.aw; }); return S; };
     var cols = function (st) { return st.co.map(function (k) { return st.C[k]; }); };
     var bl = bo.map(function (k) { var b = B[k], all = []; b.so.forEach(function (s2) { all = all.concat(cols(b.S[s2])); }); b.T = sum(all); b.so.forEach(function (s2) { b.S[s2].T = sum(cols(b.S[s2])); }); b.so.sort(function (x, y) { return b.S[y].T.q - b.S[x].T.q; }); return b; })
       .sort(function (x, y) { return y.T.q - x.T.q; });
-    var G = { q: 0, aw: 0, dc: 0, l: 0, f: 0, awc: 0 }; bl.forEach(function (b) { ['q', 'aw', 'dc', 'l', 'f', 'awc'].forEach(function (k) { G[k] += b.T[k] || 0; }); });
+    var G = { q: 0, aw: 0, dc: 0, l: 0, f: 0, awc: 0, tg: 0 }; bl.forEach(function (b) { ['q', 'aw', 'dc', 'l', 'f', 'awc', 'tg'].forEach(function (k) { G[k] += b.T[k] || 0; }); });
     var mx = bl.reduce(function (m, b) { return Math.max(m, b.T.q); }, 1);
     var dd = function (o) { return Object.keys(o).sort().map(function (d) { return d.slice(8) + '-' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+d.slice(5, 7) - 1]; }).join(', '); };
     var cz = function (q, f) { return q && f ? n3(f / q) : '–'; };
     var num = function (T, strong) {
-      return (multi ? '<td class="gN aw">' + (T.aw ? n0(T.aw) : '–') + '</td><td class="gN dc">' + (T.dc ? n0(T.dc) : '–') + '</td>' : '') +
-        '<td class="gN tq">' + (strong ? '<b>' : '') + n0(T.q) + (strong ? '</b>' : '') + '</td><td class="gN">' + n0(T.l) + '</td><td class="gN">' + n0(Math.round(T.f * 10) / 10) + '</td><td class="gN">' + cz(T.q, T.f) + '</td>' +
+      return '<td class="gN tg">' + (T.tg ? n0(T.tg) : '–') + '</td><td class="gN tq">' + (strong ? '<b>' : '') + n0(T.q) + (strong ? '</b>' : '') + (T.tg ? '<span class="gPc">' + Math.round(T.q / T.tg * 100) + '%</span>' : '') + '</td>' +
+        (multi ? '<td class="gN aw">' + (T.aw ? n0(T.aw) : '–') + '</td><td class="gN dc">' + (T.dc ? n0(T.dc) : '–') + '</td>' : '') +
+        '<td class="gN">' + n0(T.l) + '</td><td class="gN">' + n0(Math.round(T.f * 10) / 10) + '</td><td class="gN">' + cz(T.q, T.f) + '</td>' +
         (isB ? '<td class="gN">' + (T.awc ? n0(T.awc) : '–') + '</td><td class="gN ' + (T.q - T.awc > 0 ? 'pend' : '') + '">' + n0(Math.max(T.q - T.awc, 0)) + '</td>' : '');
     };
-    var hd = '<tr><th class="l">Buyer &rsaquo; Style &rsaquo; Colour</th>' + (multi ? '<th class="aw">After wash</th><th class="dc">Direct cut</th>' : '') + '<th>' + (multi ? 'Total pcs' : nm + ' pcs') + '</th><th>Lays</th><th>Fabric used</th><th>Cons / pc</th>' + (isB ? '<th>After wash cut</th><th>Still to cut after wash</th>' : '') + '</tr>';
+    var hd = '<tr><th class="l">Buyer &rsaquo; Style &rsaquo; Colour</th><th class="tg" title="FCR order qty to cut (order + allowance)">Target</th><th>' + (multi ? 'Total pcs' : nm + ' pcs') + '</th>' + (multi ? '<th class="aw">After wash</th><th class="dc">Direct cut</th>' : '') + '<th>Lays</th><th>Fabric used</th><th>Cons / pc</th>' + (isB ? '<th>After wash cut</th><th>Still to cut after wash</th>' : '') + '</tr>';
     var rows = bl.map(function (b, bi) {
       var pc = GPAL[bi % GPAL.length], bk = 'b' + bi, bOpen = !!GTO.b[b.n];
       var r = '<tr class="gB' + (bOpen ? ' open' : '') + '" data-gtb="' + bk + '" data-gbn="' + esc(b.n) + '" style="--pc:' + pc + '"><td class="l"><span class="gCar">&#9656;</span><span class="gDot"></span><b class="gBn">' + esc(b.n) + '</b><span class="gMeta">' + b.so.length + ' style' + (b.so.length > 1 ? 's' : '') + '</span><span class="gBar"><i style="width:' + Math.max(4, Math.round(b.T.q / mx * 100)) + '%"></i></span></td>' + num(b.T, 1) + '</tr>';
@@ -460,7 +464,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
         var st = b.S[sid], sk = bk + 's' + si, sOpen = bOpen && !!GTO.s[b.n + '|' + sid], cl = cols(st).sort(function (x, y) { return y.q - x.q; });
         r += '<tr class="gS' + (sOpen ? ' open' : '') + '" data-gpb="' + bk + '" data-gts="' + sk + '" data-gsk="' + esc(b.n + '|' + sid) + '" style="--pc:' + pc + (bOpen ? '' : ';display:none') + '"><td class="l"><span class="gCar">&#9656;</span><b>' + esc(st.style) + '</b><span class="gU">' + esc(st.u) + '</span><span class="gMeta">' + cl.length + ' colour' + (cl.length > 1 ? 's' : '') + '</span></td>' + num(st.T) + '</tr>';
         cl.forEach(function (c) {
-          var T = { q: c.q, l: c.l, f: c.f, awc: c.aw, aw: c.t === 'aw' ? c.q : 0, dc: c.t === 'dc' ? c.q : 0 };
+          var T = { tg: c.tg, q: c.q, l: c.l, f: c.f, awc: c.aw, aw: c.t === 'aw' ? c.q : 0, dc: c.t === 'dc' ? c.q : 0 };
           r += '<tr class="gC" data-gpb="' + bk + '" data-gps="' + sk + '" data-gid="' + esc(c.id) + '" style="--pc:' + pc + (sOpen ? '' : ';display:none') + '" title="Click for the full cut log"><td class="l"><span class="gTy" style="color:' + GTN[c.t][4] + ';background:' + GTN[c.t][3] + '">' + GTN[c.t][0] + '</span><b>' + esc(c.col) + '</b><span class="gMeta">cut ' + esc(c.cn.join(', ')) + ' · ' + dd(c.ds) + '</span></td>' + num(T) + '</tr>';
         });
       });
@@ -470,7 +474,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     return '<section class="gT" style="--c0:' + c0 + '"><div class="gTh"><div><div class="gTt">' + nm + ' <i>buyer &rsaquo; style &rsaquo; colour</i></div><div class="gTs">' + bl.length + ' buyers · ' + per + ' · click a buyer to open its styles, a style to open its colours, a colour for its cut log</div></div>' +
       '<div class="gTb"><button type="button" data-gx="1">Expand all</button><button type="button" data-gx="0">Collapse all</button></div></div>' +
       '<div class="gTw"><table class="gTab"><thead>' + hd + '</thead><tbody>' + (rows || '<tr><td class="l" style="color:#94A3B8;padding:18px">No ' + nm.toLowerCase() + ' cutting in e-Cutmax for this period.</td></tr>') + (bl.length ? gt : '') + '</tbody></table></div>' +
-      '<div class="gTn">' + (isB ? 'Bitting = pieces cut before the outside wash. "Still to cut after wash" = bitting − after wash cut for the same style &amp; colour. ' : '') + 'Direct cut = everything cut without wash. Cons / pc = fabric used (laid + end bits) ÷ pcs, in the fabric UOM.</div></section>';
+      '<div class="gTn">' + (isB ? 'Bitting = pieces cut before the outside wash. "Still to cut after wash" = bitting − after wash cut for the same style &amp; colour. ' : '') + 'Target = FCR order qty to cut (order + allowance) for the style &amp; colour; % = pcs cut in this period ÷ target. Direct cut = everything cut without wash. Cons / pc = fabric used (laid + end bits) ÷ pcs, in the fabric UOM.</div></section>';
   }
   function gtyShow(root) {
     root.querySelectorAll('tr.gB').forEach(function (b) { var bo = b.classList.contains('open'), bk = b.getAttribute('data-gtb');
