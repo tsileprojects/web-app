@@ -292,10 +292,10 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     var ecG = KB.bt + KB.dc + KB.nw;   // 22-Dec-2026 (Rahul): garments = bitting + direct cut + no wash; after wash = the same pieces cut again after washing, shown separately
     // 23-Dec-2026 (Mr. Basan): two separate windows — Bitting (before wash) | After wash + Direct cut; no total
     var bS = {}, aS = {}, dS = {}; rows.forEach(function (x) { var t = x.cat + ' ' + x.col, ty = x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'dc' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'dc' : ''; if (ty === 'bt') bS[x.id] = 1; else if (ty === 'aw') aS[x.id] = 1; else if (ty === 'dc') dS[x.id] = 1; });
-    var cw = function (lbl, sub, v, c, st) { return '<div class="cwN"><div class="cwL" style="color:' + c + '">' + lbl + '</div><div class="cwV" style="color:#fff;text-shadow:0 0 22px ' + c + '88">' + n0(v) + '</div><div class="cwS">' + sub + (st ? ' · ' + st + ' style' + (st > 1 ? 's' : '') : '') + '</div></div>'; };
+    var cw = function (lbl, sub, v, c, st, ty) { return '<div class="cwN"' + (ty ? ' data-garm="' + ty + '" title="Click for ' + lbl + ' details"' : '') + '><div class="cwL" style="color:' + c + '">' + lbl + '</div><div class="cwV" style="color:#fff;text-shadow:0 0 22px ' + c + '88">' + n0(v) + '</div><div class="cwS">' + sub + (st ? ' · ' + st + ' style' + (st > 1 ? 's' : '') : '') + '</div></div>'; };
     h += '<div class="cwRow">' +
-      '<div class="cw" data-garm="1" style="--g:#F59E0B" title="Click for style-wise details"><div class="cwH"><span class="cwDot"></span>BITTING <i>before wash</i><b>&#9656;</b></div>' + cw('Bitting cut', 'pieces cut before sending to wash', KB.bt, '#FBBF24', Object.keys(bS).length) + '<div class="cwF">' + per + ' · ' + srcTxt + '</div></div>' +
-      '<div class="cw" data-garm="1" style="--g:#22D3EE" title="Click for style-wise details"><div class="cwH"><span class="cwDot"></span>AFTER WASH &amp; DIRECT CUT <i>final cutting</i><b>&#9656;</b></div><div class="cwG">' + cw('After wash', 'cut again after washing', KB.aw, '#34D399', Object.keys(aS).length) + cw('Direct cut', 'cut without wash', KB.dc, '#A78BFA', Object.keys(dS).length) + '</div><div class="cwF">' + (gq2 !== ecG ? 'FSR official for ' + esc((r.fsrUnits || []).join(', ')) + ': ' + n0(gq2) + ' · ' : '') + 'click for style-wise details</div></div>' +
+      '<div class="cw" data-garm="bt" style="--g:#F59E0B" title="Click for style-wise details"><div class="cwH"><span class="cwDot"></span>BITTING <i>before wash</i><b>&#9656;</b></div>' + cw('Bitting cut', 'pieces cut before sending to wash', KB.bt, '#FBBF24', Object.keys(bS).length) + '<div class="cwF">' + per + ' · ' + srcTxt + '</div></div>' +
+      '<div class="cw" data-garm="aw,dc" style="--g:#22D3EE" title="Click for style-wise details"><div class="cwH"><span class="cwDot"></span>AFTER WASH &amp; DIRECT CUT <i>final cutting</i><b>&#9656;</b></div><div class="cwG">' + cw('After wash', 'cut again after washing', KB.aw, '#34D399', Object.keys(aS).length, 'aw') + cw('Direct cut', 'cut without wash', KB.dc, '#A78BFA', Object.keys(dS).length, 'dc') + '</div><div class="cwF">' + (gq2 !== ecG ? 'FSR official for ' + esc((r.fsrUnits || []).join(', ')) + ': ' + n0(gq2) + ' · ' : '') + 'click a number for its details</div></div>' +
       '</div>';
     h += '<div class="kpis">' + (gq2 !== ecq ? kpi('In e-Cutmax lay slips', n0(ecq), (gq2 > ecq ? n0(gq2 - ecq) + ' pcs not yet entered in e-Cutmax' : n0(ecq - gq2) + ' pcs more in e-Cutmax (cut date earlier / later)') + (estQ ? ' · incl. ' + n0(estQ) + ' pcs with no cut date' : ''), 'a', '#B45309') : '') + (estQ && gq2 === ecq ? kpi('Cuts with no date', n0(estQ), 'counted on the day of the cut number before them', '', '#B45309') : '') + kpi('Styles cut', Object.keys(styles).length, rows.length + ' fabric / colour lines', '', '#0B2545') + kpi('Lays', n0(lays), 'number of plies spread', '', '#0B2545') +
       kpi('Fabric used', byU(tot), 'fabric laid + end bits', '', '#0F766E') + kpi('Fabric issued', byU(iss), 'fresh rolls issued to the lays', '', '#0F766E') +
@@ -348,6 +348,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   /* Garments cut -> every garment line cut in the period, with details (22-Dec-2026) */
   var GC = { srt: 'style', dir: 1 };
   function openGarm() {
+    window.__gtyCur = null;
     var X = window.__gc; if (!X) return; var r = X.r, per = X.per;
     var useF = function (u) { return X.FU[u] && X.fsrDay[u] != null; };
     var G = {}, ck = function (c) { return String(c || '').toUpperCase().replace(/\(\s*DIRECT\s*CUT\s*\)/, '').replace(/\s+/g, ' ').trim(); };
@@ -367,7 +368,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     document.getElementById('dvT').textContent = 'Garments cut · ' + per + ' · ' + (F.fac === 'ALL' ? 'all factories' : F.fac);
     document.getElementById('dvS').textContent = (fr.length ? n0(FT) + ' pcs in the FSR (' + fu.join(', ') + ') · ' : '') + 'e-Cutmax garments ' + n0(T.q) + ' = bitting ' + n0(T.bt) + ' + direct cut ' + n0(T.dc) + ' · after wash ' + n0(T.aw) + ' (not added) · ' + Object.keys(st).length + ' styles';
     var cols = [['d', 'Cut date', 'l'], ['u', 'Factory', 'l'], ['buyer', 'Buyer', 'l'], ['style', 'Style', 'l'], ['col', 'Colour', 'l'], ['cuts', 'Cut №', 'l'], ['bt', 'Bitting (before wash)'], ['cbt', 'Bitting cons / pc'], ['aw', 'After wash'], ['caw', 'After wash cons / pc'], ['dc', 'Direct cut'], ['cdc', 'Direct cut cons / pc'], ['q', 'Garments cut (total)'], ['all', 'All cutting incl. after wash'], ['bal', 'After wash pending (bitting − after wash)'], ['l', 'Lays'], ['est', 'No cut date']];
-    var h = (CANXL() ? '<div style="text-align:right;margin-bottom:8px"><button type="button" data-gxl="1" style="border:1px solid #16A34A;background:#F0FDF4;color:#166534;font-weight:700;font-size:12px;border-radius:8px;padding:6px 12px;cursor:pointer">&#11015; Download Excel</button></div>' : '');
+    var h = gtyBar('all') + (CANXL() ? '<div style="text-align:right;margin-bottom:8px"><button type="button" data-gxl="1" style="border:1px solid #16A34A;background:#F0FDF4;color:#166534;font-weight:700;font-size:12px;border-radius:8px;padding:6px 12px;cursor:pointer">&#11015; Download Excel</button></div>' : '');
     if (fr.length) h += '<section class="card"><h2>FSR — official cutting, style &amp; colour wise <small>' + fr.length + ' lines · ' + n0(FT) + ' pcs · ' + fu.join(', ') + ' · ' + per + '</small></h2><div class="tw" style="max-height:380px"><table><thead><tr><th class="l">Date</th><th class="l">Factory</th><th class="l">Buyer</th><th class="l">Style</th><th class="l">Colour</th><th>Cut today</th><th>Cut till date</th></tr></thead><tbody>' +
       fr.map(function (x) { return '<tr><td class="l">' + dShow(x.d) + '</td><td class="l"><b>' + esc(x.u) + '</b></td><td class="l">' + esc(x.buyer) + '</td><td class="l"><b>' + esc(x.style) + '</b></td><td class="l">' + esc(x.col) + '</td><td><b>' + n0(x.q) + '</b></td><td>' + (x.cum ? n0(x.cum) : '–') + '</td></tr>'; }).join('') +
       '<tr class="tot"><td class="l" colspan="5"><b>GRAND TOTAL</b></td><td><b>' + n0(FT) + '</b></td><td></td></tr></tbody></table></div></section>';
@@ -395,10 +396,61 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     document.getElementById('dvB').innerHTML = h;
     document.getElementById('dv').style.display = 'block'; document.body.style.overflow = 'hidden';
   }
+  // 23-Dec-2026 (Mr. Basan): click Bitting / After wash / Direct cut → only that cutting opens
+  var GTN = { bt: ['Bitting', 'before wash', '#F59E0B', '#FEF3C7', '#92400E'], aw: ['After wash', 'cut again after washing', '#10B981', '#DCFCE7', '#166534'], dc: ['Direct cut', 'cut without wash', '#8B5CF6', '#E0E7FF', '#3730A3'] };
+  function gtyBar(cur) { var b = function (k, l, c) { var on = cur === k; return '<button type="button" data-gty="' + k + '" style="border:1px solid ' + c + ';background:' + (on ? c : '#fff') + ';color:' + (on ? '#fff' : c) + ';font-weight:800;font-size:12.5px;border-radius:999px;padding:7px 16px;cursor:pointer;letter-spacing:.02em">' + l + '</button>'; };
+    return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' + b('bt', 'Bitting', '#D97706') + b('aw', 'After wash', '#059669') + b('dc', 'Direct cut', '#7C3AED') + b('aw,dc', 'After wash + Direct cut', '#0891B2') + b('all', 'All cutting', '#0B2545') + '</div>'; }
+  function gtyOf(x) { var t = x.cat + ' ' + x.col; return x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'dc' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'dc' : ''; }
+  function openGty(tys) {
+    window.__gtyCur = tys;
+    var X = window.__gc; if (!X) return; var per = X.per, want = tys.split(','), multi = want.length > 1;
+    var ck = function (c) { return String(c || '').toUpperCase().replace(/\(\s*DIRECT\s*CUT\s*\)/, '').replace(/\s+/g, ' ').trim(); };
+    var AWm = {}; X.rows.forEach(function (x) { if (gtyOf(x) === 'aw') AWm[x.id + '|' + ck(x.col)] = (AWm[x.id + '|' + ck(x.col)] || 0) + (x.q || 0); });
+    var G = {}; X.rows.forEach(function (x) { var t = gtyOf(x); if (want.indexOf(t) < 0) return;
+      var k = x.d + '|' + x.id + '|' + ck(x.col) + '|' + t, o = G[k] || (G[k] = { d: x.d, u: x.u, id: x.id, buyer: x.buyer, style: x.style, col: ck(x.col) || x.col, t: t, q: 0, l: 0, f: 0, est: 0, cn: [] });
+      o.q += x.q || 0; o.l += x.l || 0; o.f += x.tot || 0; o.est += x.est || 0; if (x.cuts) o.cn.push(x.cuts); });
+    var g = Object.keys(G).map(function (k) { var o = G[k]; o.cuts = o.cn.join(', '); o.c = o.q && o.f ? o.f / o.q : 0; if (o.t === 'bt') { o.aw = AWm[o.id + '|' + o.col] || 0; } return o; })
+      .sort(function (a, b) { return String(b.d).localeCompare(a.d) || (a.u + a.style).localeCompare(b.u + b.style) || b.q - a.q; });
+    var T = function (lst) { var S = { q: 0, l: 0, f: 0, est: 0, st: {} }; lst.forEach(function (x) { S.q += x.q; S.l += x.l; S.f += x.f; S.est += x.est; S.st[x.id] = 1; }); return S; };
+    var A = T(g), nm = multi ? 'After wash + Direct cut' : GTN[want[0]][0], c0 = multi ? '#0891B2' : GTN[want[0]][2], isB = !multi && want[0] === 'bt';
+    var cz = function (v) { return v ? n3(v) : '<span class="note">–</span>'; };
+    var hd = ['Cut date', 'Factory', 'Buyer', 'Style', 'Colour'].concat(multi ? ['Type'] : []).concat(['Cut №', nm + ' pcs', 'Lays', 'Fabric used', 'Cons / pc']).concat(isB ? ['After wash cut (this period)', 'Still to cut after wash'] : []);
+    var nL = multi ? 7 : 6;
+    var sumR = function (lst, lbl, st) { var S = T(lst); return '<tr class="tot" style="' + st + '"><td class="l" colspan="' + nL + '"><b>' + lbl + '</b> <span class="note" style="color:inherit;opacity:.75">' + Object.keys(S.st).length + ' styles</span></td><td><b>' + n0(S.q) + '</b></td><td><b>' + n0(S.l) + '</b></td><td><b>' + n0(Math.round(S.f * 10) / 10) + '</b></td><td><b>' + (S.q && S.f ? n3(S.f / S.q) : '–') + '</b></td>' + (isB ? '<td></td><td></td>' : '') + '</tr>'; };
+    var ds = {}; g.forEach(function (x) { (ds[x.d] = ds[x.d] || []).push(x); }); var dk = Object.keys(ds).sort().reverse();
+    var body = dk.map(function (d) { return ds[d].map(function (x) { var pend = x.q - (x.aw || 0);
+        return '<tr class="click" data-gid="' + x.id + '"><td class="l">' + dShow(x.d) + '</td><td class="l"><b>' + esc(x.u) + '</b></td><td class="l">' + esc(x.buyer) + '</td><td class="l"><b>' + esc(x.style) + '</b></td><td class="l">' + esc(x.col) + '</td>' + (multi ? '<td class="l"><span style="font-weight:800;color:' + GTN[x.t][4] + ';background:' + GTN[x.t][3] + ';border-radius:6px;padding:2px 8px;font-size:11.5px">' + GTN[x.t][0] + '</span></td>' : '') +
+          '<td class="l" style="white-space:normal;min-width:110px;font-size:12px">' + esc(x.cuts) + '</td><td><b>' + n0(x.q) + '</b></td><td>' + n0(x.l) + '</td><td>' + n0(Math.round(x.f * 10) / 10) + '</td><td>' + cz(x.c) + '</td>' + (isB ? '<td>' + (x.aw ? n0(x.aw) : '<span class="note">–</span>') + '</td><td class="' + (pend > 0 ? 'a' : '') + '"><b>' + n0(Math.max(pend, 0)) + '</b></td>' : '') + '</tr>'; }).join('') + (dk.length > 1 ? sumR(ds[d], 'Total ' + dShow(d), 'background:#F1F5F9') : ''); }).join('');
+    var h = gtyBar(tys) +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px">' +
+      [[nm + ' pcs', n0(A.q)], ['Styles', Object.keys(A.st).length], ['Lays', n0(A.l)], ['Avg cons / pc', A.q && A.f ? n3(A.f / A.q) : '–']].map(function (k) { return '<div style="border-radius:12px;padding:12px 14px;background:linear-gradient(135deg,#0B1220,#111827);border:1px solid ' + c0 + '66"><div style="font-size:10.5px;font-weight:800;letter-spacing:.12em;color:' + c0 + ';text-transform:uppercase">' + k[0] + '</div><div style="font-size:26px;font-weight:900;color:#fff">' + k[1] + '</div></div>'; }).join('') + '</div>' +
+      (CANXL() && g.length ? '<div style="text-align:right;margin-bottom:8px"><button type="button" data-gtyxl="1" style="border:1px solid #16A34A;background:#F0FDF4;color:#166534;font-weight:700;font-size:12px;border-radius:8px;padding:6px 12px;cursor:pointer">&#11015; Download Excel</button></div>' : '') +
+      '<section class="card" style="border-top:3px solid ' + c0 + '"><h2>' + nm + ' — style &amp; colour wise <small>' + g.length + ' lines · ' + per + ' · click a line for the style\'s full cut log</small></h2><div class="tw" style="max-height:600px"><table><thead><tr>' + hd.map(function (x, i) { return '<th' + (i < nL ? ' class="l"' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (body || '<tr><td class="l note" colspan="' + hd.length + '">No ' + nm.toLowerCase() + ' cutting in e-Cutmax for this period' + (want[0] === 'aw' && !multi ? ' — after-wash lay slips have not been entered in the After Wash sheets.' : '.') + '</td></tr>') + (g.length ? sumR(g, 'GRAND TOTAL', 'background:#0B2545;color:#fff') : '') + '</tbody></table></div>' +
+      '<div class="note" style="margin-top:8px">' + (isB ? 'Bitting = pieces cut before sending to the outside wash. "Still to cut after wash" = bitting − after wash cut for the same style &amp; colour in this period. ' : '') + (want.indexOf('dc') >= 0 ? 'Direct cut = everything cut without wash (direct-cut colours and styles with no wash). ' : '') + 'Cons / pc = fabric used (laid + end bits) ÷ pcs, in the fabric UOM.</div></section>';
+    window.__gtyLast = { g: g, hd: hd, nm: nm, per: per, multi: multi, isB: isB };
+    document.getElementById('dvT').textContent = nm + ' · ' + per + ' · ' + (F.fac === 'ALL' ? 'all factories' : F.fac);
+    document.getElementById('dvS').textContent = n0(A.q) + ' pcs · ' + Object.keys(A.st).length + ' styles · from the e-Cutmax lay slips';
+    document.getElementById('dvB').innerHTML = h; document.getElementById('dvB').scrollTop = 0;
+    document.getElementById('dv').style.display = 'block'; document.body.style.overflow = 'hidden';
+  }
+  document.getElementById('dvB').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-gty]'); if (b) { var v = b.getAttribute('data-gty'); if (v === 'all') openGarm(); else openGty(v); return; }
+    var x = e.target.closest('[data-gtyxl]'); if (!x || !CANXL() || !window.__gtyLast) return;
+    var L = window.__gtyLast;
+    var go = function () { var R3 = function (v) { return v ? Math.round(v * 1000) / 1000 : ''; };
+      var rows = L.g.map(function (o) { return [dShow(o.d), o.u, o.buyer, o.style, o.col].concat(L.multi ? [GTN[o.t][0]] : []).concat([o.cuts, o.q, o.l, Math.round(o.f * 10) / 10, R3(o.c)]).concat(L.isB ? [o.aw || 0, Math.max(o.q - (o.aw || 0), 0)] : []); });
+      var S = L.g.reduce(function (a, o) { a.q += o.q; a.l += o.l; a.f += o.f; return a; }, { q: 0, l: 0, f: 0 });
+      rows.push(['GRAND TOTAL', '', '', '', ''].concat(L.multi ? [''] : []).concat(['', S.q, S.l, Math.round(S.f * 10) / 10, S.q ? R3(S.f / S.q) : '']));
+      var ws = XLSX.utils.aoa_to_sheet([['Texport Syndicate · ' + L.nm + ' · ' + L.per + ' · ' + (F.fac === 'ALL' ? 'All factories' : F.fac)], [], L.hd].concat(rows)); ws['!cols'] = L.hd.map(function (h) { return { wch: Math.max(11, h.length + 2) }; });
+      var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, L.nm.slice(0, 30)); XLSX.writeFile(wb, L.nm.replace(/[^\w]+/g, '_') + '_' + L.per.replace(/[^\w]+/g, '_') + '.xlsx'); };
+    if (window.XLSX) return go();
+    var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = go; document.head.appendChild(sc);
+  });
   document.getElementById('dvB').addEventListener('change', function (e) { if (e.target && e.target.id === 'gcBw') { GC.bw = e.target.checked; openGarm(); } });
   document.getElementById('dvB').addEventListener('click', function (e) {
     var th = e.target.closest('th.gs'); if (th) { var k = th.getAttribute('data-gk'); if (GC.srt === k) GC.dir = -GC.dir; else { GC.srt = k; GC.dir = /^(d|u|buyer|style|cat|col|cuts)$/.test(k) ? 1 : -1; } openGarm(); return; }
-    if (e.target.closest('[data-gback]')) { openGarm(); return; }
+    if (e.target.closest('[data-gback]')) { if (window.__gtyCur) openGty(window.__gtyCur); else openGarm(); return; }
     var gr = e.target.closest('[data-gid]'); if (gr) { window.__fromG = 1; openStyle(gr.getAttribute('data-gid')); return; }
     var gx = e.target.closest('[data-gxl]'); if (!gx || !CANXL() || !window.__gcLast) return;
     var L = window.__gcLast, lbl = gx.innerHTML; gx.disabled = true; gx.textContent = 'Preparing…';
@@ -544,7 +596,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     });
   }
   document.getElementById('app').addEventListener('click', function (e) {
-    if (e.target.closest('[data-garm]')) { openGarm(); return; }
+    var gm = e.target.closest('[data-garm]'); if (gm) { var gv = gm.getAttribute('data-garm'); if (gv === '1') openGarm(); else openGty(gv); return; }
     var dt = e.target.closest('[data-day]'); if (dt) { setDays(dt.getAttribute('data-day')); window.scrollTo(0, 0); return; }
     var dh = e.target.closest('th.ds'); if (dh) { var dk = dh.getAttribute('data-dk'); if (F.dsort === dk) F.ddir = -F.ddir; else { F.dsort = dk; F.ddir = /^(d|u|buyer|style|cat|col|cuts)$/.test(dk) ? 1 : -1; } render(); return; }
     var th = e.target.closest('th.s'); if (th) { var k = th.getAttribute('data-k'); if (F.sort === k) F.dir = -F.dir; else { F.sort = k; F.dir = /^(u|buyer|style|desc|st)$/.test(k) ? 1 : -1; } render(); return; }
