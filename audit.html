@@ -77,7 +77,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 .cwG{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cwN{margin-top:10px}.cwL{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .cwV{font-size:40px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.cwS{font-size:12px;color:#94A3B8;margin-top:2px}.cwF{margin-top:10px;font-size:11.5px;color:#64748B;border-top:1px solid rgba(148,163,184,.15);padding-top:8px}
 </style>
-<script src="js/fresh.js" data-ver="20261223h"></script>
+<script src="js/fresh.js" data-ver="20261223i"></script>
 </head>
 <body>
 <header><div class="hw">
@@ -240,11 +240,12 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   function ymd(t) { var d = new Date(t), p = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
   function dShow(d) { var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], x = String(d || '').split('-'); return x.length === 3 ? x[2] + '-' + m[+x[1] - 1] + '-' + x[0].slice(2) : d; }
   function dayKey() { return (F.d1 || '') + '|' + (F.d2 || ''); }
-  function loadDay(fresh) {
+  function loadDay(fresh, live) {
     var k = dayKey(); if (DLOAD === k && !fresh) return; DLOAD = k;
-    var p = { action: 'ecm_day' }; if (F.d1) p.d1 = F.d1; if (F.d2) p.d2 = F.d2; if (fresh) p.fresh = 1;
+    var p = { action: 'ecm_day' }; if (F.d1) p.d1 = F.d1; if (F.d2) p.d2 = F.d2; if (fresh) p.fresh = 1; if (live) p.live = 1;
     jsonp(p, function (r) {
       DLOAD = '';
+      if ((!r || !r.ok) && live && DD[k] && !DD[k].err) return;   // live refresh failed: keep showing the last good data
       if (!r || !r.ok) { DD[k] = { err: (r && r.error) || 'Could not load the date-wise data. Please press Refresh in a minute.' }; if (F.view === 'day') render(); return; }
       if (LOCK) r.rows = r.rows.filter(function (x) { return x.u === LOCK; });
       r.at = Date.now(); DD[k] = r; if (!F.d1) { F.d1 = r.d1; F.d2 = r.d2; DD[dayKey()] = r; }
@@ -755,7 +756,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   document.getElementById('days').addEventListener('change', function () { F.days = +this.value; render(); });
   document.getElementById('q').addEventListener('input', function () { F.q = this.value.toLowerCase().trim(); render(); });
   document.getElementById('onlyIss').addEventListener('change', function () { F.iss = this.checked; render(); });
-  document.getElementById('btnRefresh').addEventListener('click', function () { if (F.view === 'day') { delete DD[dayKey()]; DLOAD = ''; loadDay(true); render(); return; } load(true); });
+  document.getElementById('btnRefresh').addEventListener('click', function () { if (F.view === 'day') { delete DD[dayKey()]; DLOAD = ''; loadDay(true, true); render(); return; } load(true); });
   document.getElementById('btnXls').addEventListener('click', function () {
     if (F.view === 'day') return dayXls(this);
     if (!D) return; var btn = this; btn.disabled = true; btn.textContent = 'Preparing…';
@@ -789,7 +790,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   }
   setInterval(function () {   // live: the date-wise view including today re-reads every minute (e-Cutmax files are re-read every 5 minutes)
     if (document.hidden || F.view !== 'day' || document.getElementById('dv').style.display === 'block') return;
-    var r = DD[dayKey()]; if (r && !r.err) loadDay(false);
+    var r = DD[dayKey()]; if (r && !r.err) loadDay(false, true);
   }, 60000);
   bar(); load(false);
   setInterval(function () { if (!document.hidden && document.getElementById('dv').style.display !== 'block') { load(false); if (F.view === 'day') { delete DD[dayKey()]; render(); } } }, 10 * 60000);

@@ -948,7 +948,7 @@
   function loadDay(fresh) {
     var d1 = $('fdD1').value, d2 = $('fdD2').value || d1; if (!d1) return; var key = d1 + '|' + d2;
     if (dBusy && key === DKEY) return; DKEY = key; dBusy = true; if (!DY || DY.key !== key) $('fdBody').innerHTML = '<div class="skel"></div><div class="skel" style="margin-top:10px"></div>';
-    var p = { action: 'ecm_day', d1: d1, d2: d2 }; if (fresh) p.fresh = 1;
+    var p = { action: 'ecm_day', d1: d1, d2: d2, live: 1 }; if (fresh) p.fresh = 1;
     jsonp(p, function (r) { dBusy = false; if (key !== DKEY) return; if (!r || !r.ok) { $('fdBody').innerHTML = '<div class="card empty">Could not load the cutting data, tap Refresh.</div>'; return; } r.key = key; DY = r; renderDay(); });
   }
   function renderDay() {
