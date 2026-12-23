@@ -77,7 +77,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 .cwG{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cwN{margin-top:10px}.cwL{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .cwV{font-size:40px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.cwS{font-size:12px;color:#94A3B8;margin-top:2px}.cwF{margin-top:10px;font-size:11.5px;color:#64748B;border-top:1px solid rgba(148,163,184,.15);padding-top:8px}
 </style>
-<script src="js/fresh.js" data-ver="20261223e"></script>
+<script src="js/fresh.js" data-ver="20261223f"></script>
 </head>
 <body>
 <header><div class="hw">
@@ -286,8 +286,8 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     var gq2 = 0, ecq = 0, srcs = {}; FACS.forEach(function (u) { if (u === 'ALL' || (F.fac !== 'ALL' && u !== F.fac)) return; gq2 += offQ(u); ecq += (fs[u] || {}).q || 0; srcs[useF(u) ? 'FSR' : 'e-Cutmax'] = (srcs[useF(u) ? 'FSR' : 'e-Cutmax'] || []).concat(u); });
     var estQ = 0; rows.forEach(function (x) { if (x.main && (F.fac === 'ALL' || x.u === F.fac)) estQ += x.est || 0; });
     var srcTxt = Object.keys(srcs).map(function (k) { return k + ': ' + srcs[k].join(', '); }).join(' · ');
-    var live = r.d2 >= r.today, lt = DD[k].at ? new Date(DD[k].at) : new Date(), p2 = function (n) { return ('0' + n).slice(-2); };
-    var h = '<div class="card" style="padding:12px 18px">' + (live ? '<span class="tag" style="background:#DCFCE7;color:#166534;margin-right:8px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#16A34A;margin-right:5px;animation:lv 1.4s infinite"></span>LIVE · updated ' + p2(lt.getHours()) + ':' + p2(lt.getMinutes()) + '</span>' : '') + '<b style="color:var(--navy)">Cutting on ' + per + '</b> <span class="note">· ' + (F.fac === 'ALL' ? 'all factories' : F.fac) + (live ? ' · refreshes by itself every 2 minutes' : '') + ' · garments cut: ' + ((r.fsrUnits || []).length ? esc(r.fsrUnits.join(', ')) + ' from the FSR, other factories' : 'all factories') + ' from the e-Cutmax lay slips (cut date) · data refreshed ' + esc(r.builtS) + (r.pending ? ' · ' + r.pending + ' of ' + r.files + ' files still being read' : '') + '</span></div>';
+    var live = true, lt = DD[k].at ? new Date(DD[k].at) : new Date(), p2 = function (n) { return ('0' + n).slice(-2); };
+    var h = '<div class="card" style="padding:12px 18px">' + (live ? '<span class="tag" style="background:#DCFCE7;color:#166534;margin-right:8px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#16A34A;margin-right:5px;animation:lv 1.4s infinite"></span>LIVE · updated ' + p2(lt.getHours()) + ':' + p2(lt.getMinutes()) + '</span>' : '') + '<b style="color:var(--navy)">Cutting on ' + per + '</b> <span class="note">· ' + (F.fac === 'ALL' ? 'all factories' : F.fac) + ' · refreshes by itself every minute' + ' · garments cut: ' + ((r.fsrUnits || []).length ? esc(r.fsrUnits.join(', ')) + ' from the FSR, other factories' : 'all factories') + ' from the e-Cutmax lay slips (cut date) · data refreshed ' + esc(r.builtS) + (r.pending ? ' · ' + r.pending + ' of ' + r.files + ' files still being read' : '') + '</span></div>';
     var KB = { bt: 0, aw: 0, dc: 0, nw: 0 }; rows.forEach(function (x) { var t = x.cat + ' ' + x.col, ty = x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'dc' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'dc' : ''; if (ty) KB[ty] += x.q || 0; });
     var awQ = 0, awS = {}; rows.forEach(function (x) { if (x.main && /after\s*wash/i.test(x.cat)) { awQ += x.q || 0; awS[x.id] = 1; } });
     window.__gc = { r: r, rows: rows, fsrR: fsrR, FU: FU, fsrDay: fsrDay, per: per };
@@ -751,10 +751,10 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     if (window.XLSX) return go();
     var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = go; sc.onerror = function () { btn.disabled = false; btn.textContent = 'Download Excel'; }; document.head.appendChild(sc);
   }
-  setInterval(function () {   // live: the date-wise view including today re-reads every 2 minutes (e-Cutmax files are re-read every 10 minutes)
+  setInterval(function () {   // live: the date-wise view including today re-reads every minute (e-Cutmax files are re-read every 5 minutes)
     if (document.hidden || F.view !== 'day' || document.getElementById('dv').style.display === 'block') return;
-    var r = DD[dayKey()]; if (r && !r.err && r.d2 >= r.today) loadDay(false);
-  }, 2 * 60000);
+    var r = DD[dayKey()]; if (r && !r.err) loadDay(false);
+  }, 60000);
   bar(); load(false);
   setInterval(function () { if (!document.hidden && document.getElementById('dv').style.display !== 'block') { load(false); if (F.view === 'day') { delete DD[dayKey()]; render(); } } }, 10 * 60000);
 })();
