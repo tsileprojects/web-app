@@ -77,7 +77,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 .cwG{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cwN{margin-top:10px}.cwL{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .cwV{font-size:40px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.cwS{font-size:12px;color:#94A3B8;margin-top:2px}.cwF{margin-top:10px;font-size:11.5px;color:#64748B;border-top:1px solid rgba(148,163,184,.15);padding-top:8px}
 </style>
-<script src="js/fresh.js" data-ver="20261223f"></script>
+<script src="js/fresh.js" data-ver="20261223g"></script>
 </head>
 <body>
 <header><div class="hw">
@@ -301,7 +301,9 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     h += '<div class="cwRow" style="grid-template-columns:1fr">' +
       '<div class="cw" data-garm="aw,dc" style="--g:#22D3EE" title="Click for style-wise details"><div class="cwH"><span class="cwDot"></span>AFTER WASH &amp; DIRECT CUT <i>final cutting</i><b>&#9656;</b></div><div class="cwG">' + cw('After wash', 'cut again after washing', KB.aw, '#34D399', Object.keys(aS).length, 'aw') + cw('Direct cut', 'cut without wash', KB.dc, '#A78BFA', Object.keys(dS).length, 'dc') + '</div><div class="cwF">' + (gq2 !== ecG ? 'FSR official for ' + esc((r.fsrUnits || []).join(', ')) + ': ' + n0(gq2) + ' · ' : '') + 'click a number for its details</div></div>' +
       '</div>';
-    h += '<div class="kpis">' + (gq2 !== ecq ? kpi('In e-Cutmax lay slips', n0(ecq), (gq2 > ecq ? n0(gq2 - ecq) + ' pcs not yet entered in e-Cutmax' : n0(ecq - gq2) + ' pcs more in e-Cutmax (cut date earlier / later)') + (estQ ? ' · incl. ' + n0(estQ) + ' pcs with no cut date' : ''), 'a', '#B45309') : '') + (estQ && gq2 === ecq ? kpi('Cuts with no date', n0(estQ), 'counted on the day of the cut number before them', '', '#B45309') : '') + '<div class="kpi cwK" data-garm="bt" title="Click for bitting details"><div class="l" style="color:#FBBF24"><span class="cwDot" style="display:inline-block;margin-right:6px;--g:#F59E0B"></span>Bitting &#9656; <span style="font-weight:600;text-transform:none;color:#94A3B8">before wash</span></div><div class="v" style="color:#fff;text-shadow:0 0 18px #FBBF2488">' + n0(KB.bt) + '</div><div class="n" style="color:#94A3B8">' + Object.keys(bS).length + ' style' + (Object.keys(bS).length === 1 ? '' : 's') + ' · cut before sending to wash</div></div>' + kpi('Styles cut', Object.keys(styles).length, rows.length + ' fabric / colour lines', '', '#0B2545') + kpi('Lays', n0(lays), 'number of plies spread', '', '#0B2545') +
+    h += '<div class="kpis">' + (gq2 !== ecq ? kpi('In e-Cutmax lay slips', n0(ecq), (gq2 > ecq ? n0(gq2 - ecq) + ' pcs not yet entered in e-Cutmax' : n0(ecq - gq2) + ' pcs more in e-Cutmax (cut date earlier / later)') + (estQ ? ' · incl. ' + n0(estQ) + ' pcs with no cut date' : ''), 'a', '#B45309') : '') + (estQ && gq2 === ecq ? kpi('Cuts with no date', n0(estQ), 'counted on the day of the cut number before them', '', '#B45309') : '') + '<div data-garm="bt" style="cursor:pointer" title="Click for bitting details">' + kpi('Bitting &#9656;', n0(KB.bt), Object.keys(bS).length + ' style' + (Object.keys(bS).length === 1 ? '' : 's') + ' · cut before sending to wash · click for details', '', '#D97706') + '</div>' +
+      (function () { var L = (r.lip || []).filter(function (x) { return (!LOCK || x.u === LOCK) && (F.fac === 'ALL' || x.u === F.fac); }), pq = 0, lq = 0; L.forEach(function (x) { pq += x.pq; lq += x.lq; });
+        return '<div data-lip="1" style="cursor:pointer" title="Click for every lay in progress">' + kpi('Lay in progress &#9656;', L.length ? L.length + ' lay' + (L.length === 1 ? '' : 's') : '0', L.length ? n0(lq) + ' of ' + n0(pq) + ' pcs spread so far · click for details' : 'no lay being spread now', '', '#0891B2') + '</div>'; })() + kpi('Styles cut', Object.keys(styles).length, rows.length + ' fabric / colour lines', '', '#0B2545') + kpi('Lays', n0(lays), 'number of plies spread', '', '#0B2545') +
       kpi('Fabric used', byU(tot), 'fabric laid + end bits', '', '#0F766E') + kpi('Fabric issued', byU(iss), 'fresh rolls issued to the lays', '', '#0F766E') +
       kpi('End bits', byU(eb), 'generated in these lays', '', '#7C3AED') + kpi('Used for re-cut', byU(rc), 'taken from end bits', '', '#7C3AED') + kpi('Lay shortage', byU(sh), 'fabric +/- below zero', '', '#B45309') +
       kpi('Loss %', L.t, 'end bits + lay shortage / fabric used · norm 2%', L.bad ? 'r' : 'g', '#B91C1C') + '</div>';
@@ -584,10 +586,43 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
       document.getElementById('dvB').innerHTML = h;
     });
   }
+  // 23-Dec-2026: Lay in progress — lay slips being spread now (no cut date yet, or fewer plies laid than planned), last 3 days
+  function openLip() {
+    var X = window.__gc; if (!X) return; vPush('lip');
+    var L = (X.r.lip || []).filter(function (x) { return (!LOCK || x.u === LOCK) && (F.fac === 'ALL' || x.u === F.fac); })
+      .sort(function (a, b) { return a.u.localeCompare(b.u) || String(a.style).localeCompare(b.style) || String(a.no).localeCompare(b.no, undefined, { numeric: true }); });
+    var CT = { BT: 'Bitting', AW: 'After wash', DC: 'Direct cut', NW: 'No wash' }, n2 = function (v) { return v ? (Math.round(v * 100) / 100).toLocaleString('en-IN') : '–'; };
+    var T = { pq: 0, lq: 0, iss: 0, used: 0, eb: 0, lays: 0, rl: 0, nr: 0 }; L.forEach(function (x) { Object.keys(T).forEach(function (k) { T[k] += x[k] || 0; }); });
+    var hd = ['Factory', 'Buyer', 'Style', 'Fabric', 'Colour', 'Cut type', 'Cut №', 'Lot', 'Planned lays', 'Plies laid', '% done', 'Ways', 'Planned pcs', 'Pcs spread', 'Pcs to go', 'Rolls', 'Fabric issued', 'Fabric used', 'End bits', 'Lay length (m)', 'Cut date'];
+    var row = function (x) { var p = x.lays ? Math.min(100, Math.round(x.rl / x.lays * 100)) : 0;
+      return '<tr class="click" data-gid="' + x.id + '"><td class="l"><b>' + esc(x.u) + '</b></td><td class="l">' + esc(x.buyer) + '</td><td class="l"><b>' + esc(x.style) + '</b></td><td class="l">' + esc(x.cat) + '</td><td class="l">' + esc(x.col) + '</td><td class="l">' + (CT[x.ct] || '–') + '</td><td><b>' + esc(x.no) + '</b></td><td class="l">' + esc(x.lot) + '</td><td>' + n0(x.lays) + '</td><td><b>' + n0(x.rl) + '</b></td>' +
+        '<td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span style="width:60px;height:7px;border-radius:9px;background:#E2E8F0;overflow:hidden;display:inline-block"><i style="display:block;height:100%;width:' + p + '%;background:' + (p >= 90 ? '#16A34A' : '#0891B2') + '"></i></span><b>' + p + '%</b></div></td><td>' + n0(x.ways) + '</td><td>' + n0(x.pq) + '</td><td><b>' + n0(x.lq) + '</b></td><td class="a">' + n0(Math.max(x.pq - x.lq, 0)) + '</td><td>' + n0(x.nr) + '</td><td>' + n2(x.iss) + '</td><td>' + n2(x.used) + '</td><td>' + n2(x.eb) + '</td><td>' + n2(x.ll) + '</td><td>' + (x.d ? dShow(x.d) : '<span class="note">not cut yet</span>') + '</td></tr>'; };
+    var us = {}; L.forEach(function (x) { (us[x.u] = us[x.u] || []).push(x); });
+    var sub = function (lst, lbl, st) { var S = { pq: 0, lq: 0, iss: 0, used: 0, eb: 0, lays: 0, rl: 0, nr: 0 }; lst.forEach(function (x) { Object.keys(S).forEach(function (k) { S[k] += x[k] || 0; }); });
+      return '<tr class="tot" style="' + st + '"><td class="l" colspan="8"><b>' + lbl + '</b> <span style="opacity:.75">' + lst.length + ' lays</span></td><td><b>' + n0(S.lays) + '</b></td><td><b>' + n0(S.rl) + '</b></td><td><b>' + (S.lays ? Math.round(S.rl / S.lays * 100) + '%' : '–') + '</b></td><td></td><td><b>' + n0(S.pq) + '</b></td><td><b>' + n0(S.lq) + '</b></td><td><b>' + n0(Math.max(S.pq - S.lq, 0)) + '</b></td><td><b>' + n0(S.nr) + '</b></td><td><b>' + n2(S.iss) + '</b></td><td><b>' + n2(S.used) + '</b></td><td><b>' + n2(S.eb) + '</b></td><td></td><td></td></tr>'; };
+    var body = Object.keys(us).sort().map(function (u) { return us[u].map(row).join('') + (Object.keys(us).length > 1 ? sub(us[u], 'Total ' + u, 'background:#F1F5F9') : ''); }).join('');
+    var h = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px">' +
+      [['Lays in progress', L.length], ['Plies laid / planned', n0(T.rl) + ' / ' + n0(T.lays)], ['Pcs spread so far', n0(T.lq)], ['Pcs still to spread', n0(Math.max(T.pq - T.lq, 0))]].map(function (k) { return '<div class="kpi" style="--c:#0891B2"><div class="l">' + k[0] + '</div><div class="v">' + k[1] + '</div></div>'; }).join('') + '</div>' +
+      (CANXL() && L.length ? '<div style="text-align:right;margin-bottom:8px"><button type="button" data-lipxl="1" style="border:1px solid #16A34A;background:#F0FDF4;color:#166534;font-weight:700;font-size:12px;border-radius:8px;padding:6px 12px;cursor:pointer">&#11015; Download Excel</button></div>' : '') +
+      '<section class="card" style="border-top:3px solid #0891B2"><h2>Lays in progress — lay slip wise <small>being spread now · click a line for the style\'s full cut log</small></h2><div class="tw" style="max-height:600px"><table><thead><tr>' + hd.map(function (x, i) { return '<th' + (i < 8 ? ' class="l"' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (body || '<tr><td class="l note" colspan="' + hd.length + '">No lay is being spread right now.</td></tr>') + (L.length ? sub(L, 'GRAND TOTAL', 'background:#0B2545;color:#fff') : '') + '</tbody></table></div>' +
+      '<div class="note" style="margin-top:8px">A lay is "in progress" when its lay slip (C sheet) has rolls entered but no cut date yet, or fewer plies laid than the planned No. of Lay, in the last 3 days. Plies laid = the No. of Lay column of the rolls entered so far. Pcs spread = plies laid × ways. Data refreshes by itself every minute.</div></section>';
+    window.__lipLast = { L: L, hd: hd, CT: CT };
+    document.getElementById('dvT').textContent = 'Lay in progress · ' + (F.fac === 'ALL' ? 'all factories' : F.fac);
+    document.getElementById('dvS').textContent = L.length + ' lays · ' + n0(T.lq) + ' of ' + n0(T.pq) + ' pcs spread so far · from the e-Cutmax lay slips';
+    document.getElementById('dvB').innerHTML = h; document.getElementById('dvB').scrollTop = 0;
+    document.getElementById('dv').style.display = 'block'; document.body.style.overflow = 'hidden';
+  }
+  document.getElementById('dvB').addEventListener('click', function (e) {
+    var x = e.target.closest('[data-lipxl]'); if (!x || !CANXL() || !window.__lipLast) return; var L = window.__lipLast;
+    var go = function () { var rows = L.L.map(function (o) { return [o.u, o.buyer, o.style, o.cat, o.col, L.CT[o.ct] || '', o.no, o.lot, o.lays, o.rl, o.lays ? Math.round(o.rl / o.lays * 100) / 100 : '', o.ways, o.pq, o.lq, Math.max(o.pq - o.lq, 0), o.nr, o.iss, o.used, o.eb, o.ll, o.d ? dShow(o.d) : 'not cut yet']; });
+      var ws = XLSX.utils.aoa_to_sheet([['Texport Syndicate · Lays in progress · ' + new Date().toLocaleString('en-IN')], [], L.hd].concat(rows)); var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Lay in progress'); XLSX.writeFile(wb, 'Lay_in_progress.xlsx'); };
+    if (window.XLSX) return go(); var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = go; document.head.appendChild(sc);
+  });
   // 23-Dec-2026: Back button — goes to the previous window, or closes when there is none
   var VH = [], VCUR = null, VBACK = false;
   function vPush(k) { var open = document.getElementById('dv').style.display === 'block'; if (!VBACK && open && VCUR && VCUR !== k) VH.push(VCUR); VBACK = false; VCUR = k; }
-  function vBack() { var k = VH.pop(); if (!k) return closeDv(); VBACK = true; if (k === 'garm') openGarm(); else if (k.indexOf('gty:') === 0) openGty(k.slice(4)); else if (k.indexOf('style:') === 0) openStyle(k.slice(6)); }
+  function vBack() { var k = VH.pop(); if (!k) return closeDv(); VBACK = true; if (k === 'garm') openGarm(); else if (k.indexOf('gty:') === 0) openGty(k.slice(4)); else if (k.indexOf('style:') === 0) openStyle(k.slice(6)); else if (k === 'lip') openLip(); }
   function closeDv() { document.getElementById('dv').style.display = 'none'; document.body.style.overflow = ''; VH = []; VCUR = null; }
   document.getElementById('dvBk').addEventListener('click', vBack);
   document.getElementById('dvX').addEventListener('click', closeDv);
@@ -608,6 +643,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     });
   }
   document.getElementById('app').addEventListener('click', function (e) {
+    var lp = e.target.closest('[data-lip]'); if (lp) { openLip(); return; }
     var gm = e.target.closest('[data-garm]'); if (gm) { var gv = gm.getAttribute('data-garm'); if (gv === 'aw' || gv === 'dc') gv = 'aw,dc'; if (gv === '1') openGarm(); else openGty(gv); return; }
     var dt = e.target.closest('[data-day]'); if (dt) { setDays(dt.getAttribute('data-day')); window.scrollTo(0, 0); return; }
     var dh = e.target.closest('th.ds'); if (dh) { var dk = dh.getAttribute('data-dk'); if (F.dsort === dk) F.ddir = -F.ddir; else { F.dsort = dk; F.ddir = /^(d|u|buyer|style|cat|col|cuts)$/.test(dk) ? 1 : -1; } render(); return; }
