@@ -253,7 +253,7 @@
     <div class="card"><h2><span>Style-wise FCR</span></h2><input id="fcrQ" type="search" placeholder="Search buyer, style…" style="margin:0 0 8px"><div id="fcrS"><div class="skel"></div></div></div>
     <p class="m" style="text-align:center;font-size:12px">Tap any style for its full FCR: consumption by fabric, cut log with all cons, utilisation and PO break-up.</p>
     </div>
-    <a class="btn full" href="audit.html?from=app" style="display:block;text-align:center;text-decoration:none;margin-bottom:12px">Open the full portal FCR audit &#8250;</a>
+    <!-- 24-Dec-2026: removed "Open the full portal FCR audit" (it asked for the portal login); everything opens inside the app -->
   </section>
 
   <!-- REPORT -->
@@ -357,6 +357,8 @@
 
 <script src="js/tspl-config.js?v=20261122e"></script>
 <script src="js/fcr-style.js?v=1"></script>
+<script src="js/cut-target.js?v=20261223a"></script>
+<script src="js/cut-tree.js?v=3"></script>
 <script src="js/tspl-app.js"></script>
 <script>
 (function () {
@@ -983,6 +985,14 @@
           dl.map(function (o) { return '<tr class="c" data-fsid="' + esc(o.id) + '"><td class="l st"><b>' + esc(o.style) + '</b><br><small class="m">' + esc(o.u) + (DTY === 'awdc' ? ' · ' + (o.t === 'aw' ? 'After wash' : 'Direct') : '') + ' · ' + Object.keys(o.ds).sort().map(function (d) { return d.slice(8) + '-' + d.slice(5, 7); }).join(', ') + '</small></td><td class="l">' + esc(o.col) + '</td><td><b style="color:#fff">' + n0(o.q) + '</b></td><td>' + n0(o.l) + '</td><td>' + (o.q && o.f ? (o.f / o.q).toFixed(3) : '–') + '</td>' + (isB ? '<td>' + (o.aw ? n0(o.aw) : '–') + '</td><td' + (o.q > o.aw ? ' class="a"' : '') + '>' + n0(Math.max(o.q - o.aw, 0)) + '</td>' : '') + '<td class="l m">' + esc(o.cn.join(', ')) + '</td><td class="l">' + esc(o.buyer) + '</td></tr>'; }).join('') +
           '<tr class="tt"><td class="l st">GRAND TOTAL</td><td></td><td>' + n0(DT.q) + '</td><td>' + n0(DT.l) + '</td><td>' + (DT.q && DT.f ? (DT.f / DT.q).toFixed(3) : '–') + '</td>' + (isB ? '<td>' + n0(DT.aw) + '</td><td>' + n0(Math.max(DT.q - DT.aw, 0)) + '</td>' : '') + '<td colspan="2"></td></tr></tbody></table></div><div class="m" style="font-size:11px;margin-top:6px">Tap a style for its full FCR and cut log.' + (isB ? ' To cut = bitting − after wash for the same style &amp; colour.' : '') + '</div>'
           : '<div class="empty">No ' + TN[0].toLowerCase() + ' cutting in e-Cutmax for this date' + (DTY === 'aw' ? ' — after-wash lay slips are not entered in the After Wash sheets yet.' : '.') + '</div>') + '</div>'; }
+    /* 24-Dec-2026 (Rahul): same Buyer > Style > Colour drill-down as the portal; cut log opens here (js/cut-tree.js + js/fcr-style.js), no login */
+    if (DTY && window.TSPLCutTree) {
+      var TNx = { bt: ['Bitting', '#FBBF24'], aw: ['After wash', '#34D399'], dc: ['Direct cut', '#A78BFA'], awdc: ['After wash + Direct cut', '#22D3EE'] }[DTY];
+      detH = '<div id="dtyCard"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 0">' +
+        (DTY !== 'bt' ? [['awdc', 'After wash + Direct', '#22D3EE'], ['aw', 'After wash', '#34D399'], ['dc', 'Direct cut', '#A78BFA']].map(function (c) { var on = DTY === c[0]; return '<button type="button" data-dtys="' + c[0] + '" style="border:1px solid ' + c[2] + ';background:' + (on ? c[2] : 'transparent') + ';color:' + (on ? '#0B1220' : c[2]) + ';font-weight:800;font-size:12px;border-radius:999px;padding:6px 11px">' + c[1] + '</button>'; }).join('') : '<b style="color:' + TNx[1] + ';letter-spacing:.08em;font-size:12px">BITTING</b>') +
+        '<button type="button" data-dty="" style="margin-left:auto;background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 11px;font-size:12px">&#8249; Back</button></div>' +
+        window.TSPLCutTree.html(rows, { mode: DTY, ty: ty, cum: r.cum, plan: window.TSPL_CUT_PLAN, d1: r.d1, d2: r.d2, fac: FAC, styles: (D && D.styles) || [] }) + '</div>';
+    }
     if (DTY !== 'bt') h += detH;
     h += '<div class="kpis">' + tl('Lays', K.l, '#22D3EE', 'plies spread') + tl('Fabric used', K.fab, '#A78BFA', 'laid + end bits') + tl('End bits', K.eb, '#F472B6', K.fab ? (Math.round(K.eb / K.fab * 1000) / 10) + '% of fabric' : '') + tl('Styles cut', us.reduce(function (a, u) { return a + Object.keys((F[u] || {}).st || {}).length; }, 0), '#34D399', 'garment lines') + '</div>';
     // factory table
@@ -1017,7 +1027,7 @@
         return '<tr data-fdd="' + t.d + '" style="border-top:1px solid var(--line);cursor:pointer' + (t.d >= r.d1 && t.d <= r.d2 ? ';background:rgba(34,211,238,.08)' : '') + '"><td style="padding:8px 4px"><b>' + dS(t.d) + '</b></td>' + c + (UN.length > 1 ? '<td align="right"><b>' + n0(tot) + '</b></td>' : '') + '</tr>'; }).join('') +
       '<tr style="border-top:1px solid var(--line);font-weight:900;color:#fff"><td style="padding:8px 4px">GRAND TOTAL</td>' + UN.map(function (u) { var s2 = 0; tr.forEach(function (t) { s2 += t.fsr && t.fsr[u] != null ? t.fsr[u] : (t.u && t.u[u]) || 0; }); return '<td align="right">' + n0(s2) + '</td>'; }).join('') + (UN.length > 1 ? '<td align="right">' + n0(GT) + '</td>' : '') + '</tr></table></div><div class="m" style="font-size:11px;margin-top:6px">Tap a date to open it. TS9 from the FSR where uploaded, others from e-Cutmax.</div></div>';
     h += btWin + (DTY === 'bt' ? detH : '');
-    $('fdBody').innerHTML = h;
+    $('fdBody').innerHTML = h; if (window.TSPLCutTree) window.TSPLCutTree.bind($('fdBody'));
     $('fdInfo').textContent = 'Live · data refreshed ' + (r.builtS || '') + (r.pending ? ' · ' + r.pending + ' files still being read' : '') + ' · updates every minute';
   }
   function setMode(m) { MODE = m; document.querySelectorAll('#fcrMode button').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-fm') === m); }); $('fcrDay').hidden = m !== 'day'; $('fcrOv').hidden = m !== 'ov'; if (m === 'day' && !DY) loadDay(); if (m === 'ov' && !D) load(); }

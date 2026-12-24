@@ -222,6 +222,8 @@ nav.bn .fab.on span{background:transparent}
 <script src="js/tspl-config.js?v=20261122e"></script>
 <script src="js/tspl-app.js?v=20261223c"></script>
 <script src="js/fcr-style.js?v=1"></script>
+<script src="js/cut-target.js?v=20261223a"></script>
+<script src="js/cut-tree.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -236,7 +238,7 @@ nav.bn .fab.on span{background:transparent}
   function today(off) { var d = new Date(Date.now() + 5.5 * 3600e3 - (off || 0) * 864e5); return d.toISOString().slice(0, 10); }
   function dShow(d) { var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return d ? d.slice(8) + '-' + m[+d.slice(5, 7) - 1] : ''; }
   function gtyOf(x) { var t = x.cat + ' ' + x.col; return x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'dc' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'dc' : 'dc'; }
-  var me = A.user(), S = { fac: (me && UNITS.indexOf(me.unit) >= 0) ? me.unit : 'ALL', day: 0, fcrFac: '', fcrFil: 'run', alSt: 'All', view: 'live' };
+  var me = A.user(), S = { mode: 'awdc', fac: (me && UNITS.indexOf(me.unit) >= 0) ? me.unit : 'ALL', day: 0, fcrFac: '', fcrFil: 'run', alSt: 'All', view: 'live' };
   try { var sv = JSON.parse(localStorage.getItem('cutState') || '{}'); if (sv.fac) S.fac = sv.fac; if (sv.fcrFac != null) S.fcrFac = sv.fcrFac; } catch (e) {}
   function save() { try { localStorage.setItem('cutState', JSON.stringify({ fac: S.fac, fcrFac: S.fcrFac })); } catch (e) {} }
 
@@ -319,13 +321,15 @@ nav.bn .fab.on span{background:transparent}
     var pal = ['#22D3EE', '#A78BFA', '#F472B6', '#34D399', '#FBBF24', '#60A5FA'];
     $('liveBody').innerHTML =
       '<div class="hero"><div class="l">Total cut · ' + per + (S.fac === 'ALL' ? ' · all factories' : ' · ' + S.fac) + '</div><div class="v">' + n0(tot) + '</div><div class="s">after wash + direct cut · ' + Object.keys(st).length + (Object.keys(st).length === 1 ? ' style' : ' styles') + '</div>' +
-      '<div class="split"><div class="mini"><div class="k" style="color:#34D399">After wash</div><div class="n">' + n0(K.aw) + '</div></div><div class="mini"><div class="k" style="color:#A78BFA">Direct cut</div><div class="n">' + n0(K.dc) + '</div></div></div></div>' +
-      '<div class="grid"><div class="tile" style="--c:#FBBF24"><div class="k">Bitting</div><div class="n">' + n0(K.bt) + '</div><div class="x">cut before wash</div></div><div class="tile" style="--c:#22D3EE"><div class="k">Lay in progress</div><div class="n">' + lip.length + ' lays</div><div class="x">' + n0(lq) + ' pcs planned</div></div></div>' +
+      '<div class="split"><div class="mini" data-mode="aw" style="cursor:pointer"><div class="k" style="color:#34D399">After wash</div><div class="n">' + n0(K.aw) + '</div></div><div class="mini" data-mode="dc" style="cursor:pointer"><div class="k" style="color:#A78BFA">Direct cut</div><div class="n">' + n0(K.dc) + '</div></div></div></div>' +
+      '<div class="grid"><div class="tile" data-mode="bt" style="--c:#FBBF24;cursor:pointer"><div class="k">Bitting</div><div class="n">' + n0(K.bt) + '</div><div class="x">cut before wash</div></div><div class="tile" style="--c:#22D3EE"><div class="k">Lay in progress</div><div class="n">' + lip.length + ' lays</div><div class="x">' + n0(lq) + ' pcs planned</div></div></div>' +
       (S.fac === 'ALL' ? '<div class="h1">Factory wise</div><div class="card">' + UNITS.map(function (u) { var f = F[u] || { aw: 0, dc: 0, bt: 0 }, q = f.aw + f.dc; return '<div class="fac" data-gofac="' + u + '" style="cursor:pointer"><div class="u">' + u + '</div><div><div class="bar"><i style="width:' + Math.max(2, Math.round(q / mx * 100)) + '%"></i></div><small>AW ' + n0(f.aw) + ' · DC ' + n0(f.dc) + ' · Bitting ' + n0(f.bt) + '</small></div><div class="qn">' + n0(q) + '</div></div>'; }).join('') + '</div>' : '') +
-      '<div class="h1">Buyer wise</div><div class="card">' + (bl.length ? bl.map(function (b, i) { var c = pal[i % pal.length]; return '<div class="fac"><div class="u" style="color:' + c + ';font-size:12px">' + esc(b[0]) + '</div><div><div class="bar"><i style="width:' + Math.max(2, Math.round(b[1].q / bmx * 100)) + '%;background:' + c + '"></i></div><small>' + Object.keys(b[1].s).length + (Object.keys(b[1].s).length === 1 ? ' style' : ' styles') + '</small></div><div class="qn">' + n0(b[1].q) + '</div></div>'; }).join('') : '<div class="empty">No cutting entered yet for this period.</div>') + '</div>' +
+      '<div class="h1">Buyer › Style › Colour</div><div class="row" id="modeChips">' + [['awdc', 'After wash + Direct'], ['aw', 'After wash'], ['dc', 'Direct cut'], ['bt', 'Bitting']].map(function (m) { return '<button type="button" class="chip' + (S.mode === m[0] ? ' on' : '') + '" data-mode="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+      (window.TSPLCutTree ? window.TSPLCutTree.html(rows, { mode: S.mode, ty: gtyOf, cum: DAY.cum, plan: window.TSPL_CUT_PLAN, d1: r[0], d2: r[1], fac: S.fac, styles: (LIST || []) }) : '') +
       '<div class="note">Live from the e-Cutmax files · refreshes every minute.</div>';
   }
-  $('liveBody').addEventListener('click', function (e) { var f = e.target.closest('[data-gofac]'); if (f) { S.fac = f.getAttribute('data-gofac'); save(); liveChips(); renderLive(); } });
+  $('liveBody').addEventListener('click', function (e) { var md = e.target.closest('[data-mode]'); if (md) { S.mode = md.getAttribute('data-mode'); renderLive(); return; } var f = e.target.closest('[data-gofac]'); if (f) { S.fac = f.getAttribute('data-gofac'); save(); liveChips(); renderLive(); } });
+  if (window.TSPLCutTree) window.TSPLCutTree.bind($('liveBody'));
 
   /* ---------- FCR ---------- */
   var LIST = null, listBusy = false;
@@ -346,7 +350,7 @@ nav.bn .fab.on span{background:transparent}
     A.jsonp(fresh ? { action: 'ecm_list', fresh: 1 } : { action: 'ecm_list' }, function (r) {
       listBusy = false; if (!r || !r.styles) { if (!LIST) $('fcrBody').innerHTML = '<div class="empty">Could not load the FCR list. Pull down or try again in a minute.</div>'; return; }
       LIST = r.styles.map(derive); try { A.mem('cutList', r.styles.filter(function (s) { return Date.now() - s.mod < 45 * 864e5; })); } catch (e) {}
-      renderFcr(); fillStyles();
+      renderFcr(); fillStyles(); if (DAY && S.view === 'live') renderLive();
     }, 120000);
   }
   function fcrChips() {
@@ -501,7 +505,7 @@ nav.bn .fab.on span{background:transparent}
 
   /* ---------- start ---------- */
   var m = A.mem('cutDay'); if (m && m.x) { DAY = m.x; }
-  liveChips(); fcrChips(); renderWho(); if (DAY) renderLive(); loadDay(!DAY);
+  liveChips(); fcrChips(); renderWho(); if (DAY) renderLive(); loadDay(!DAY); loadList();   /* style list: buyer of plan rows + FCR */
   setInterval(function () { if (!document.hidden) { loadDay(false); if (S.view === 'al' && A.user()) loadAlerts(); } }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) loadDay(false); });
   var h = (location.hash || '').slice(1); if (/^(fcr|rep|al|me)$/.test(h)) go(h);

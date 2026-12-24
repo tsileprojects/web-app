@@ -1,7 +1,7 @@
 /* TSPL Cutting app: opens instantly from the phone's saved copy, updates in the background.
    Live data from Google is never cached. Bump VERSION when app files change. */
-const VERSION = 'tspl-cutting-v2';
-const SHELL = ['cutting.html', 'cutting.webmanifest', 'js/tspl-config.js', 'js/tspl-app.js', 'js/fcr-style.js', 'img/cut-192.png', 'img/cut-512.png'];
+const VERSION = 'tspl-cutting-v3';
+const SHELL = ['cutting.html', 'cutting.webmanifest', 'js/tspl-config.js', 'js/tspl-app.js', 'js/fcr-style.js', 'js/cut-tree.js', 'js/cut-target.js', 'img/cut-192.png', 'img/cut-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.indexOf('tspl-cutting-') === 0 && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
