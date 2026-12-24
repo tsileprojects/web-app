@@ -55,7 +55,7 @@ td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:no
 <main>
   <div class="top">
     <div><div class="ttl">WIP <i>· Cutting &amp; Sewing</i></div><div class="sub"><span class="live" id="lv">LIVE</span> <span id="st">loading…</span></div></div>
-    <div class="chips" id="fac"></div><button type="button" class="rf" id="rf">&#8635; Refresh</button>
+    <button type="button" class="rf" id="bk" style="display:none">&#8249; Back to e-Cutmax</button><div class="chips" id="fac"></div><button type="button" class="rf" id="rf">&#8635; Refresh</button>
   </div>
   <div class="wins" id="wins"><div class="sk"></div><div class="sk"></div></div>
   <div id="n9"></div>
@@ -68,7 +68,7 @@ td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:no
 (function () {
   'use strict';
   var UNITS = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'], PAL = ['#FB923C', '#A78BFA', '#22D3EE', '#F472B6', '#34D399', '#FBBF24', '#60A5FA', '#F87171'];
-  var P = new URLSearchParams(location.search), S = { fac: (P.get('fac') || 'ALL').toUpperCase(), kind: P.get('kind') === 'sew' ? 'sew' : (P.get('kind') === 'cut' ? 'cut' : '') }, R = null, OPEN = { b: {}, s: {} };
+  var P = new URLSearchParams(location.search), LOCK = (P.get('lock') || '').toUpperCase(), S = { fac: (LOCK || P.get('fac') || 'ALL').toUpperCase(), kind: P.get('kind') === 'sew' ? 'sew' : (P.get('kind') === 'cut' ? 'cut' : '') }, R = null, OPEN = { b: {}, s: {} };
   if (S.fac !== 'ALL' && UNITS.indexOf(S.fac) < 0) S.fac = 'ALL';
   function $(i) { return document.getElementById(i); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -88,9 +88,9 @@ td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:no
     x.sw = noLoad ? null : x.load - x.pro; x.sg = noLoad ? 'no loading in DPR' : x.sw < 0 ? 'stitched > loaded' : '';
     return x;
   }
-  function rows() { return (R && R.rows || []).filter(function (x) { return S.fac === 'ALL' || x.u === S.fac; }); }
-  function chips() { $('fac').innerHTML = [['ALL', 'All factories']].concat(UNITS.map(function (u) { return [u, u]; })).map(function (c) { return '<button type="button" class="chip' + (S.fac === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + '</button>'; }).join(''); }
-  $('fac').onclick = function (e) { var b = e.target.closest('[data-f]'); if (!b) return; S.fac = b.getAttribute('data-f'); chips(); render(); };
+  function rows() { return (R && R.rows || []).filter(function (x) { return (!LOCK || x.u === LOCK) && (S.fac === 'ALL' || x.u === S.fac); }); }
+  function chips() { $('fac').innerHTML = (LOCK ? [] : [['ALL', 'All factories']]).concat((LOCK ? [LOCK] : UNITS).map(function (u) { return [u, u]; })).map(function (c) { return '<button type="button" class="chip' + (S.fac === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + '</button>'; }).join(''); }
+  $('fac').onclick = function (e) { var b = e.target.closest('[data-f]'); if (!b || LOCK) return; S.fac = b.getAttribute('data-f'); chips(); render(); };
   function tot(list, k) { var T = { cut: 0, load: 0, pro: 0, w: 0, gap: 0, n: 0 }; list.forEach(function (x) { var w = k === 'cut' ? x.cw : x.sw, g = k === 'cut' ? x.cg : x.sg; T.n++; if (g) { T.gap++; return; } T.cut += x.cut || 0; T.load += x.load; T.pro += x.pro; T.w += w || 0; }); return T; }   /* totals = rows without a data gap, so WIP = cut - loaded (or loaded - stitched) exactly */
   function win(k) {
     var L = rows(), T = tot(L, k), U = {}, mx = 1;
@@ -98,7 +98,7 @@ td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:no
     var cut = k === 'cut';
     return '<div class="win ' + k + (S.kind === k ? ' on' : '') + '" data-k="' + k + '"><div class="cta">' + (S.kind === k ? 'OPEN ▾' : 'TAP TO OPEN ›') + '</div><div class="k">' + (cut ? 'Cutting WIP' : 'Sewing WIP') + '</div><div class="v">' + n0(T.w) + '</div>' +
       '<div class="f">' + (cut ? 'cumulative <b>cut ' + n0(T.cut) + '</b> − <b>loaded ' + n0(T.load) + '</b> · pieces cut, waiting to be loaded' : 'cumulative <b>loaded ' + n0(T.load) + '</b> − <b>stitched ' + n0(T.pro) + '</b> · pieces on the sewing lines') + '</div>' +
-      (S.fac === 'ALL' ? '<div class="bars">' + UNITS.map(function (u) { return '<div class="br"><b>' + u + '</b><div class="t"><i style="width:' + Math.max(2, Math.round(U[u] / mx * 100)) + '%"></i></div><span>' + n0(U[u]) + '</span></div>'; }).join('') + '</div>' : '') +
+      (S.fac === 'ALL' && !LOCK ? '<div class="bars">' + UNITS.map(function (u) { return '<div class="br"><b>' + u + '</b><div class="t"><i style="width:' + Math.max(2, Math.round(U[u] / mx * 100)) + '%"></i></div><span>' + n0(U[u]) + '</span></div>'; }).join('') + '</div>' : '') +
       (T.gap ? '<span class="gp">&#9888; ' + T.gap + ' style-colour' + (T.gap > 1 ? 's' : '') + ' with data gaps — not added</span>' : '') + '</div>';
   }
   function tree(k) {
@@ -153,12 +153,13 @@ td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:no
     $('lv').textContent = 'LOADING'; $('lv').style.color = '#FBBF24';
     jsonp(fresh ? { action: 'wip_dash', fresh: 1 } : { action: 'wip_dash' }, function (r) {
       if (!r || !r.ok) { $('lv').textContent = 'OFFLINE'; $('lv').style.color = '#FB7185'; if (!R) $('wins').innerHTML = '<div style="padding:30px;color:#94A3B8">Could not load the WIP data. It will retry in a minute.</div>'; return; }
-      R = r; R.rows.forEach(calc); $('lv').textContent = 'LIVE'; $('lv').style.color = '';
-      $('st').textContent = 'DPR + FCR · updated ' + (r.builtS || '').slice(-5) + ' · running styles (DPR entry since ' + r.from.slice(8) + '-' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+r.from.slice(5, 7) - 1] + ')';
+      R = r; R.rows = r.rows || []; R.from = r.from || ''; R.rows.forEach(calc); $('lv').textContent = 'LIVE'; $('lv').style.color = '';
+      $('st').textContent = 'DPR + FCR · updated ' + (r.builtS || '').slice(-5) + ' · running styles (DPR entry since ' + (R.from ? R.from.slice(8) + '-' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+R.from.slice(5, 7) - 1] : '–') + ')';
       render();
     });
   }
   $('rf').onclick = function () { load(true); };
+  if (P.get('back')) { $('bk').style.display = ''; $('bk').onclick = function () { if (history.length > 1) history.back(); else location.href = 'audit.html' + (P.get('embed') ? '?embed=1' : ''); }; }
   chips(); load(false); setInterval(function () { if (!document.hidden) load(false); }, 120000);
 })();
 </script>

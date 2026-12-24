@@ -108,7 +108,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 @media(max-width:1200px){.hero,.bot{grid-template-columns:1fr}.row3{grid-template-columns:repeat(3,1fr)}.search{width:220px}}
 @media(max-width:700px){.row3{grid-template-columns:1fr 1fr}.big{font-size:46px}.nav{display:none}.search{display:none}.gauges{grid-template-columns:1fr 1fr 1fr;padding:10px}}
 </style>
-<script src="js/fresh.js" data-ver="20261224f"></script>
+<script src="js/fresh.js" data-ver="20261224g"></script>
 </head>
 <body><div class="bg"></div><div class="grd"></div>
 <div class="wrap">
@@ -234,7 +234,6 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     var G = garm(EC && EC.rows);
     $('subs').innerHTML = '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.tot) : '…') + '</b><span>Garments cut' + (EC && EC.d1 ? ' · ' + dmy(EC.d1) : '') + '</span></div>' +
       '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.aw) : '…') + '</b><span>After wash</span></div>' +
-      (ONLY ? '' : '<div class="click wipT" data-wip="1"><b>WIP</b><span>' + (WT ? 'Cutting ' + n0(WT.c) + ' · Sewing ' + n0(WT.s) : 'Cutting · Sewing') + '</span></div>') +
       '<div class="click" data-go="report.html"><b>' + p1(eff) + '</b><span>Efficiency · ' + (KP ? dmy(KP.effDate) : '') + '</span></div>' +
       '<div class="click" data-go="fsa.html"><b>' + (fp + ff ? fp + ' / ' + ff : '–') + '</b><span>FSA pass / fail · month</span></div>';
     // hero area: cumulative pcs by hour
@@ -304,7 +303,6 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   $('facs').addEventListener('click', function (e) { var f = e.target.closest('[data-u]'); if (f) location.href = 'report.html?unit=' + f.getAttribute('data-u'); });
 
   // ---------- data ----------
-  setTimeout(function () { if (!ONLY) loadW(); }, 1500); setInterval(function () { if (!ONLY && !document.hidden) loadW(); }, 300000);
   function loadK() { jsonp({ action: 'kpis' }, function (r) { if (r && r.ok) { KP = r; render(); } else if (!KP) setTimeout(loadK, 60000); }); }
   function loadT() { jsonp({ action: 'today', fresh: 1 }, function (r) { if (r) { TD = r; render(); } }, 90000); }
   function loadE() { jsonp({ action: 'ecm_day' }, function (r) { if (r && r.ok) { EC = r; render(); } }); }
