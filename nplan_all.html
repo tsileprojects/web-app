@@ -167,24 +167,28 @@ tr.tot td{font-weight:700;background:#EEF2F7}
   function stockOf(u, k) { if (u === 'EMB') return 0; return S && S[u] ? (S[u][k] || 0) : null; }   // EMB keeps no stock: it draws from CMD. null = stock could not be read
   function pos(v) { return Math.max(v || 0, 0); }                                                  // negative stock counts as 0
   function reqOf(u, k) { return u === 'EMB' ? ((E && E.plan[k]) || 0) : up(((P[u] || {})[F.mon] || {})[k] || 0); }
+  /* 24-Dec-2026: CMD keeps next month's requirement in reserve -> To buy = short (this month) + next month's requirement - CMD stock */
+  function nextMon(m) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) + 1; if (mo > 12) { y++; mo = 1; } return y + '-' + ('0' + mo).slice(-2); }
+  function nxOf(u, k) { return u === 'EMB' ? ((E && E.plan[k]) || 0) : up(((P[u] || {})[nextMon(F.mon)] || {})[k] || 0); }
   function units() { return F.scope === 'ALL' ? PU : F.scope === 'DEPT' ? dept : [F.scope]; }
 
   /* one row per needle (type + size). Shortage is worked out unit by unit, so one factory's spare stock never hides another's shortage. */
   function base() {
     var us = units(), isD = F.scope === 'DEPT', isE = F.scope === 'EMB', all = {}, rows = [];
-    us.forEach(function (u) { var m = isD ? U[u] : u === 'EMB' ? (E && E.plan) : (P[u] || {})[F.mon]; Object.keys(m || {}).forEach(function (k) { all[k] = 1; }); });
+    us.forEach(function (u) { var m = isD ? U[u] : u === 'EMB' ? (E && E.plan) : (P[u] || {})[F.mon]; Object.keys(m || {}).forEach(function (k) { all[k] = 1; });
+      if (!isD && u !== 'EMB') Object.keys((P[u] || {})[nextMon(F.mon)] || {}).forEach(function (k) { all[k] = 1; }); });
     Object.keys(all).forEach(function (k) {
-      var s = split(k), r = { key: k, type: s.type, size: sizeName(s), nm: parseFloat(s.nm) || 0, req: {}, tot: 0, stk: 0, short: 0, cmd: stockOf('CMD', k), unk: false };
+      var s = split(k), r = { key: k, type: s.type, size: sizeName(s), nm: parseFloat(s.nm) || 0, req: {}, tot: 0, nx: 0, stk: 0, short: 0, cmd: stockOf('CMD', k), unk: false };
       if (isE) { r.l30 = (E.last[k] || 0); r.p30 = (E.prev[k] || 0); }
       us.forEach(function (u) {
         var q = isD ? ((U[u] || {})[k] || 0) : reqOf(u, k);
-        r.req[u] = q; r.tot += q; if (isD) return;
+        r.req[u] = q; r.tot += q; if (isD) return; r.nx += nxOf(u, k);
         var st = stockOf(u, k); if (st === null) { r.unk = true; return; }
         r.stk += pos(st); r.short += Math.max(0, q - pos(st));
       });
-      if (!r.tot) return;
+      if (!r.tot && !r.nx) return;
       if (isD) r.short = r.tot;                                              // departments have no stock sheet: they draw from CMD
-      r.buy = r.unk || r.cmd === null ? null : Math.max(0, r.short - pos(r.cmd));
+      r.buy = r.unk || r.cmd === null ? null : Math.max(0, r.short + (isD ? 0 : r.nx) - pos(r.cmd));
       if (r.unk) { r.stk = null; r.short = null; }
       rows.push(r);
     });
@@ -196,8 +200,8 @@ tr.tot td{font-weight:700;background:#EEF2F7}
     if (view !== 'both') {
       var g = {}; rows.forEach(function (r) {
         var k = view === 'type' ? r.type : r.size, x = g[k];
-        if (!x) { x = g[k] = { type: view === 'type' ? k : '', size: view === 'size' ? k : '', nm: r.nm, req: {}, tot: 0, stk: 0, short: 0, cmd: 0, buy: 0, l30: 0, p30: 0 }; b.us.forEach(function (u) { x.req[u] = 0; }); }
-        b.us.forEach(function (u) { x.req[u] += r.req[u]; }); x.tot += r.tot; x.l30 += r.l30 || 0; x.p30 += r.p30 || 0;
+        if (!x) { x = g[k] = { type: view === 'type' ? k : '', size: view === 'size' ? k : '', nm: r.nm, req: {}, tot: 0, nx: 0, stk: 0, short: 0, cmd: 0, buy: 0, l30: 0, p30: 0 }; b.us.forEach(function (u) { x.req[u] = 0; }); }
+        b.us.forEach(function (u) { x.req[u] += r.req[u]; }); x.tot += r.tot; x.nx += r.nx || 0; x.l30 += r.l30 || 0; x.p30 += r.p30 || 0;
         ['stk', 'short', 'buy'].forEach(function (f) { x[f] = add(x[f], r[f]); }); x.cmd = r.cmd === null ? null : add(x.cmd, pos(r.cmd));
       });
       rows = Object.keys(g).map(function (k) { return g[k]; });
@@ -213,20 +217,20 @@ tr.tot td{font-weight:700;background:#EEF2F7}
       c.push([b.isD ? 'Total used (' + days + ' days)' : 'Total requirement', 'tot']);
       if (!b.isD) { c.push(['Factory stock', 'stk']); c.push(['Short', 'short']); }
     }
-    if (!LOCK || MYDEPT) { c.push(['CMD stock', 'cmd']); c.push(['To buy', 'buy']); }
+    if (!LOCK || MYDEPT) { if (!b.isD) c.push([(b.isE ? 'Next month plan' : 'Next month req') + ' (CMD reserve)', 'nx']); c.push(['CMD stock', 'cmd']); c.push(['To buy', 'buy']); }
     return c;
   }
   function val(r, k) { return k.indexOf('u:') === 0 ? r.req[k.slice(2)] : r[k]; }
-  function total(rows, b) { var t = { type: 'Total', size: 'Total', req: {}, tot: 0, stk: 0, short: 0, cmd: 0, buy: 0, l30: 0, p30: 0 }; b.us.forEach(function (u) { t.req[u] = 0; });
-    rows.forEach(function (r) { b.us.forEach(function (u) { t.req[u] += r.req[u]; }); t.tot += r.tot; t.l30 += r.l30 || 0; t.p30 += r.p30 || 0; ['stk', 'short', 'buy'].forEach(function (f) { t[f] = add(t[f], r[f]); }); t.cmd = r.cmd === null ? null : add(t.cmd, pos(r.cmd)); }); return t; }
+  function total(rows, b) { var t = { type: 'Total', size: 'Total', req: {}, tot: 0, nx: 0, stk: 0, short: 0, cmd: 0, buy: 0, l30: 0, p30: 0 }; b.us.forEach(function (u) { t.req[u] = 0; });
+    rows.forEach(function (r) { b.us.forEach(function (u) { t.req[u] += r.req[u]; }); t.tot += r.tot; t.nx += r.nx || 0; t.l30 += r.l30 || 0; t.p30 += r.p30 || 0; ['stk', 'short', 'buy'].forEach(function (f) { t[f] = add(t[f], r[f]); }); t.cmd = r.cmd === null ? null : add(t.cmd, pos(r.cmd)); }); return t; }
   function scopeName() { return F.scope === 'ALL' ? 'All factories + EMB' : F.scope === 'DEPT' ? 'Departments usage (' + dept.join(', ') + ')' : F.scope === 'EMB' ? 'EMB' : F.scope; }
   function title() { return 'Needle planning - ' + scopeName() + (F.scope === 'DEPT' ? ' - last ' + days + ' days' : F.scope === 'EMB' ? ' - monthly plan' : ' - ' + ml(F.mon)); }
   function notes() {
     var e = 'EMB has no style plan or stock sheet: its monthly plan is the average monthly needle use of the last ' + EDAYS + ' days (needles replaced on the EMB machines), and it draws from CMD stock.';
     if (F.scope === 'DEPT') return 'Departments have no needle plan or stock sheet. The figures are needles actually replaced in the last ' + days + ' days (from the needle issue entries). To buy = used less CMD stock; CMD stock is shared with the factories.';
-    if (F.scope === 'EMB') return e + ' To buy = monthly plan less CMD stock. CMD stock is shared: use All factories + EMB before buying.';
+    if (F.scope === 'EMB') return e + ' To buy = this month\'s plan + next month\'s plan (CMD reserve) less CMD stock. CMD stock is shared: use All factories + EMB before buying.';
     return 'Requirement: needle plan for the whole month (NT_Req), rounded up to whole needles. Stock: today\'s live stock; negative stock counts as 0. Short = requirement less that unit\'s own stock, unit by unit.' +
-      (F.scope === 'ALL' && EMBON ? ' ' + e : '') + (LOCK ? '' : ' To buy = short less CMD stock.' + (F.scope === 'ALL' ? '' : ' CMD stock is shared: use All factories + EMB before buying.'));
+      (F.scope === 'ALL' && EMBON ? ' ' + e : '') + (LOCK ? '' : ' To buy = short + next month\'s requirement (' + ml(nextMon(F.mon)) + ', kept in CMD as reserve) less CMD stock - so a needle that CMD has run out of is bought even when the factories still hold this month\'s need.' + (F.scope === 'ALL' ? '' : ' CMD stock is shared: use All factories + EMB before buying.'));
   }
 
   // same needle system and size in another brand (FFG / SAN10 / RG ...) that is in stock
@@ -264,7 +268,7 @@ tr.tot td{font-weight:700;background:#EEF2F7}
     var bad = ck.filter(function (x) { return x[0] === 'bad'; }).length;
     h += '<div class="chk nop"><h3>Data check before ordering - ' + (bad ? bad + ' issue' + (bad > 1 ? 's' : '') + ' to look at' : 'no stock or plan errors found') + '</h3><ul>' +
       (ck.length ? ck.map(function (x) { return '<li class="' + (x[0] === 'bad' ? 'bad' : '') + '">' + esc(x[1]) + '</li>'; }).join('') : '<li class="ok">Stock is up to date, no negative stock, every planned needle is in a stock sheet.</li>') + '</ul></div>';
-    h += '<div class="ptitle">' + esc(title()) + '</div><div class="kpis">' + c.filter(function (x) { return ['tot', 'stk', 'short', 'cmd', 'buy'].indexOf(x[1]) > -1; }).map(function (x) { var v = t[x[1]]; return '<div class="kpi"><span>' + esc(x[0]) + '</span><b>' + (v === null ? '-' : n0(v)) + '</b></div>'; }).join('') + '</div>';
+    h += '<div class="ptitle">' + esc(title()) + '</div><div class="kpis">' + c.filter(function (x) { return ['tot', 'stk', 'short', 'nx', 'cmd', 'buy'].indexOf(x[1]) > -1; }).map(function (x) { var v = t[x[1]]; return '<div class="kpi"><span>' + esc(x[0]) + '</span><b>' + (v === null ? '-' : n0(v)) + '</b></div>'; }).join('') + '</div>';
     h += '<div class="card"><div class="tw"><table><thead><tr>' + c.map(function (x) { return '<th class="' + (x[1] === 'type' || x[1] === 'size' ? 'l' : '') + '">' + esc(x[0]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) { return '<tr>' + c.map(function (x) { return cell(r, x[1]); }).join('') + '</tr>'; }).join('') + '<tr class="tot">' + c.map(function (x, i) { return i && (x[1] === 'type' || x[1] === 'size') ? '<td></td>' : cell(t, x[1]); }).join('') + '</tr>' : '<tr><td class="l" colspan="' + c.length + '">Nothing to show.</td></tr>') +
       '</tbody></table></div><div class="note">' + esc(notes()) + '</div></div>';
@@ -315,9 +319,9 @@ tr.tot td{font-weight:700;background:#EEF2F7}
     var showBuy = !LOCK || MYDEPT;
     var oc = [['Sl. No', 'sl'], ['Needle type', 'type'], ['Size', 'size'], [F.scope === 'EMB' ? 'Monthly plan' : F.scope === 'DEPT' ? 'Used (' + days + ' days)' : 'Total requirement', 'tot']];
     if (!b.isD && !b.isE) oc.push(['Factory stock', 'stk'], ['Short', 'short']);
-    if (showBuy) oc.push(['CMD stock', 'cmd'], ['To buy', 'buy']);
+    if (showBuy) { if (!b.isD) oc.push(['Next month req (CMD reserve)', 'nx']); oc.push(['CMD stock', 'cmd'], ['To buy', 'buy']); }
     head(ws, 'NEEDLE REQUIREMENT & PURCHASE PLAN', sub, oc.length);
-    var k = [['Total requirement', t.tot]]; if (!b.isD && !b.isE) k.push(['Factory stock', t.stk], ['Short', t.short]); if (showBuy) k.push(['CMD stock', t.cmd], ['To buy', t.buy]);
+    var k = [['Total requirement', t.tot]]; if (!b.isD && !b.isE) k.push(['Factory stock', t.stk], ['Short', t.short]); if (showBuy) { if (!b.isD) k.push(['Next month reserve', t.nx]); k.push(['CMD stock', t.cmd], ['To buy', t.buy]); }
     k.forEach(function (x, i) { var a = ws.getCell(4, i + 1), v = ws.getCell(5, i + 1); a.value = x[0]; a.font = { bold: true, size: 9, color: { argb: 'FF475569' } }; a.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREY } }; a.border = bd();
       v.value = x[1] === null ? '-' : x[1]; v.numFmt = '#,##0'; v.font = { bold: true, size: 13, color: { argb: x[0] === 'To buy' || x[0] === 'Short' ? 'FFB91C1C' : NAVY } }; v.border = bd(); });
     var list = showBuy ? all.filter(function (r) { return (b.isD ? r.short : r.buy) > 0; }) : all.filter(function (r) { return r.short > 0; });
