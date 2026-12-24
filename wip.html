@@ -83,7 +83,7 @@ td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:no
   }
   /* per row: cutting WIP = cut - loaded (FCR cut vs DPR loading); sewing WIP = loaded - stitched. Negative or missing = data gap (not added to totals). */
   function calc(x) {
-    var noLoad = !x.load && x.pro > 0;
+    var noLoad = x.src !== 'FSR' && !x.load && x.pro > 0;
     x.cw = x.cut == null || noLoad ? null : x.cut - x.load; x.cg = x.cut == null ? 'no FCR cut' : noLoad ? 'no loading in DPR' : x.cw < 0 ? 'loaded > cut' : '';
     x.sw = noLoad ? null : x.load - x.pro; x.sg = noLoad ? 'no loading in DPR' : x.sw < 0 ? 'stitched > loaded' : '';
     return x;
@@ -117,7 +117,7 @@ td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:no
         r += '<tr class="gS' + (sOp ? ' open' : '') + '" data-sb="' + esc(b.n) + '" data-s="' + esc(key) + '" style="--pc:' + pc + (bOp ? '' : ';display:none') + '"><td class="l"><span class="car">&#9656;</span><b>' + esc(s.s) + '</b><span class="u">' + esc(s.u) + '</span><span class="meta">' + s.C.length + ' colour' + (s.C.length > 1 ? 's' : '') + '</span></td>' + cells(s.T, s.T.gap ? s.T.gap + ' gap' + (s.T.gap > 1 ? 's' : '') : '') + '<td class="n"></td></tr>';
         s.C.slice().sort(function (x, y) { return ((cut ? y.cw : y.sw) || 0) - ((cut ? x.cw : x.sw) || 0); }).forEach(function (x) {
           var w = cut ? x.cw : x.sw, g = cut ? x.cg : x.sg, id = (x.ids || [])[0];
-          r += '<tr class="gC' + (id ? ' lk' : '') + '" data-ss="' + esc(key) + '"' + (id ? ' data-id="' + esc(id) + '" title="Open the FCR & cut log"' : '') + ' style="--pc:' + pc + (sOp ? '' : ';display:none') + '"><td class="l"><b>' + esc(x.c) + '</b><span class="meta">DPR ' + esc(x.last.slice(8) + '-' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.last.slice(5, 7) - 1]) + (id ? ' · FCR ›' : '') + '</span></td>' +
+          r += '<tr class="gC' + (id ? ' lk' : '') + '" data-ss="' + esc(key) + '"' + (id ? ' data-id="' + esc(id) + '" title="Open the FCR & cut log"' : '') + ' style="--pc:' + pc + (sOp ? '' : ';display:none') + '"><td class="l"><b>' + esc(x.c) + '</b><span class="meta">' + (x.src === 'FSR' ? 'FSR ' : 'DPR ') + esc(x.last.slice(8) + '-' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.last.slice(5, 7) - 1]) + (id ? ' · FCR ›' : '') + '</span></td>' +
             (cut ? '<td class="n">' + (x.cut == null ? '–' : n0(x.cut)) + '</td><td class="n">' + n0(x.load) + '</td>' : '<td class="n">' + n0(x.load) + '</td><td class="n">' + n0(x.pro) + '</td>') +
             '<td class="n w">' + (w == null ? '–' : (w < 0 ? '<span style="color:#FDA4AF">' + n0(w) + '</span>' : n0(w))) + (g ? '<span class="gap">' + esc(g) + '</span>' : '') + '</td><td class="n" style="font-size:11px;color:#94A3B8">' + esc(x.lines) + '</td></tr>';
         });
@@ -128,7 +128,7 @@ td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:no
       '<div class="tw"><table><thead>' + hd + '</thead><tbody>' + (h || '<tr><td class="l" style="padding:18px;color:#94A3B8">No running styles in the DPR for this factory.</td></tr>') +
       (bl.length ? '<tr class="gG"><td class="l"><b>GRAND TOTAL</b><span class="meta">' + bl.length + ' buyers' + (G.gap ? ' · ' + G.gap + ' gaps not added' : '') + '</span></td>' + cells(G, '') + '<td class="n"></td></tr>' : '') + '</tbody></table></div>' +
       '<div class="ft">' + (cut ? 'Cutting WIP = cumulative garments cut (FCR, e-Cutmax files of the style) − cumulative loaded to the lines (DPR Cum Load). ' : 'Sewing WIP = cumulative loaded (DPR Cum Load) − cumulative stitched (DPR Cum Pro), latest DPR row of each running line; the same as the DPR Line WIP. ') +
-      'Running styles = DPR entry in the last 15 days. <b style="color:#FDA4AF">Data gap</b> rows are shown but not added to the totals: ' + (cut ? '"no FCR cut" = no e-Cutmax file matched the DPR style, "loaded > cut" = DPR loading is higher than the FCR cut (old orders / loading not matching), ' : '') + '"stitched > loaded" = DPR loading not updated, "no loading in DPR" = the factory does not enter loading.</div></section>';
+      'Running styles = DPR entry in the last 15 days (TS9: FSR styles with WIP). <b style="color:#FDA4AF">Data gap</b> rows are shown but not added to the totals: ' + (cut ? '"no FCR cut" = no e-Cutmax file matched the DPR style, "loaded > cut" = DPR loading is higher than the FCR cut (old orders / loading not matching), ' : '') + '"stitched > loaded" = DPR loading not updated, "no loading in DPR" = the factory does not enter loading.</div></section>';
   }
   function show() {
     document.querySelectorAll('tr.gB').forEach(function (b) { var bo = b.classList.contains('open'), bn = b.getAttribute('data-b');
@@ -139,7 +139,8 @@ td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:no
     if (!R) return;
     $('wins').innerHTML = win('cut') + win('sew');
     var t9 = rows().filter(function (x) { return x.u === 'TS9'; }), t9n = t9.filter(function (x) { return !x.load && x.pro > 0; }).length;
-    $('n9').innerHTML = t9n && (S.fac === 'ALL' || S.fac === 'TS9') ? '<div class="note9">&#9888; TS9 does not enter loading (Today Load / Cum Load) in its DPR, so TS9 cutting and sewing WIP cannot be worked out yet (' + t9n + ' style-colours). Once TS9 fills loading in the DPR, it appears here automatically.</div>' : '';
+    var f9 = R.fsrDay && t9.some(function (x) { return x.src === 'FSR'; }) && (S.fac === 'ALL' || S.fac === 'TS9');
+    $('n9').innerHTML = f9 ? '<div class="note9" style="color:#A5F3FC;background:rgba(34,211,238,.07);border-color:rgba(34,211,238,.4)">&#9432; TS9 WIP comes from the TS9 FSR report (cutting cum, loading cum, stitching cum) of ' + esc(R.fsrDay.slice(8) + '-' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+R.fsrDay.slice(5, 7) - 1]) + ', because TS9 does not enter loading in its DPR. Upload the newest TS9 FSR to the "TSPL FSR Upload" Drive folder to update it.</div>' : t9n && (S.fac === 'ALL' || S.fac === 'TS9') ? '<div class="note9">&#9888; TS9 does not enter loading (Today Load / Cum Load) in its DPR, so TS9 cutting and sewing WIP cannot be worked out yet (' + t9n + ' style-colours). Once TS9 fills loading in the DPR, it appears here automatically.</div>' : '';
     $('tree').innerHTML = S.kind ? tree(S.kind) : '';
   }
   $('wins').onclick = function (e) { var w = e.target.closest('[data-k]'); if (!w) return; var k = w.getAttribute('data-k'); S.kind = S.kind === k ? '' : k; render(); if (S.kind) setTimeout(function () { $('tree').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); };

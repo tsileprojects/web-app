@@ -37,8 +37,8 @@ header{display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wra
 @keyframes p{70%{box-shadow:0 0 0 10px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
 .big{font-size:64px;font-weight:900;line-height:1;margin:12px 0 4px;background:linear-gradient(90deg,#fff,#A5F3FC 50%,#C4B5FD);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
 .lbl{color:var(--mut);font-size:12px;letter-spacing:.22em;text-transform:uppercase}
-.sub{display:flex;gap:26px;margin-top:16px;flex-wrap:wrap}.sub div b{display:block;font-size:22px}.sub div span{font-size:11px;color:var(--mut);letter-spacing:.15em;text-transform:uppercase}
-.sub div.click{cursor:pointer}.sub div.wipT b{background:linear-gradient(90deg,#FB923C,#F472B6,#A78BFA);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.12em}.sub div.wipT{position:relative;padding:4px 12px;border-radius:12px;border:1px solid rgba(251,146,60,.35);background:rgba(251,146,60,.07);box-shadow:0 0 24px -8px rgba(244,114,182,.5)}.sub div.click:hover b{color:var(--c1)}
+.sub{display:grid;grid-template-columns:repeat(3,max-content);column-gap:40px;row-gap:22px;margin-top:16px}.sub div b{display:block;font-size:22px}.sub div span{font-size:11px;color:var(--mut);letter-spacing:.15em;text-transform:uppercase}
+.sub div.click{cursor:pointer}.sub div.wipT b{background:linear-gradient(90deg,#FB923C,#F472B6,#A78BFA);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.12em}.sub div.wipT{position:relative}.sub div.wipT span{color:#F9A8D4;font-weight:800;letter-spacing:.3em}.sub div.click:hover b{color:var(--c1)}
 .up{color:var(--ok)}.dn{color:var(--bad)}.wa{color:var(--gold)}
 svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.sub{max-width:58%}
 .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:18px;align-items:center}
@@ -108,7 +108,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 @media(max-width:1200px){.hero,.bot{grid-template-columns:1fr}.row3{grid-template-columns:repeat(3,1fr)}.search{width:220px}}
 @media(max-width:700px){.row3{grid-template-columns:1fr 1fr}.big{font-size:46px}.nav{display:none}.search{display:none}.gauges{grid-template-columns:1fr 1fr 1fr;padding:10px}}
 </style>
-<script src="js/fresh.js" data-ver="20261224g"></script>
+<script src="js/fresh.js" data-ver="20261224h"></script>
 </head>
 <body><div class="bg"></div><div class="grd"></div>
 <div class="wrap">
@@ -235,7 +235,8 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     $('subs').innerHTML = '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.tot) : '…') + '</b><span>Garments cut' + (EC && EC.d1 ? ' · ' + dmy(EC.d1) : '') + '</span></div>' +
       '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.aw) : '…') + '</b><span>After wash</span></div>' +
       '<div class="click" data-go="report.html"><b>' + p1(eff) + '</b><span>Efficiency · ' + (KP ? dmy(KP.effDate) : '') + '</span></div>' +
-      '<div class="click" data-go="fsa.html"><b>' + (fp + ff ? fp + ' / ' + ff : '–') + '</b><span>FSA pass / fail · month</span></div>';
+      '<div class="click" data-go="fsa.html"><b>' + (fp + ff ? fp + ' / ' + ff : '–') + '</b><span>FSA pass / fail · month</span></div>' +
+      (ONLY ? '' : '<div class="click wipT" data-wip="1" title="Cutting WIP + Sewing WIP · click to open"><b>' + (WT ? n0(WT.c + WT.s) : '…') + '</b><span>WIP</span></div>');
     // hero area: cumulative pcs by hour
     if (hrs.length) {
       var cum = [], s = 0; hrs.forEach(function (h, i) { if (i < Math.max(hd, 1)) { s += h; cum.push(s); } });
@@ -303,13 +304,14 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   $('facs').addEventListener('click', function (e) { var f = e.target.closest('[data-u]'); if (f) location.href = 'report.html?unit=' + f.getAttribute('data-u'); });
 
   // ---------- data ----------
+  setTimeout(function () { if (!ONLY) loadW(); }, 1500); setInterval(function () { if (!ONLY && !document.hidden) loadW(); }, 300000);
   function loadK() { jsonp({ action: 'kpis' }, function (r) { if (r && r.ok) { KP = r; render(); } else if (!KP) setTimeout(loadK, 60000); }); }
   function loadT() { jsonp({ action: 'today', fresh: 1 }, function (r) { if (r) { TD = r; render(); } }, 90000); }
   function loadE() { jsonp({ action: 'ecm_day' }, function (r) { if (r && r.ok) { EC = r; render(); } }); }
   /* 24-Dec-2026 (Mr. Basan): WIP tile -> cutting WIP (cut - loaded) and sewing WIP (loaded - stitched), wip.html in the overlay */
   var WT = null;
   function loadW() { jsonp({ action: 'wip_dash' }, function (r) { if (!r || !r.ok) return; var c = 0, sw = 0;
-    (r.rows || []).forEach(function (x) { var noL = !x.load && x.pro > 0; if (x.cut != null && !noL && x.cut - x.load >= 0) c += x.cut - x.load; if (!noL && x.load - x.pro >= 0) sw += x.load - x.pro; });
+    (r.rows || []).forEach(function (x) { var noL = x.src !== 'FSR' && !x.load && x.pro > 0; if (x.cut != null && !noL && x.cut - x.load >= 0) c += x.cut - x.load; if (!noL && x.load - x.pro >= 0) sw += x.load - x.pro; });
     WT = { c: c, s: sw }; render(); }, 90000); }
   function openWip(kind) { $('ovT').textContent = 'WIP · CUTTING & SEWING'; $('ovF').src = 'wip.html?embed=1' + (kind ? '&kind=' + kind : '') + (/[?&]from=app\b/.test(location.search) ? '&from=app' : ''); $('ov').classList.add('on'); }
   render(); loadK(); loadT(); loadE();
