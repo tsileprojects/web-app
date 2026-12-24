@@ -8,40 +8,57 @@
 <link rel="icon" href="img/tsilfaviconn.png" type="image/png" sizes="32x32">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:#F4F6FA;color:#0F172A;font-size:14px}
-header{background:#0B2545;color:#fff;padding:12px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-header h1{margin:0;font-size:18px}header .sub{font-size:12px;color:#CBD5E1;margin-top:2px}
-.hb{height:38px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
-.hb.gold{background:#C8962E;border-color:#C8962E;color:#0B2545}
-.hb:disabled{opacity:.5;cursor:default}
-.bar{background:#fff;border-bottom:1px solid #E2E8F0;padding:10px 22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.lbl{font-size:12px;font-weight:700;color:#475569;text-transform:uppercase}
-select,input{height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:inherit;background:#fff}
-.seg{display:flex;gap:4px;background:#EEF2F7;padding:4px;border-radius:10px}
-.seg button{height:34px;padding:0 12px;border:0;border-radius:8px;background:transparent;font:inherit;font-weight:600;color:#334155;cursor:pointer}
-.seg button.on{background:#0B2545;color:#fff}
-main{padding:16px 22px 40px}
-.kpis{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}
-.kpi{background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:12px 16px;min-width:150px}
-.kpi b{display:block;font-size:24px;margin-top:4px}.kpi span{font-size:12px;color:#475569;font-weight:700;text-transform:uppercase}
-.card{background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px}
-.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
-th{font-size:12px;color:#475569;text-align:right;padding:8px;border-bottom:2px solid #E2E8F0;white-space:nowrap}
-td{padding:8px;border-bottom:1px solid #E2E8F0;text-align:right;white-space:nowrap}
-th.l,td.l{text-align:left}
-tr.tot td{font-weight:700;background:#EEF2F7}
-.r{color:#B91C1C;font-weight:700}.z{color:#94A3B8}
-.warn{background:#FEF3C7;border:1px solid #FCD34D;border-radius:8px;padding:10px 12px;margin-bottom:12px}
-.note{font-size:12px;color:#475569;margin-top:10px;line-height:1.5}
-.load{padding:60px;text-align:center;color:#475569}
+:root{--ink:#E7ECF5;--mute:#8A9BB8;--line:rgba(148,163,184,.16);--cy:#22D3EE;--vi:#A78BFA;--pk:#F472B6;--gr:#34D399;--am:#FBBF24;--rd:#FB7185;--gold:#E8B04B}
+body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:#050913;color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(1000px 520px at 0% -10%,rgba(34,211,238,.16),transparent 60%),radial-gradient(900px 520px at 100% 0%,rgba(167,139,250,.18),transparent 60%),radial-gradient(800px 500px at 50% 120%,rgba(232,176,75,.10),transparent 60%),linear-gradient(180deg,#050913,#070D1D 60%,#050913)}
+header{position:sticky;top:0;z-index:20;background:rgba(6,11,24,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:12px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:19px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}header h1 i{font-style:normal;background:linear-gradient(90deg,var(--cy),var(--vi),var(--pk));-webkit-background-clip:text;background-clip:text;color:transparent}
+header .sub{font-size:11.5px;color:var(--mute);margin-top:3px}header .sub:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gr);box-shadow:0 0 10px var(--gr);margin-right:7px;vertical-align:1px;animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.35}}
+.hb{height:38px;padding:0 15px;border-radius:10px;border:1px solid rgba(148,163,184,.3);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .2s}
+.hb:hover{border-color:var(--cy);box-shadow:0 0 18px -6px var(--cy)}
+.hb.gold{background:linear-gradient(90deg,#E8B04B,#F59E0B);border-color:transparent;color:#120B00}
+.hb:disabled{opacity:.45;cursor:default;box-shadow:none}
+.bar{padding:14px 22px 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lbl{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.14em}
+select,input{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:rgba(15,23,42,.8);color:var(--ink)}
+select option{background:#0B1328}input::placeholder{color:#64748B}
+.seg{display:flex;gap:4px;background:rgba(255,255,255,.04);border:1px solid var(--line);padding:4px;border-radius:12px}
+.seg button{height:32px;padding:0 13px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:700;color:#A8B5CC;cursor:pointer}
+.seg button.on{background:linear-gradient(90deg,var(--cy),var(--vi));color:#05101F}
+label{color:#C5D0E2}
+main{padding:12px 22px 40px;max-width:1700px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px}
+.kpi{position:relative;overflow:hidden;border-radius:18px;padding:16px 18px 14px;border:1px solid var(--line);background:linear-gradient(150deg,rgba(15,23,42,.92),rgba(8,13,28,.92));--ac:var(--cy)}
+.kpi:before{content:"";position:absolute;inset:0;background:radial-gradient(260px 120px at 100% 0%,color-mix(in srgb,var(--ac) 30%,transparent),transparent 70%);pointer-events:none}
+.kpi:after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ac);box-shadow:0 0 14px var(--ac)}
+.kpi span{position:relative;font-size:10.5px;color:var(--ac);font-weight:900;text-transform:uppercase;letter-spacing:.16em}
+.kpi b{position:relative;display:block;font-size:34px;font-weight:900;margin-top:6px;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 26px color-mix(in srgb,var(--ac) 55%,transparent)}
+.kpi.k-tot{--ac:#22D3EE}.kpi.k-stk{--ac:#A78BFA}.kpi.k-cmd{--ac:#60A5FA}.kpi.k-buy{--ac:#FB7185}.kpi.k-nx{--ac:#E8B04B}.kpi.k-con{--ac:#34D399}
+.kpi.k-buy{border-color:rgba(251,113,133,.45);box-shadow:0 20px 50px -24px rgba(251,113,133,.7)}
+.card{border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#060B18,#0B1328 55%,#0A0F1F);border:1px solid rgba(148,163,184,.18);box-shadow:0 24px 60px -24px rgba(2,6,23,.9)}
+.tw{overflow:auto;max-height:72vh}table{width:100%;border-collapse:separate;border-spacing:0}
+th{position:sticky;top:0;z-index:2;background:#0A1124;font-size:10.5px;color:#94A3B8;text-align:right;padding:11px 12px;border-bottom:1px solid rgba(148,163,184,.22);white-space:nowrap;text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.07);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:#CBD5E1}
+tbody tr:hover td{background:rgba(34,211,238,.05)}
+th.l,td.l{text-align:left}td.l b{color:#F1F5F9}
+th.c-buy{color:#FDA4AF}th.c-nx{color:#F5C46B}th.c-con{color:#6EE7B7}th.c-cmd{color:#93C5FD}
+th.fx,td.fx{cursor:pointer}th.fx{color:#C4B5FD}th.fx .car{display:inline-block;margin-left:6px;transition:transform .2s;color:#C4B5FD}th.fx.open .car{transform:rotate(180deg)}
+td.fx{color:#DDD6FE;font-weight:700}td.fx:hover{background:rgba(167,139,250,.14)!important}
+th.sx{background:#120F2A;color:#C4B5FD}td.sx{background:rgba(167,139,250,.06);color:#C7BFF0}
+td.buy b{display:inline-block;min-width:52px;padding:3px 10px;border-radius:8px;background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.45);color:#FECDD3;font-weight:900}
+tr.tot td{position:sticky;bottom:0;font-weight:900;background:#0F2A4D;color:#fff;border-top:1px solid rgba(34,211,238,.5)}
+.r{color:#FDA4AF;font-weight:800}.z{color:#475569}
+.warn{background:rgba(251,191,36,.08);border:1px dashed rgba(251,191,36,.5);color:#FDE68A;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.note{font-size:12px;color:var(--mute);padding:12px 16px 16px;line-height:1.6;border-top:1px solid rgba(148,163,184,.1)}
+.load{padding:80px;text-align:center;color:var(--mute);letter-spacing:.2em;text-transform:uppercase;font-weight:800}
 .ptitle{display:none}
-.chk{background:#fff;border:1px solid #E2E8F0;border-left:4px solid #C8962E;border-radius:10px;padding:10px 14px;margin-bottom:12px}
-.chk h3{margin:0 0 6px;font-size:13px}.chk ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6}.chk li.bad{color:#B91C1C}.chk li.ok{color:#15803D}
+.chk{border-radius:16px;padding:12px 16px;margin-bottom:16px;background:linear-gradient(150deg,rgba(15,23,42,.9),rgba(8,13,28,.9));border:1px solid var(--line);border-left:3px solid var(--gold);max-height:150px;overflow:auto}
+.chk h3{margin:0 0 6px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}.chk ul{margin:0;padding-left:18px;font-size:12px;line-height:1.6;color:#B6C2D6}.chk li.bad{color:#FDA4AF}.chk li.ok{color:#6EE7B7}
 
 @media print{
  @page{size:A4 landscape;margin:8mm}
  header,.bar,.nop{display:none!important}
- body{background:#fff;font-size:10px}main{padding:0}
+ body{background:#fff!important;color:#000;font-size:10px}body:before{display:none}main{padding:0}.card,.kpi{background:#fff!important;box-shadow:none}th,td{color:#000!important;background:#fff!important;position:static!important}.kpi b,.kpi span{color:#000!important;text-shadow:none}td.buy b{background:none;border:0;color:#000;padding:0}
  .ptitle{display:block;font-size:15px;font-weight:700;margin-bottom:6px}
  .card,.kpi{border:0;padding:0}.kpis{gap:24px;margin-bottom:8px}.kpi b{font-size:14px;margin:0}
  .tw{overflow:visible}th,td{padding:3px 4px;border:1px solid #999}thead{display:table-header-group}tr{break-inside:avoid}
@@ -51,7 +68,7 @@ tr.tot td{font-weight:700;background:#EEF2F7}
 <body>
 <header>
  <div style="display:flex;gap:14px;align-items:center"><a id="tsplHomeBtn" class="hb gold" href="main_ho.html">&#8962; Home</a>
- <div><h1>Needle Planning</h1><div class="sub" id="sub">Loading&hellip;</div></div></div>
+ <div><h1>Needle <i>Planning</i></h1><div class="sub" id="sub">Loading&hellip;</div></div></div>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="hb" id="btnPrint" type="button" disabled>Print</button><button class="hb gold" id="btnXls" type="button" disabled>Download Excel</button><button class="hb" id="btnRefresh" type="button">Refresh</button></div>
 </header>
 <div class="bar">
@@ -59,7 +76,7 @@ tr.tot td{font-weight:700;background:#EEF2F7}
  <label class="lbl" for="msel" id="mlbl">Month</label><select id="msel"></select>
  <div class="seg" id="view" role="group" aria-label="View"><button type="button" data-v="both" class="on">Type + size</button><button type="button" data-v="type">Type wise</button><button type="button" data-v="size">Size wise</button></div>
  <input id="q" type="search" placeholder="Search needle or size">
- <label><input id="only" type="checkbox" style="height:auto"> Only to buy / short</label>
+ <label><input id="only" type="checkbox" style="height:auto"> Only to buy</label>
 </div>
 <main id="app"><div class="load">Loading needle planning&hellip;</div></main>
 <script src="security.js"></script>
@@ -183,17 +200,18 @@ tr.tot td{font-weight:700;background:#EEF2F7}
     us.forEach(function (u) { var m = isD ? U[u] : u === 'EMB' ? (E && E.plan) : (P[u] || {})[F.mon]; Object.keys(m || {}).forEach(function (k) { all[k] = 1; });
       if (!isD && u !== 'EMB') Object.keys((P[u] || {})[nextMon(F.mon)] || {}).forEach(function (k) { all[k] = 1; }); });
     Object.keys(all).forEach(function (k) {
-      var s = split(k), r = { key: k, type: s.type, size: sizeName(s), nm: parseFloat(s.nm) || 0, req: {}, tot: 0, nx: 0, con: 0, stk: 0, short: 0, cmd: stockOf('CMD', k), unk: false };
+      var s = split(k), r = { key: k, type: s.type, size: sizeName(s), nm: parseFloat(s.nm) || 0, req: {}, st: {}, tot: 0, nx: 0, con: 0, stk: 0, short: 0, cmd: stockOf('CMD', k), unk: false };
       if (isE) { r.l30 = (E.last[k] || 0); r.p30 = (E.prev[k] || 0); }
       us.forEach(function (u) {
         var q = isD ? ((U[u] || {})[k] || 0) : reqOf(u, k);
         r.req[u] = q; r.tot += q; if (isD) return; r.nx += nxOf(u, k); r.con += u === 'EMB' ? ((E && E.last[k]) || 0) : ((CU[u] || {})[k] || 0);
         var st = stockOf(u, k); if (st === null) { r.unk = true; return; }
-        r.stk += pos(st); r.short += Math.max(0, q - pos(st));
+        r.st[u] = pos(st); r.stk += pos(st);
       });
       if (!r.tot && !r.nx) return;
-      if (isD) r.short = r.tot;                                              // departments have no stock sheet: they draw from CMD
-      r.buy = r.unk || r.cmd === null ? null : Math.max(0, r.short - pos(r.cmd));   /* next month req is shown for reference only, not added to To buy */
+      /* 24-Dec-2026 (Rahul): simple rule - To buy = total requirement - factory stock - CMD stock (next month req and consumption are for reference) */
+      r.short = isD ? r.tot : Math.max(0, r.tot - r.stk);                    // departments have no stock sheet: they draw from CMD
+      r.buy = r.unk || r.cmd === null ? null : Math.max(0, r.tot - (isD ? 0 : r.stk) - pos(r.cmd));
       if (r.unk) { r.stk = null; r.short = null; }
       rows.push(r);
     });
@@ -205,8 +223,8 @@ tr.tot td{font-weight:700;background:#EEF2F7}
     if (view !== 'both') {
       var g = {}; rows.forEach(function (r) {
         var k = view === 'type' ? r.type : r.size, x = g[k];
-        if (!x) { x = g[k] = { type: view === 'type' ? k : '', size: view === 'size' ? k : '', nm: r.nm, req: {}, tot: 0, nx: 0, con: 0, stk: 0, short: 0, cmd: 0, buy: 0, l30: 0, p30: 0 }; b.us.forEach(function (u) { x.req[u] = 0; }); }
-        b.us.forEach(function (u) { x.req[u] += r.req[u]; }); x.tot += r.tot; x.nx += r.nx || 0; x.con += r.con || 0; x.l30 += r.l30 || 0; x.p30 += r.p30 || 0;
+        if (!x) { x = g[k] = { type: view === 'type' ? k : '', size: view === 'size' ? k : '', nm: r.nm, req: {}, st: {}, tot: 0, nx: 0, con: 0, stk: 0, short: 0, cmd: 0, buy: 0, l30: 0, p30: 0 }; b.us.forEach(function (u) { x.req[u] = 0; }); }
+        b.us.forEach(function (u) { x.req[u] += r.req[u]; x.st[u] = (x.st[u] || 0) + (r.st[u] || 0); }); x.tot += r.tot; x.nx += r.nx || 0; x.con += r.con || 0; x.l30 += r.l30 || 0; x.p30 += r.p30 || 0;
         ['stk', 'short', 'buy'].forEach(function (f) { x[f] = add(x[f], r[f]); }); x.cmd = r.cmd === null ? null : add(x.cmd, pos(r.cmd));
       });
       rows = Object.keys(g).map(function (k) { return g[k]; });
@@ -220,23 +238,24 @@ tr.tot td{font-weight:700;background:#EEF2F7}
     else {
       if (b.isD || b.us.length > 1) b.us.forEach(function (u) { c.push([u + (b.isD ? ' used' : ' req'), 'u:' + u]); });
       c.push([b.isD ? 'Total used (' + days + ' days)' : 'Total requirement', 'tot']);
-      if (!b.isD) { c.push(['Factory stock', 'stk']); c.push(['Short', 'short']); }
+      if (!b.isD) { c.push(['Factory stock', 'stk']); if (FX) b.us.forEach(function (u) { if (u !== 'EMB') c.push([u + ' stock', 's:' + u]); }); }
     }
     if (!LOCK || MYDEPT) { c.push(['CMD stock', 'cmd']); c.push(['To buy', 'buy']); }
     if (!b.isD) { c.push([(b.isE ? 'Next month plan' : 'Next month req') + ' (CMD reserve)', 'nx']); c.push(['Consumption (last ' + days + ' days)', 'con']); }
     return c;
   }
-  function val(r, k) { return k.indexOf('u:') === 0 ? r.req[k.slice(2)] : r[k]; }
-  function total(rows, b) { var t = { type: 'Total', size: 'Total', req: {}, tot: 0, nx: 0, con: 0, stk: 0, short: 0, cmd: 0, buy: 0, l30: 0, p30: 0 }; b.us.forEach(function (u) { t.req[u] = 0; });
-    rows.forEach(function (r) { b.us.forEach(function (u) { t.req[u] += r.req[u]; }); t.tot += r.tot; t.nx += r.nx || 0; t.con += r.con || 0; t.l30 += r.l30 || 0; t.p30 += r.p30 || 0; ['stk', 'short', 'buy'].forEach(function (f) { t[f] = add(t[f], r[f]); }); t.cmd = r.cmd === null ? null : add(t.cmd, pos(r.cmd)); }); return t; }
+  var FX = false;   /* factory stock expanded to factory-wise columns */
+  function val(r, k) { return k.indexOf('u:') === 0 ? r.req[k.slice(2)] : k.indexOf('s:') === 0 ? (r.st ? r.st[k.slice(2)] || 0 : 0) : r[k]; }
+  function total(rows, b) { var t = { type: 'Total', size: 'Total', req: {}, st: {}, tot: 0, nx: 0, con: 0, stk: 0, short: 0, cmd: 0, buy: 0, l30: 0, p30: 0 }; b.us.forEach(function (u) { t.req[u] = 0; });
+    rows.forEach(function (r) { b.us.forEach(function (u) { t.req[u] += r.req[u]; t.st[u] = (t.st[u] || 0) + ((r.st || {})[u] || 0); }); t.tot += r.tot; t.nx += r.nx || 0; t.con += r.con || 0; t.l30 += r.l30 || 0; t.p30 += r.p30 || 0; ['stk', 'short', 'buy'].forEach(function (f) { t[f] = add(t[f], r[f]); }); t.cmd = r.cmd === null ? null : add(t.cmd, pos(r.cmd)); }); return t; }
   function scopeName() { return F.scope === 'ALL' ? 'All factories + EMB' : F.scope === 'DEPT' ? 'Departments usage (' + dept.join(', ') + ')' : F.scope === 'EMB' ? 'EMB' : F.scope; }
   function title() { return 'Needle planning - ' + scopeName() + (F.scope === 'DEPT' ? ' - last ' + days + ' days' : F.scope === 'EMB' ? ' - monthly plan' : ' - ' + ml(F.mon)); }
   function notes() {
     var e = 'EMB has no style plan or stock sheet: its monthly plan is the average monthly needle use of the last ' + EDAYS + ' days (needles replaced on the EMB machines), and it draws from CMD stock.';
     if (F.scope === 'DEPT') return 'Departments have no needle plan or stock sheet. The figures are needles actually replaced in the last ' + days + ' days (from the needle issue entries). To buy = used less CMD stock; CMD stock is shared with the factories.';
     if (F.scope === 'EMB') return e + ' To buy = monthly plan less CMD stock. Next month plan and consumption are shown for reference. CMD stock is shared: use All factories + EMB before buying.';
-    return 'Requirement: needle plan for the whole month (needle calc sheet), rounded up to whole needles. Stock: today\'s live stock; negative stock counts as 0. Short = requirement less that unit\'s own stock, unit by unit.' +
-      (F.scope === 'ALL' && EMBON ? ' ' + e : '') + (LOCK ? '' : ' To buy = short less CMD stock.') + ' Next month req (' + ml(nextMon(F.mon)) + ') is what CMD should keep in reserve, and Consumption is the needles actually replaced on the lines in the last ' + days + ' days (needle issue entries) - both for reference, not added to To buy.' + (LOCK ? '' : '' + (F.scope === 'ALL' ? '' : ' CMD stock is shared: use All factories + EMB before buying.'));
+    return 'Requirement: needle plan for the whole month (needle calc sheet), rounded up to whole needles. Stock: today\'s live stock; negative stock counts as 0. Factory stock = all factories together (click it for factory-wise stock).' +
+      (F.scope === 'ALL' && EMBON ? ' ' + e : '') + (LOCK ? '' : ' To buy = total requirement - factory stock - CMD stock.') + ' Next month req (' + ml(nextMon(F.mon)) + ') is what CMD should keep in reserve, and Consumption is the needles actually replaced on the lines in the last ' + days + ' days (needle issue entries) - both for reference, not added to To buy.' + (LOCK ? '' : '' + (F.scope === 'ALL' ? '' : ' CMD stock is shared: use All factories + EMB before buying.'));
   }
 
   // same needle system and size in another brand (FFG / SAN10 / RG ...) that is in stock
@@ -269,13 +288,14 @@ tr.tot td{font-weight:700;background:#EEF2F7}
     $('msel').style.display = $('mlbl').style.display = F.scope === 'DEPT' || F.scope === 'EMB' ? 'none' : '';
     var b = base(), rows = filter(group(b, F.view)), c = cols(b, F.view), t = total(rows, b), ck = checks();
     function cell(r, k) { var v = val(r, k); if (k === 'type' || k === 'size') return '<td class="l">' + (v ? '<b>' + esc(v) + '</b>' : '') + '</td>'; if (v === null || v === undefined) return '<td class="z">-</td>';
-      return '<td class="' + ((k === 'short' || k === 'buy') && v > 0 || v < 0 ? 'r' : v ? '' : 'z') + '">' + n0(v) + '</td>'; }
+      if (k === 'buy' && v > 0) return '<td class="buy"><b>' + n0(v) + '</b></td>';
+      return '<td class="' + (k === 'stk' && !b.isD ? 'fx ' : k.indexOf('s:') === 0 ? 'sx ' : '') + (v < 0 ? 'r' : v ? '' : 'z') + '"' + (k === 'stk' ? ' data-fx="1" title="Click for factory-wise stock"' : '') + '>' + n0(v) + '</td>'; }
     var h = ERR.length ? '<div class="warn"><b>Not complete:</b> ' + esc(ERR.join('; ')) + '. Press Refresh before ordering.</div>' : '';
     var bad = ck.filter(function (x) { return x[0] === 'bad'; }).length;
     h += '<div class="chk nop"><h3>Data check before ordering - ' + (bad ? bad + ' issue' + (bad > 1 ? 's' : '') + ' to look at' : 'no stock or plan errors found') + '</h3><ul>' +
       (ck.length ? ck.map(function (x) { return '<li class="' + (x[0] === 'bad' ? 'bad' : '') + '">' + esc(x[1]) + '</li>'; }).join('') : '<li class="ok">Stock is up to date, no negative stock, every planned needle is in a stock sheet.</li>') + '</ul></div>';
-    h += '<div class="ptitle">' + esc(title()) + '</div><div class="kpis">' + c.filter(function (x) { return ['tot', 'stk', 'short', 'cmd', 'buy', 'nx', 'con'].indexOf(x[1]) > -1; }).map(function (x) { var v = t[x[1]]; return '<div class="kpi"><span>' + esc(x[0]) + '</span><b>' + (v === null ? '-' : n0(v)) + '</b></div>'; }).join('') + '</div>';
-    h += '<div class="card"><div class="tw"><table><thead><tr>' + c.map(function (x) { return '<th class="' + (x[1] === 'type' || x[1] === 'size' ? 'l' : '') + '">' + esc(x[0]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    h += '<div class="ptitle">' + esc(title()) + '</div><div class="kpis">' + c.filter(function (x) { return ['tot', 'stk', 'cmd', 'buy', 'nx', 'con'].indexOf(x[1]) > -1; }).map(function (x) { var v = t[x[1]]; return '<div class="kpi k-' + x[1] + '"><span>' + esc(x[0]) + '</span><b>' + (v === null ? '-' : n0(v)) + '</b></div>'; }).join('') + '</div>';
+    h += '<div class="card"><div class="tw"><table><thead><tr>' + c.map(function (x) { var fx = x[1] === 'stk' && !b.isD; return '<th class="' + (x[1] === 'type' || x[1] === 'size' ? 'l' : fx ? 'fx' + (FX ? ' open' : '') : x[1].indexOf('s:') === 0 ? 'sx' : 'c-' + x[1]) + '"' + (fx ? ' data-fx="1" title="Click for factory-wise stock"' : '') + '>' + esc(x[0]) + (fx ? '<span class="car">&#9656;</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) { return '<tr>' + c.map(function (x) { return cell(r, x[1]); }).join('') + '</tr>'; }).join('') + '<tr class="tot">' + c.map(function (x, i) { return i && (x[1] === 'type' || x[1] === 'size') ? '<td></td>' : cell(t, x[1]); }).join('') + '</tr>' : '<tr><td class="l" colspan="' + c.length + '">Nothing to show.</td></tr>') +
       '</tbody></table></div><div class="note">' + esc(notes()) + '</div></div>';
     $('app').innerHTML = h; $('btnPrint').disabled = $('btnXls').disabled = !rows.length;
@@ -324,11 +344,11 @@ tr.tot td{font-weight:700;background:#EEF2F7}
     var ws = wb.addWorksheet('Order summary', { properties: { tabColor: { argb: GOLD } } });
     var showBuy = !LOCK || MYDEPT;
     var oc = [['Sl. No', 'sl'], ['Needle type', 'type'], ['Size', 'size'], [F.scope === 'EMB' ? 'Monthly plan' : F.scope === 'DEPT' ? 'Used (' + days + ' days)' : 'Total requirement', 'tot']];
-    if (!b.isD && !b.isE) oc.push(['Factory stock', 'stk'], ['Short', 'short']);
+    if (!b.isD && !b.isE) { oc.push(['Factory stock', 'stk']); b.us.forEach(function (u) { if (u !== 'EMB') oc.push([u + ' stock', 's:' + u]); }); }
     if (showBuy) oc.push(['CMD stock', 'cmd'], ['To buy', 'buy']);
     if (!b.isD) oc.push(['Next month req (CMD reserve)', 'nx'], ['Consumption (last ' + days + ' days)', 'con']);
     head(ws, 'NEEDLE REQUIREMENT & PURCHASE PLAN', sub, oc.length);
-    var k = [['Total requirement', t.tot]]; if (!b.isD && !b.isE) k.push(['Factory stock', t.stk], ['Short', t.short]); if (showBuy) k.push(['CMD stock', t.cmd], ['To buy', t.buy]); if (!b.isD) k.push(['Next month reserve', t.nx], ['Consumption ' + days + ' d', t.con]);
+    var k = [['Total requirement', t.tot]]; if (!b.isD && !b.isE) k.push(['Factory stock', t.stk]); if (showBuy) k.push(['CMD stock', t.cmd], ['To buy', t.buy]); if (!b.isD) k.push(['Next month reserve', t.nx], ['Consumption ' + days + ' d', t.con]);
     k.forEach(function (x, i) { var a = ws.getCell(4, i + 1), v = ws.getCell(5, i + 1); a.value = x[0]; a.font = { bold: true, size: 9, color: { argb: 'FF475569' } }; a.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREY } }; a.border = bd();
       v.value = x[1] === null ? '-' : x[1]; v.numFmt = '#,##0'; v.font = { bold: true, size: 13, color: { argb: x[0] === 'To buy' || x[0] === 'Short' ? 'FFB91C1C' : NAVY } }; v.border = bd(); });
     var list = showBuy ? all.filter(function (r) { return (b.isD ? r.short : r.buy) > 0; }) : all.filter(function (r) { return r.short > 0; });
@@ -371,6 +391,7 @@ tr.tot td{font-weight:700;background:#EEF2F7}
       document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
     });
   }); });
+  $('app').addEventListener('click', function (e) { if (!e.target.closest('[data-fx]')) return; FX = !FX; render(); });   /* factory stock -> factory-wise stock */
   $('btnPrint').addEventListener('click', function () { window.print(); });
   $('btnRefresh').addEventListener('click', function () { load(true); });
   $('scope').addEventListener('change', function () { F.scope = this.value; render(); });
