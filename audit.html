@@ -94,7 +94,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 .cwG{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cwG3{grid-template-columns:1.15fr 1fr 1fr}.cwG3>.cwN:first-child{border-right:1px solid rgba(148,163,184,.18);padding-right:12px}@media(max-width:700px){.cwG3{grid-template-columns:1fr}.cwG3>.cwN:first-child{border-right:0}}.cwN{margin-top:10px}.cwL{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .cwV{font-size:40px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.cwS{font-size:12px;color:#94A3B8;margin-top:2px}.cwF{margin-top:10px;font-size:11.5px;color:#64748B;border-top:1px solid rgba(148,163,184,.15);padding-top:8px}
 </style>
-<script src="js/fresh.js" data-ver="20261224a"></script>
+<script src="js/fresh.js" data-ver="20261224b"></script>
 </head>
 <body>
 <header><div class="hw">
@@ -103,7 +103,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   <div style="display:flex;gap:8px;align-items:center"><button class="hb" id="btnXls" type="button" hidden>Download Excel</button><button class="hb" id="btnRefresh" type="button">Refresh</button><button class="hb" id="btnOut" type="button" hidden>Sign out</button></div>
 </div></header>
 <div class="bar"><div class="bw">
-  <div class="seg" id="vw" role="group" aria-label="View"><button type="button" data-v="ov" class="on">Overview</button><button type="button" data-v="day">Date-wise</button></div>
+  <div class="seg" id="vw" role="group" aria-label="View"><button type="button" data-v="ov">Overview</button><button type="button" data-v="day" class="on">Date-wise</button></div>
   <div class="seg" id="fac" role="group" aria-label="Factory"></div>
   <span id="dctl" hidden style="display:none;align-items:center;gap:8px;flex-wrap:wrap"><span class="lbl">From</span><input type="date" id="d1"><span class="lbl">To</span><input type="date" id="d2">
     <span class="seg" id="dq"><button type="button" data-dq="y">Yesterday</button><button type="button" data-dq="t">Today</button><button type="button" data-dq="7">Last 7 days</button><button type="button" data-dq="m">This month</button></span></span>
@@ -137,13 +137,14 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   var FACS = LOCK ? [LOCK] : ['ALL', 'FIPL', 'TS2', 'TS4', 'TS9', 'AP2'], STS = [['all', 'All'], ['run', 'Cutting'], ['done', 'Completed'], ['new', 'Not started']];
   var FLAG = { over: ['Over cut', 't-over'], cons: ['Cons above approved', 't-cons'], noapp: ['No approved cons', 't-noapp'], nofab: ['Fabric receipt not entered', 't-nofab'], tally: ['Fabric not tallying', 't-tally'], data: ['Check cons entry', 't-data'] };
   function FL(k) { return FLAG[k] || [k, 't-data']; }
-  var F = { fac: LOCK || 'ALL', st: 'all', days: 30, q: '', iss: false, sort: 'mod', dir: -1, view: 'ov', d1: '', d2: '', dsort: 'q', ddir: -1 };
+  var F = { fac: LOCK || 'ALL', st: 'all', days: 30, q: '', iss: false, sort: 'mod', dir: -1, view: 'day', d1: '', d2: '', dsort: 'q', ddir: -1 };
   var D = null;
   (function () {   // opened inside the Command Center (22-Dec-2026): no Home / Sign out, factory + search from the link
     var P = new URLSearchParams(location.search);
     if (P.get('embed') === '1') { document.getElementById('homeBtn').style.display = 'none'; document.getElementById('btnOut').style.display = 'none'; }
     var pf = (P.get('fac') || '').toUpperCase(); if (pf && FACS.indexOf(pf) > -1) F.fac = pf;
     var pg = P.get('gty'); if (pg && /^(aw|dc|bt|aw,dc)$/.test(pg)) { F.view = 'day'; window.__pendGty = pg; }
+    if (P.get('view') === 'ov') F.view = 'ov';   /* 24-Dec-2026 (Rahul): Date-wise is the default view; ?view=ov opens Overview */
     var pq = P.get('q'); if (pq) { F.q = pq.toLowerCase().trim(); document.getElementById('q').value = pq; }
   })();
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
