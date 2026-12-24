@@ -124,7 +124,7 @@ if (sessionStorage.getItem('userLoggedIn')) {
 }
 
 // Protection against frame embedding
-var _inMerchant = false; try { _inMerchant = self !== top && (/\/merchant\.html$/.test(top.location.pathname) || (/\/main_ho\.html$/.test(top.location.pathname) && /\/live\.html$/.test(location.pathname)) || (top.location.host === location.host && /\/(smp|ndash|prodctl)\.html$/.test(location.pathname)) || (top.location.host === location.host && /\/audit\.html$/.test(location.pathname) && /[?&]embed=1\b/.test(location.search))); } catch (e) {}
+var _inMerchant = false; try { _inMerchant = self !== top && (/\/merchant\.html$/.test(top.location.pathname) || (/\/main_ho\.html$/.test(top.location.pathname) && /\/live\.html$/.test(location.pathname)) || (top.location.host === location.host && /\/(smp|ndash|prodctl)\.html$/.test(location.pathname)) || (top.location.host === location.host && /\/(audit|wip)\.html$/.test(location.pathname) && /[?&]embed=1\b/.test(location.search))); } catch (e) {}
 if (self !== top && !_inMerchant) {
     top.location = self.location;
 }

@@ -38,7 +38,7 @@ header{display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wra
 .big{font-size:64px;font-weight:900;line-height:1;margin:12px 0 4px;background:linear-gradient(90deg,#fff,#A5F3FC 50%,#C4B5FD);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
 .lbl{color:var(--mut);font-size:12px;letter-spacing:.22em;text-transform:uppercase}
 .sub{display:flex;gap:26px;margin-top:16px;flex-wrap:wrap}.sub div b{display:block;font-size:22px}.sub div span{font-size:11px;color:var(--mut);letter-spacing:.15em;text-transform:uppercase}
-.sub div.click{cursor:pointer}.sub div.click:hover b{color:var(--c1)}
+.sub div.click{cursor:pointer}.sub div.wipT b{background:linear-gradient(90deg,#FB923C,#F472B6,#A78BFA);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.12em}.sub div.wipT{position:relative;padding:4px 12px;border-radius:12px;border:1px solid rgba(251,146,60,.35);background:rgba(251,146,60,.07);box-shadow:0 0 24px -8px rgba(244,114,182,.5)}.sub div.click:hover b{color:var(--c1)}
 .up{color:var(--ok)}.dn{color:var(--bad)}.wa{color:var(--gold)}
 svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.sub{max-width:58%}
 .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:18px;align-items:center}
@@ -108,7 +108,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 @media(max-width:1200px){.hero,.bot{grid-template-columns:1fr}.row3{grid-template-columns:repeat(3,1fr)}.search{width:220px}}
 @media(max-width:700px){.row3{grid-template-columns:1fr 1fr}.big{font-size:46px}.nav{display:none}.search{display:none}.gauges{grid-template-columns:1fr 1fr 1fr;padding:10px}}
 </style>
-<script src="js/fresh.js" data-ver="20261224e"></script>
+<script src="js/fresh.js" data-ver="20261224f"></script>
 </head>
 <body><div class="bg"></div><div class="grd"></div>
 <div class="wrap">
@@ -154,7 +154,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 <div class="foot"><span id="upd">Live from DPR, COT, DQR, FSA and e-Cutmax</span><span>· today's output refreshes every minute</span><a data-go="home.html">Open the classic home</a></div>
 </div>
 
-<div class="ov" id="ov"><div class="box"><div class="bar2">&#9670; E-CUTMAX &amp; FCR AUDIT<span style="margin-left:auto;display:flex;gap:8px"><button type="button" id="ovBk">&#8249; Back</button><button type="button" id="ovX">&#10005; Close</button></span></div><iframe id="ovF" title="e-Cutmax and FCR audit"></iframe></div></div>
+<div class="ov" id="ov"><div class="box"><div class="bar2">&#9670; <span id="ovT">E-CUTMAX &amp; FCR AUDIT</span><span style="margin-left:auto;display:flex;gap:8px"><button type="button" id="ovBk">&#8249; Back</button><button type="button" id="ovX">&#10005; Close</button></span></div><iframe id="ovF" title="e-Cutmax and FCR audit"></iframe></div></div>
 <div class="pal" id="pal"><div class="glass box"><input id="palQ" placeholder="Type a program name, e.g. needle, FSA, e-Cutmax, TS4…" autocomplete="off"><div class="res" id="palR"></div></div></div>
 
 <script src="js/tspl-config.js?v=20261122e"></script>
@@ -184,7 +184,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     if (PARENT) { var a = PARENT.querySelector('.menu-link[data-embed^="' + url.split('?')[0] + '"]'); if (a) { a.click(); return; } }
     location.href = url + (ONLY ? (url.indexOf('?') > -1 ? '&' : '?') + 'unit=' + ONLY : '');
   }
-  document.addEventListener('click', function (e) { var au = e.target.closest('[data-aud]'); if (au) { if (ONLY) return; openAudit('', '', au.getAttribute('data-aud') === 'awdc' ? 'aw,dc' : ''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
+  document.addEventListener('click', function (e) { var wp = e.target.closest('[data-wip]'); if (wp) { if (ONLY) return; openWip(''); return; } var au = e.target.closest('[data-aud]'); if (au) { if (ONLY) return; openAudit('', '', au.getAttribute('data-aud') === 'awdc' ? 'aw,dc' : ''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
 
   // ---------- header ----------
   try { var u = JSON.parse(localStorage.getItem('tsplUser') || 'null'); if (u && u.name) $('ini').textContent = u.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); } catch (e) {}
@@ -234,6 +234,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     var G = garm(EC && EC.rows);
     $('subs').innerHTML = '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.tot) : '…') + '</b><span>Garments cut' + (EC && EC.d1 ? ' · ' + dmy(EC.d1) : '') + '</span></div>' +
       '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.aw) : '…') + '</b><span>After wash</span></div>' +
+      (ONLY ? '' : '<div class="click wipT" data-wip="1"><b>WIP</b><span>' + (WT ? 'Cutting ' + n0(WT.c) + ' · Sewing ' + n0(WT.s) : 'Cutting · Sewing') + '</span></div>') +
       '<div class="click" data-go="report.html"><b>' + p1(eff) + '</b><span>Efficiency · ' + (KP ? dmy(KP.effDate) : '') + '</span></div>' +
       '<div class="click" data-go="fsa.html"><b>' + (fp + ff ? fp + ' / ' + ff : '–') + '</b><span>FSA pass / fail · month</span></div>';
     // hero area: cumulative pcs by hour
@@ -303,9 +304,16 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   $('facs').addEventListener('click', function (e) { var f = e.target.closest('[data-u]'); if (f) location.href = 'report.html?unit=' + f.getAttribute('data-u'); });
 
   // ---------- data ----------
+  setTimeout(function () { if (!ONLY) loadW(); }, 1500); setInterval(function () { if (!ONLY && !document.hidden) loadW(); }, 300000);
   function loadK() { jsonp({ action: 'kpis' }, function (r) { if (r && r.ok) { KP = r; render(); } else if (!KP) setTimeout(loadK, 60000); }); }
   function loadT() { jsonp({ action: 'today', fresh: 1 }, function (r) { if (r) { TD = r; render(); } }, 90000); }
   function loadE() { jsonp({ action: 'ecm_day' }, function (r) { if (r && r.ok) { EC = r; render(); } }); }
+  /* 24-Dec-2026 (Mr. Basan): WIP tile -> cutting WIP (cut - loaded) and sewing WIP (loaded - stitched), wip.html in the overlay */
+  var WT = null;
+  function loadW() { jsonp({ action: 'wip_dash' }, function (r) { if (!r || !r.ok) return; var c = 0, sw = 0;
+    (r.rows || []).forEach(function (x) { var noL = !x.load && x.pro > 0; if (x.cut != null && !noL && x.cut - x.load >= 0) c += x.cut - x.load; if (!noL && x.load - x.pro >= 0) sw += x.load - x.pro; });
+    WT = { c: c, s: sw }; render(); }, 90000); }
+  function openWip(kind) { $('ovT').textContent = 'WIP · CUTTING & SEWING'; $('ovF').src = 'wip.html?embed=1' + (kind ? '&kind=' + kind : '') + (/[?&]from=app\b/.test(location.search) ? '&from=app' : ''); $('ov').classList.add('on'); }
   render(); loadK(); loadT(); loadE();
   setInterval(function () { if (!document.hidden) loadT(); }, 60000);
   setInterval(loadK, 5 * 60000); setInterval(loadE, 10 * 60000);
@@ -363,7 +371,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   }
   function n1k(v) { v = v || 0; return v >= 10000 ? (Math.round(v / 100) / 10).toLocaleString('en-IN') + 'k' : Math.round(v).toLocaleString('en-IN'); }
   function loadF() { jsonp({ action: 'ecm_list' }, function (r) { if (r && r.ok) { r.styles = (r.styles || []).map(derive); FCR = r; renderFcr(); } else if (!FCR) $('fcrS').textContent = 'FCR data could not be loaded, retrying…'; }); }
-  function openAudit(u, q, g) { $('ovF').src = 'audit.html?embed=1' + (g ? '&gty=' + encodeURIComponent(g) : '') + (/[?&]from=app\b/.test(location.search) ? '&from=app' : '') + (u ? '&fac=' + encodeURIComponent(u) : '') + (q ? '&q=' + encodeURIComponent(q) : ''); $('ov').classList.add('on'); }
+  function openAudit(u, q, g) { $('ovT').textContent = 'E-CUTMAX & FCR AUDIT'; $('ovF').src = 'audit.html?embed=1' + (g ? '&gty=' + encodeURIComponent(g) : '') + (/[?&]from=app\b/.test(location.search) ? '&from=app' : '') + (u ? '&fac=' + encodeURIComponent(u) : '') + (q ? '&q=' + encodeURIComponent(q) : ''); $('ov').classList.add('on'); }
   $('fcrOpen').addEventListener('click', function () { openAudit(ONLY); });
   var APPV = /[?&]from=app\b/.test(location.search);   // opened from the TSPL App: everything stays in this tab, no portal login
   $('fcr').addEventListener('click', function (e) { var f = e.target.closest('[data-fsid]'); if (f && window.TSPLFcr) { window.TSPLFcr.open(f.getAttribute('data-fsid')); return; }

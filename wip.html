@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TSPL | WIP · Cutting &amp; Sewing</title>
+<link rel="icon" href="img/tsilfaviconn.png" type="image/png" sizes="32x32">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="js/fresh.js" data-ver="20261224w1"></script>
+<style>
+:root{--ink:#E7ECF5;--mute:#8291AD;--line:rgba(148,163,184,.16);--cy:#22D3EE;--vi:#A78BFA;--pk:#F472B6;--gr:#34D399;--am:#FBBF24;--rd:#FB7185}
+*{box-sizing:border-box}html,body{margin:0;background:#050913;color:var(--ink);font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(1000px 500px at 0% -10%,rgba(251,146,60,.16),transparent 60%),radial-gradient(900px 500px at 100% 0%,rgba(167,139,250,.18),transparent 60%),radial-gradient(800px 500px at 50% 120%,rgba(34,211,238,.12),transparent 60%),linear-gradient(180deg,#050913,#070D1D 60%,#050913)}
+main{max-width:1380px;margin:0 auto;padding:18px 18px 40px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ttl{font-size:20px;font-weight:900;letter-spacing:.22em;text-transform:uppercase}.ttl i{font-style:normal;background:linear-gradient(90deg,#FB923C,var(--pk),var(--vi));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:12px;color:var(--mute);margin-top:3px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.16em;color:var(--gr)}.live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gr);box-shadow:0 0 10px var(--gr);animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.35}}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer}.chip.on{background:linear-gradient(90deg,#FB923C,var(--pk));color:#0B0F1C;border-color:transparent}
+.rf{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);border-radius:10px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.wins{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.wins{grid-template-columns:1fr}}
+.win{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 18px;cursor:pointer;border:1px solid var(--line);transition:transform .2s ease,box-shadow .2s ease,border-color .2s}
+.win:hover{transform:translateY(-3px)}.win.on{border-color:var(--wc);box-shadow:0 0 0 1px var(--wc),0 24px 60px -20px var(--wg)}
+.win.cut{--wc:#FB923C;--wg:rgba(251,146,60,.55);background:radial-gradient(600px 260px at 100% 0%,rgba(251,146,60,.28),transparent 60%),linear-gradient(140deg,rgba(67,20,7,.85),rgba(15,23,42,.92))}
+.win.sew{--wc:#A78BFA;--wg:rgba(167,139,250,.55);background:radial-gradient(600px 260px at 100% 0%,rgba(167,139,250,.3),transparent 60%),linear-gradient(140deg,rgba(46,16,101,.85),rgba(15,23,42,.92))}
+.win .k{font-size:11px;letter-spacing:.24em;font-weight:900;text-transform:uppercase;color:var(--wc)}
+.win .v{font-size:58px;font-weight:900;line-height:1.05;margin:8px 0 2px;font-variant-numeric:tabular-nums;text-shadow:0 0 34px var(--wg)}
+.win .f{font-size:12.5px;color:#C7D2E6}.win .f b{color:#fff}
+.win .bars{margin-top:14px;display:grid;gap:7px}.win .br{display:grid;grid-template-columns:48px 1fr 74px;gap:8px;align-items:center;font-size:11.5px}.win .br b{font-weight:900;letter-spacing:.06em}
+.win .br .t{height:7px;border-radius:9px;background:rgba(148,163,184,.15);overflow:hidden}.win .br .t i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--wc),#fff8)}.win .br span{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+.win .gp{display:inline-block;margin-top:12px;font-size:11px;font-weight:800;color:#FECDD3;background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.4);border-radius:999px;padding:3px 10px}
+.win .cta{position:absolute;right:18px;top:18px;font-size:11px;font-weight:800;color:var(--wc);letter-spacing:.1em}
+.tr{margin-top:18px;border-radius:20px;overflow:hidden;background:radial-gradient(1100px 300px at 0% 0%,color-mix(in srgb,var(--wc,#FB923C) 18%,transparent),transparent 60%),linear-gradient(160deg,#060B18,#0B1328 55%,#0A0F1F);border:1px solid rgba(148,163,184,.18);box-shadow:0 20px 50px -20px rgba(2,6,23,.8)}
+.tr .th{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:16px 18px 12px;border-bottom:1px solid rgba(148,163,184,.14)}
+.tr .tt{font-size:16px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.tr .tt i{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.14em;color:var(--wc);margin-left:8px}.tr .ts{font-size:11.5px;color:var(--mute);margin-top:3px}
+.tr .tb{margin-left:auto;display:flex;gap:6px}.tr .tb button{background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.3);color:#E2E8F0;font-weight:700;font-size:11.5px;border-radius:999px;padding:6px 12px;cursor:pointer}
+.tw{max-height:640px;overflow:auto}table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+thead th{position:sticky;top:0;z-index:2;background:#0A1124;color:#94A3B8;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;padding:10px 12px;text-align:right;border-bottom:1px solid rgba(148,163,184,.2);white-space:nowrap}
+th.l,td.l{text-align:left}thead th.w{color:var(--wc)}
+td{padding:9px 12px;border-bottom:1px solid rgba(148,163,184,.08);white-space:nowrap}.n{text-align:right;font-variant-numeric:tabular-nums;color:#CBD5E1}.n.w{color:#fff;font-weight:900}
+.gap{display:inline-block;font-size:10px;font-weight:800;color:#FECDD3;background:rgba(251,113,133,.16);border:1px solid rgba(251,113,133,.4);border-radius:6px;padding:1px 6px;margin-left:6px}
+.gB{cursor:pointer;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 16%,transparent),transparent 70%)}.gB td{padding:13px 12px;font-size:14px;border-bottom:1px solid rgba(148,163,184,.14)}.gB td:first-child{box-shadow:inset 4px 0 0 var(--pc)}
+.gB b.bn{color:#fff;font-size:15px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pc);box-shadow:0 0 10px var(--pc);margin:0 9px 0 4px}
+.car{display:inline-block;width:14px;color:var(--pc);transition:transform .2s;font-size:12px}.open>td>.car{transform:rotate(90deg)}
+.meta{color:#94A3B8;font-size:11.5px;font-weight:600;margin-left:10px}.u{font-size:10.5px;font-weight:800;color:var(--pc);border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);border-radius:6px;padding:1px 6px;margin-left:8px}
+.gS{cursor:pointer;background:rgba(255,255,255,.025)}.gS td:first-child{padding-left:34px;box-shadow:inset 4px 0 0 color-mix(in srgb,var(--pc) 45%,transparent)}.gS b{color:#F1F5F9}
+.gC{background:rgba(2,6,23,.35)}.gC td{font-size:12.5px}.gC td:first-child{padding-left:62px;box-shadow:inset 4px 0 0 color-mix(in srgb,var(--pc) 22%,transparent)}.gC.lk{cursor:pointer}.gC.lk:hover{background:color-mix(in srgb,var(--pc) 10%,rgba(2,6,23,.5))}
+.gG td{position:sticky;bottom:0;background:#0F2A4D;color:#fff;font-size:14px;padding:12px;border-top:1px solid color-mix(in srgb,var(--wc) 60%,transparent)}.gG .n{color:#fff;font-weight:900}
+.ft{padding:10px 18px 14px;font-size:11.5px;color:#94A3B8;border-top:1px solid rgba(148,163,184,.1);line-height:1.55}
+.sk{height:200px;border-radius:22px;background:linear-gradient(90deg,rgba(148,163,184,.06) 25%,rgba(148,163,184,.14) 37%,rgba(148,163,184,.06) 63%);background-size:400% 100%;animation:sk 1.3s infinite}@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.note9{margin-top:10px;font-size:12px;color:#FDE68A;background:rgba(251,191,36,.08);border:1px dashed rgba(251,191,36,.4);border-radius:12px;padding:8px 12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><div class="ttl">WIP <i>· Cutting &amp; Sewing</i></div><div class="sub"><span class="live" id="lv">LIVE</span> <span id="st">loading…</span></div></div>
+    <div class="chips" id="fac"></div><button type="button" class="rf" id="rf">&#8635; Refresh</button>
+  </div>
+  <div class="wins" id="wins"><div class="sk"></div><div class="sk"></div></div>
+  <div id="n9"></div>
+  <div id="tree"></div>
+</main>
+<script src="security.js?v=20261224w"></script>
+<script src="js/tspl-config.js?v=20261122e"></script>
+<script src="js/fcr-style.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var UNITS = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'], PAL = ['#FB923C', '#A78BFA', '#22D3EE', '#F472B6', '#34D399', '#FBBF24', '#60A5FA', '#F87171'];
+  var P = new URLSearchParams(location.search), S = { fac: (P.get('fac') || 'ALL').toUpperCase(), kind: P.get('kind') === 'sew' ? 'sew' : (P.get('kind') === 'cut' ? 'cut' : '') }, R = null, OPEN = { b: {}, s: {} };
+  if (S.fac !== 'ALL' && UNITS.indexOf(S.fac) < 0) S.fac = 'ALL';
+  function $(i) { return document.getElementById(i); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function n0(v) { return Math.round(v || 0).toLocaleString('en-IN'); }
+  function jsonp(params, cb, ms) {
+    var name = '__wip' + Date.now() + Math.floor(Math.random() * 1e4), s = document.createElement('script'), done = false;
+    window[name] = function (r) { done = true; window[name] = function () {}; cb(r); };
+    s.src = (window.TSPL_MONITOR_URL || '') + '?' + Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&') + '&callback=' + name + '&_=' + Date.now();
+    s.onerror = function () { if (!done) { done = true; cb(null); } };
+    setTimeout(function () { if (!done) { done = true; window[name] = function () {}; cb(null); } }, ms || 90000);
+    document.body.appendChild(s);
+  }
+  /* per row: cutting WIP = cut - loaded (FCR cut vs DPR loading); sewing WIP = loaded - stitched. Negative or missing = data gap (not added to totals). */
+  function calc(x) {
+    var noLoad = !x.load && x.pro > 0;
+    x.cw = x.cut == null || noLoad ? null : x.cut - x.load; x.cg = x.cut == null ? 'no FCR cut' : noLoad ? 'no loading in DPR' : x.cw < 0 ? 'loaded > cut' : '';
+    x.sw = noLoad ? null : x.load - x.pro; x.sg = noLoad ? 'no loading in DPR' : x.sw < 0 ? 'stitched > loaded' : '';
+    return x;
+  }
+  function rows() { return (R && R.rows || []).filter(function (x) { return S.fac === 'ALL' || x.u === S.fac; }); }
+  function chips() { $('fac').innerHTML = [['ALL', 'All factories']].concat(UNITS.map(function (u) { return [u, u]; })).map(function (c) { return '<button type="button" class="chip' + (S.fac === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + '</button>'; }).join(''); }
+  $('fac').onclick = function (e) { var b = e.target.closest('[data-f]'); if (!b) return; S.fac = b.getAttribute('data-f'); chips(); render(); };
+  function tot(list, k) { var T = { cut: 0, load: 0, pro: 0, w: 0, gap: 0, n: 0 }; list.forEach(function (x) { var w = k === 'cut' ? x.cw : x.sw, g = k === 'cut' ? x.cg : x.sg; T.n++; if (g) { T.gap++; return; } T.cut += x.cut || 0; T.load += x.load; T.pro += x.pro; T.w += w || 0; }); return T; }   /* totals = rows without a data gap, so WIP = cut - loaded (or loaded - stitched) exactly */
+  function win(k) {
+    var L = rows(), T = tot(L, k), U = {}, mx = 1;
+    UNITS.forEach(function (u) { U[u] = tot(L.filter(function (x) { return x.u === u; }), k).w; mx = Math.max(mx, U[u]); });
+    var cut = k === 'cut';
+    return '<div class="win ' + k + (S.kind === k ? ' on' : '') + '" data-k="' + k + '"><div class="cta">' + (S.kind === k ? 'OPEN ▾' : 'TAP TO OPEN ›') + '</div><div class="k">' + (cut ? 'Cutting WIP' : 'Sewing WIP') + '</div><div class="v">' + n0(T.w) + '</div>' +
+      '<div class="f">' + (cut ? 'cumulative <b>cut ' + n0(T.cut) + '</b> − <b>loaded ' + n0(T.load) + '</b> · pieces cut, waiting to be loaded' : 'cumulative <b>loaded ' + n0(T.load) + '</b> − <b>stitched ' + n0(T.pro) + '</b> · pieces on the sewing lines') + '</div>' +
+      (S.fac === 'ALL' ? '<div class="bars">' + UNITS.map(function (u) { return '<div class="br"><b>' + u + '</b><div class="t"><i style="width:' + Math.max(2, Math.round(U[u] / mx * 100)) + '%"></i></div><span>' + n0(U[u]) + '</span></div>'; }).join('') + '</div>' : '') +
+      (T.gap ? '<span class="gp">&#9888; ' + T.gap + ' style-colour' + (T.gap > 1 ? 's' : '') + ' with data gaps — not added</span>' : '') + '</div>';
+  }
+  function tree(k) {
+    var cut = k === 'cut', L = rows(), B = {}, bo = [];
+    L.forEach(function (x) { var b = B[x.b] || (B[x.b] = (bo.push(x.b), { n: x.b, S: {}, so: [] })), sk = x.u + '|' + x.s, s = b.S[sk] || (b.S[sk] = (b.so.push(sk), { u: x.u, s: x.s, C: [] })); s.C.push(x); });
+    var agg = function (list) { var T = tot(list, k); return T; };
+    var bl = bo.map(function (bk) { var b = B[bk], all = []; b.so.forEach(function (sk) { b.S[sk].T = agg(b.S[sk].C); all = all.concat(b.S[sk].C); }); b.T = agg(all); b.so.sort(function (x, y) { return b.S[y].T.w - b.S[x].T.w; }); return b; }).sort(function (x, y) { return y.T.w - x.T.w; });
+    var G = agg(L), mx = bl.reduce(function (m, b) { return Math.max(m, b.T.w); }, 1);
+    var cells = function (T, gapTxt) { return cut ? '<td class="n">' + n0(T.cut) + '</td><td class="n">' + n0(T.load) + '</td><td class="n w">' + n0(T.w) + (gapTxt ? '<span class="gap">' + esc(gapTxt) + '</span>' : '') + '</td>' : '<td class="n">' + n0(T.load) + '</td><td class="n">' + n0(T.pro) + '</td><td class="n w">' + n0(T.w) + (gapTxt ? '<span class="gap">' + esc(gapTxt) + '</span>' : '') + '</td>'; };
+    var hd = '<tr><th class="l">Buyer › Style › Colour</th>' + (cut ? '<th>Cut (FCR)</th><th>Loaded (DPR)</th><th class="w">Cutting WIP</th>' : '<th>Loaded</th><th>Stitched</th><th class="w">Sewing WIP</th>') + '<th>Lines</th></tr>';
+    var h = bl.map(function (b, bi) {
+      var pc = PAL[bi % PAL.length], bOp = !!OPEN.b[k + b.n];
+      var r = '<tr class="gB' + (bOp ? ' open' : '') + '" data-b="' + esc(b.n) + '" style="--pc:' + pc + '"><td class="l"><span class="car">&#9656;</span><span class="dot"></span><b class="bn">' + esc(b.n) + '</b><span class="meta">' + b.so.length + ' style' + (b.so.length > 1 ? 's' : '') + (b.T.gap ? ' · ' + b.T.gap + ' gap' + (b.T.gap > 1 ? 's' : '') : '') + '</span><span style="display:inline-block;vertical-align:middle;width:110px;height:6px;border-radius:9px;background:rgba(148,163,184,.15);margin-left:12px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.max(3, Math.round(b.T.w / mx * 100)) + '%;background:' + pc + '"></i></span></td>' + cells(b.T, '') + '<td class="n"></td></tr>';
+      b.so.forEach(function (sk) {
+        var s = b.S[sk], key = k + b.n + '|' + sk, sOp = bOp && !!OPEN.s[key];
+        r += '<tr class="gS' + (sOp ? ' open' : '') + '" data-sb="' + esc(b.n) + '" data-s="' + esc(key) + '" style="--pc:' + pc + (bOp ? '' : ';display:none') + '"><td class="l"><span class="car">&#9656;</span><b>' + esc(s.s) + '</b><span class="u">' + esc(s.u) + '</span><span class="meta">' + s.C.length + ' colour' + (s.C.length > 1 ? 's' : '') + '</span></td>' + cells(s.T, s.T.gap ? s.T.gap + ' gap' + (s.T.gap > 1 ? 's' : '') : '') + '<td class="n"></td></tr>';
+        s.C.slice().sort(function (x, y) { return ((cut ? y.cw : y.sw) || 0) - ((cut ? x.cw : x.sw) || 0); }).forEach(function (x) {
+          var w = cut ? x.cw : x.sw, g = cut ? x.cg : x.sg, id = (x.ids || [])[0];
+          r += '<tr class="gC' + (id ? ' lk' : '') + '" data-ss="' + esc(key) + '"' + (id ? ' data-id="' + esc(id) + '" title="Open the FCR & cut log"' : '') + ' style="--pc:' + pc + (sOp ? '' : ';display:none') + '"><td class="l"><b>' + esc(x.c) + '</b><span class="meta">DPR ' + esc(x.last.slice(8) + '-' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.last.slice(5, 7) - 1]) + (id ? ' · FCR ›' : '') + '</span></td>' +
+            (cut ? '<td class="n">' + (x.cut == null ? '–' : n0(x.cut)) + '</td><td class="n">' + n0(x.load) + '</td>' : '<td class="n">' + n0(x.load) + '</td><td class="n">' + n0(x.pro) + '</td>') +
+            '<td class="n w">' + (w == null ? '–' : (w < 0 ? '<span style="color:#FDA4AF">' + n0(w) + '</span>' : n0(w))) + (g ? '<span class="gap">' + esc(g) + '</span>' : '') + '</td><td class="n" style="font-size:11px;color:#94A3B8">' + esc(x.lines) + '</td></tr>';
+        });
+      });
+      return r;
+    }).join('');
+    return '<section class="tr" style="--wc:' + (cut ? '#FB923C' : '#A78BFA') + '"><div class="th"><div><div class="tt">' + (cut ? 'Cutting WIP' : 'Sewing WIP') + '<i>buyer › style › colour</i></div><div class="ts">' + bl.length + ' buyers · ' + (S.fac === 'ALL' ? 'all factories' : S.fac) + ' · click a buyer for its styles, a style for its colours' + (cut ? ', a colour for its FCR & cut log' : '') + '</div></div><div class="tb"><button type="button" data-x="1">Expand all</button><button type="button" data-x="0">Collapse all</button></div></div>' +
+      '<div class="tw"><table><thead>' + hd + '</thead><tbody>' + (h || '<tr><td class="l" style="padding:18px;color:#94A3B8">No running styles in the DPR for this factory.</td></tr>') +
+      (bl.length ? '<tr class="gG"><td class="l"><b>GRAND TOTAL</b><span class="meta">' + bl.length + ' buyers' + (G.gap ? ' · ' + G.gap + ' gaps not added' : '') + '</span></td>' + cells(G, '') + '<td class="n"></td></tr>' : '') + '</tbody></table></div>' +
+      '<div class="ft">' + (cut ? 'Cutting WIP = cumulative garments cut (FCR, e-Cutmax files of the style) − cumulative loaded to the lines (DPR Cum Load). ' : 'Sewing WIP = cumulative loaded (DPR Cum Load) − cumulative stitched (DPR Cum Pro), latest DPR row of each running line; the same as the DPR Line WIP. ') +
+      'Running styles = DPR entry in the last 15 days. <b style="color:#FDA4AF">Data gap</b> rows are shown but not added to the totals: ' + (cut ? '"no FCR cut" = no e-Cutmax file matched the DPR style, "loaded > cut" = DPR loading is higher than the FCR cut (old orders / loading not matching), ' : '') + '"stitched > loaded" = DPR loading not updated, "no loading in DPR" = the factory does not enter loading.</div></section>';
+  }
+  function show() {
+    document.querySelectorAll('tr.gB').forEach(function (b) { var bo = b.classList.contains('open'), bn = b.getAttribute('data-b');
+      document.querySelectorAll('tr.gS').forEach(function (s) { if (s.getAttribute('data-sb') !== bn) return; s.style.display = bo ? '' : 'none'; var so = bo && s.classList.contains('open'), sk = s.getAttribute('data-s');
+        document.querySelectorAll('tr.gC').forEach(function (c) { if (c.getAttribute('data-ss') === sk) c.style.display = so ? '' : 'none'; }); }); });
+  }
+  function render() {
+    if (!R) return;
+    $('wins').innerHTML = win('cut') + win('sew');
+    var t9 = rows().filter(function (x) { return x.u === 'TS9'; }), t9n = t9.filter(function (x) { return !x.load && x.pro > 0; }).length;
+    $('n9').innerHTML = t9n && (S.fac === 'ALL' || S.fac === 'TS9') ? '<div class="note9">&#9888; TS9 does not enter loading (Today Load / Cum Load) in its DPR, so TS9 cutting and sewing WIP cannot be worked out yet (' + t9n + ' style-colours). Once TS9 fills loading in the DPR, it appears here automatically.</div>' : '';
+    $('tree').innerHTML = S.kind ? tree(S.kind) : '';
+  }
+  $('wins').onclick = function (e) { var w = e.target.closest('[data-k]'); if (!w) return; var k = w.getAttribute('data-k'); S.kind = S.kind === k ? '' : k; render(); if (S.kind) setTimeout(function () { $('tree').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); };
+  $('tree').onclick = function (e) {
+    var c = e.target.closest('tr.gC[data-id]'); if (c) { if (window.TSPLFcr) window.TSPLFcr.open(c.getAttribute('data-id')); return; }
+    var b = e.target.closest('tr.gB'); if (b) { b.classList.toggle('open'); OPEN.b[S.kind + b.getAttribute('data-b')] = b.classList.contains('open'); show(); return; }
+    var s = e.target.closest('tr.gS'); if (s) { s.classList.toggle('open'); OPEN.s[s.getAttribute('data-s')] = s.classList.contains('open'); show(); return; }
+    var x = e.target.closest('[data-x]'); if (x) { var on = x.getAttribute('data-x') === '1'; document.querySelectorAll('tr.gB,tr.gS').forEach(function (r) { r.classList.toggle('open', on); if (r.classList.contains('gB')) OPEN.b[S.kind + r.getAttribute('data-b')] = on; else OPEN.s[r.getAttribute('data-s')] = on; }); show(); }
+  };
+  function load(fresh) {
+    $('lv').textContent = 'LOADING'; $('lv').style.color = '#FBBF24';
+    jsonp(fresh ? { action: 'wip_dash', fresh: 1 } : { action: 'wip_dash' }, function (r) {
+      if (!r || !r.ok) { $('lv').textContent = 'OFFLINE'; $('lv').style.color = '#FB7185'; if (!R) $('wins').innerHTML = '<div style="padding:30px;color:#94A3B8">Could not load the WIP data. It will retry in a minute.</div>'; return; }
+      R = r; R.rows.forEach(calc); $('lv').textContent = 'LIVE'; $('lv').style.color = '';
+      $('st').textContent = 'DPR + FCR · updated ' + (r.builtS || '').slice(-5) + ' · running styles (DPR entry since ' + r.from.slice(8) + '-' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+r.from.slice(5, 7) - 1] + ')';
+      render();
+    });
+  }
+  $('rf').onclick = function () { load(true); };
+  chips(); load(false); setInterval(function () { if (!document.hidden) load(false); }, 120000);
+})();
+</script>
+</body>
+</html>

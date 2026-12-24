@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030712">
+<title>TS9 Cutting Entry · TSPL</title>
+<style>
+:root{--line:rgba(148,163,184,.18);--txt:#E2E8F0;--mut:#8291AD;--bt:#FBBF24;--dc:#A78BFA;--aw:#34D399;--nw:#38BDF8;--bad:#FB7185}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:var(--txt);font-family:'Segoe UI',Inter,system-ui,Roboto,Arial,sans-serif;font-size:15px;
+ background:radial-gradient(700px 420px at 0% -10%,rgba(34,211,238,.18),transparent 60%),radial-gradient(640px 480px at 110% 8%,rgba(167,139,250,.2),transparent 60%),#030712;background-attachment:fixed}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:rgba(3,7,18,.85);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(34,211,238,.2)}
+header .lg{width:34px;height:34px;border-radius:10px;background:#0B1120;box-shadow:0 0 0 2px #22D3EE,0 0 16px rgba(34,211,238,.5);display:flex;align-items:center;justify-content:center;font-weight:900}
+header b{font-size:15px;letter-spacing:.14em}header small{display:block;color:var(--mut);font-size:11.5px;letter-spacing:.02em}
+header a{margin-left:auto;color:#67E8F9;text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:12px 12px 90px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:rgba(15,23,42,.6);border-radius:14px;padding:12px 6px;text-align:center;color:var(--mut);font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;line-height:1.25}
+.tab i{display:block;font-style:normal;font-size:22px;margin-bottom:3px}
+.tab small{display:block;font-weight:500;font-size:10.5px;margin-top:2px}
+.tab.on[data-t=BT]{color:#0B1120;background:var(--bt);border-color:var(--bt);box-shadow:0 0 22px rgba(251,191,36,.35)}
+.tab.on[data-t=DC]{color:#0B1120;background:var(--dc);border-color:var(--dc);box-shadow:0 0 22px rgba(167,139,250,.35)}
+.tab.on[data-t=AW]{color:#0B1120;background:var(--aw);border-color:var(--aw);box-shadow:0 0 22px rgba(52,211,153,.35)}
+.card{background:rgba(15,23,42,.66);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.card.f{border-top:3px solid var(--c)}
+.hint{font-size:12.5px;color:#CBD5E1;background:rgba(255,255,255,.04);border-left:3px solid var(--c);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.45}
+label{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:10px 0 5px}
+input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(2,6,23,.6);color:#fff;font:inherit;font-size:16px;outline:none}
+input:focus,select:focus{border-color:#22D3EE;box-shadow:0 0 16px rgba(34,211,238,.25)}
+select option{background:#0B1120}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.qty{margin-top:12px;border-radius:12px;padding:12px;text-align:center;background:rgba(2,6,23,.5);border:1px dashed var(--line)}
+.qty b{display:block;font-size:30px;font-weight:900;color:#fff}.qty span{font-size:12px;color:var(--mut)}
+.err{display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(251,113,133,.12);color:#FECDD3;border:1px solid rgba(251,113,133,.4);font-size:13.5px}
+.ok{display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(52,211,153,.12);color:#A7F3D0;border:1px solid rgba(52,211,153,.4);font-size:13.5px}
+.save{margin-top:14px;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:16px;font-weight:900;color:#0B1120;background:var(--c);cursor:pointer;letter-spacing:.04em}
+.save:disabled{opacity:.5}
+.bits{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.bit{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(148,163,184,.1);cursor:pointer}
+.bit:last-child{border:0}.bit.sel{background:rgba(52,211,153,.15);box-shadow:inset 3px 0 0 var(--aw)}
+.bit b{font-size:14px}.bit small{display:block;color:var(--mut);font-size:12px}.bit .p{margin-left:auto;text-align:right;font-size:12px;color:var(--mut)}.bit .p b{display:block;color:#fff;font-size:15px}
+h2{margin:0 0 10px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#CBD5E1}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sum div{border-radius:10px;padding:8px 4px;text-align:center}.sum small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}.sum b{font-size:17px;color:#fff}
+.ent{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(148,163,184,.1)}.ent:last-child{border:0}
+.ent .tg{font-size:10px;font-weight:900;letter-spacing:.06em;border-radius:20px;padding:3px 8px;height:fit-content;white-space:nowrap}
+.ent b{font-size:13.5px}.ent small{display:block;color:var(--mut);font-size:12px}.ent .q{margin-left:auto;text-align:right}.ent .q b{font-size:15px}
+.ent button{background:none;border:1px solid var(--line);color:#FDA4AF;border-radius:8px;font-size:11px;padding:3px 7px;margin-top:4px;cursor:pointer}
+.m{color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="lg">T</div><div><b>CUTTING ENTRY</b><small id="who">TS9 · signing in…</small></div><a id="back" href="m.html">&#8249; App</a></header>
+<main>
+ <div class="tabs" id="tabs">
+  <button class="tab on" data-t="BT" type="button"><i>&#9986;</i>Bitting<small>before wash</small></button>
+  <button class="tab" data-t="DC" type="button"><i>&#10140;</i>Direct cut<small>no wash</small></button>
+  <button class="tab" data-t="AW" type="button"><i>&#128167;</i>After wash<small>from washer</small></button>
+ </div>
+
+ <div class="card f" id="form" style="--c:var(--bt)">
+  <div class="hint" id="hint"></div>
+  <div class="row"><div><label>Cut date</label><input id="date" type="date"></div><div><label>Style</label><select id="style"><option value="">Loading styles…</option></select></div></div>
+  <label>Colour</label><select id="col"><option value="">Choose the style first</option></select>
+  <div id="fCut">
+   <div class="row3"><div><label>Cut no</label><input id="no" inputmode="numeric" placeholder="e.g. 12"></div><div><label>Lays</label><input id="lays" type="number" inputmode="numeric" min="1" max="500" placeholder="plies"></div><div><label>Ways</label><input id="ways" type="number" inputmode="numeric" min="1" max="20" placeholder="pcs / lay"></div></div>
+   <div class="qty"><b id="qv">0</b><span>pcs = lays × ways</span></div>
+  </div>
+  <div id="fAw" hidden>
+   <label>Bitting cut no (pick one)</label><div class="bits" id="bits"><div class="bit m">Choose the style and colour first</div></div>
+   <div class="row3"><div><label>Pcs cut</label><input id="pcs" type="number" inputmode="numeric" min="0" placeholder="good pcs"></div><div><label>Rejects</label><input id="rej" type="number" inputmode="numeric" min="0" placeholder="0"></div><div><label>End bits kg</label><input id="eb" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></div>
+   <div class="qty"><b id="awv">–</b><span id="aws">pick a bitting cut</span></div>
+  </div>
+  <label>Remark (optional)</label><input id="rem" placeholder="anything to note">
+  <div class="err" id="err"></div><div class="ok" id="ok"></div>
+  <button class="save" id="save" type="button">SAVE BITTING ENTRY</button>
+ </div>
+
+ <div class="card"><h2>Today · TS9 <span class="m" id="tdN" style="letter-spacing:0;text-transform:none"></span></h2>
+  <div class="sum" id="sum"></div>
+  <div class="m" style="font-size:11.5px;margin-top:8px">Garments cut = Bitting + Direct cut. After wash is the same pieces cut again after washing, so it is not added.</div></div>
+ <div class="card"><h2>Recent entries</h2><div id="recent"><div class="m">Loading…</div></div></div>
+</main>
+<script src="js/tspl-config.js?v=20261122e"></script>
+<script src="js/tspl-app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var A = window.TSPL_APP; if (!A || !A.call) { document.getElementById('who').textContent = 'App helper not loaded, please refresh'; return; }
+  function $(id) { return document.getElementById(id); }
+  var esc = A.esc, T = 'BT', META = null, BSEL = null, busy = false;
+  var INFO = {
+    BT: { c: 'var(--bt)', h: '<b>Bitting = fabric cut before washing.</b> Enter one row per cut from the lay slip: cut no, number of lays (plies) and ways (pieces in one lay). The pcs are worked out for you.', s: 'SAVE BITTING ENTRY' },
+    DC: { c: 'var(--dc)', h: '<b>Direct cut = colours that are NOT washed.</b> Same as bitting: cut no, lays and ways from the lay slip.', s: 'SAVE DIRECT CUT ENTRY' },
+    AW: { c: 'var(--aw)', h: '<b>After wash = washed pieces cut again.</b> No roll numbers needed: pick the bitting cut no these pieces came from, then enter good pcs, rejects and end bits weight (kg).', s: 'SAVE AFTER WASH ENTRY' }
+  };
+  if (!/[?&]from=app\b/.test(location.search) && document.referrer.indexOf('m.html') < 0) { $('back').href = 'home.html'; $('back').innerHTML = '&#8249; Home'; }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function n0(v) { return Math.round(v || 0).toLocaleString('en-IN'); }
+  function dS(d) { var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], p = String(d || '').split('-'); return p.length === 3 ? +p[2] + '-' + m[+p[1] - 1] : d; }
+  $('date').value = ymd(new Date()); $('date').max = ymd(new Date());
+  function msg(id, t) { ['err', 'ok'].forEach(function (k) { $(k).style.display = 'none'; }); if (t) { $(id).innerHTML = t; $(id).style.display = 'block'; } }
+  function setT(t) {
+    T = t; document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
+    $('form').style.setProperty('--c', INFO[t].c); $('hint').innerHTML = INFO[t].h; $('save').textContent = INFO[t].s;
+    $('fCut').hidden = t === 'AW'; $('fAw').hidden = t !== 'AW'; msg(); fillStyles(); bits();
+  }
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (b) setT(b.getAttribute('data-t')); });
+  function fillStyles() {
+    if (!META) return; var cur = $('style').value;
+    var list = META.styles.filter(function (s) { return T === 'AW' ? META.bits.some(function (b) { return b.style.toUpperCase() === s.style.toUpperCase(); }) : true; });
+    $('style').innerHTML = '<option value="">Choose style (' + list.length + ')</option>' + list.map(function (s) { return '<option value="' + esc(s.style) + '"' + (s.style === cur ? ' selected' : '') + '>' + esc(s.style) + ' · ' + esc(s.buyer) + '</option>'; }).join('');
+    fillCols();
+  }
+  function fillCols() {
+    var st = $('style').value, s = META && META.styles.filter(function (x) { return x.style === st; })[0], cur = $('col').value;
+    var cols = s ? s.cols.slice() : [];
+    if (T === 'AW') cols = cols.filter(function (c) { return META.bits.some(function (b) { return b.style === st && b.col.toUpperCase() === c.toUpperCase(); }); });
+    $('col').innerHTML = s ? '<option value="">Choose colour (' + cols.length + ')</option>' + cols.map(function (c) { return '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') : '<option value="">Choose the style first</option>';
+    bits();
+  }
+  $('style').addEventListener('change', fillCols); $('col').addEventListener('change', bits);
+  function bits() {
+    if (T !== 'AW' || !META) return; var st = $('style').value, col = $('col').value; BSEL = null; awInfo();
+    var l = META.bits.filter(function (b) { return b.style === st && b.col.toUpperCase() === col.toUpperCase(); });
+    $('bits').innerHTML = !st || !col ? '<div class="bit m">Choose the style and colour first</div>' : l.length ? l.map(function (b, i) { var left = b.q - b.done;
+      return '<div class="bit" data-i="' + META.bits.indexOf(b) + '"' + (left <= 0 ? ' style="opacity:.45"' : '') + '><div><b>Cut ' + esc(b.no) + '</b><small>bitting ' + dS(b.d) + ' · ' + n0(b.q) + ' pcs</small></div><div class="p"><b>' + n0(left) + '</b>' + (left > 0 ? 'pcs left' : 'done') + '</div></div>'; }).join('') : '<div class="bit m">No bitting entered for this colour yet</div>';
+  }
+  $('bits').addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (!b) return; BSEL = META.bits[+b.getAttribute('data-i')]; document.querySelectorAll('.bit').forEach(function (x) { x.classList.toggle('sel', x === b); }); awInfo(); });
+  function awInfo() { var p = +$('pcs').value || 0, r = +$('rej').value || 0;
+    if (!BSEL) { $('awv').textContent = '–'; $('aws').textContent = 'pick a bitting cut'; return; }
+    var left = BSEL.q - BSEL.done; $('awv').textContent = n0(p);
+    $('aws').innerHTML = 'of ' + n0(left) + ' pcs left from bitting cut ' + esc(BSEL.no) + (p + r > left ? ' · <span style="color:var(--bad)">more than bitting!</span>' : r ? ' · rejects ' + n0(r) : ''); }
+  ['pcs', 'rej'].forEach(function (id) { $(id).addEventListener('input', awInfo); });
+  function qv() { var l = +$('lays').value || 0, w = +$('ways').value || 0; $('qv').textContent = n0(l * w); $('qv').style.color = w > 20 ? 'var(--bad)' : '#fff'; }
+  ['lays', 'ways'].forEach(function (id) { $(id).addEventListener('input', qv); });
+  $('save').addEventListener('click', function () {
+    if (busy) return; msg();
+    var st = $('style').value, s = META && META.styles.filter(function (x) { return x.style === st; })[0], p = { action: 'cut_add', type: T, date: $('date').value, style: st, buyer: s ? s.buyer : '', col: $('col').value, rem: $('rem').value.trim(), fid: s ? s.id : '', cid: 'c' + Date.now() + Math.random().toString(36).slice(2, 6) };
+    if (!st || !p.col) return msg('err', 'Choose the style and colour.');
+    if (T === 'AW') { if (!BSEL) return msg('err', 'Pick the bitting cut no these pieces came from.'); p.bno = BSEL.no; p.pcs = $('pcs').value; p.rej = $('rej').value; p.eb = $('eb').value; if (!(+p.pcs > 0)) return msg('err', 'Enter the good pcs cut after wash.'); }
+    else { p.no = $('no').value.trim(); p.lays = $('lays').value; p.ways = $('ways').value; if (!p.no) return msg('err', 'Enter the cut no.'); if (!(+p.lays >= 1)) return msg('err', 'Enter the lays.'); if (!(+p.ways >= 1 && +p.ways <= 20)) return msg('err', 'Ways = pieces in ONE lay (1 to 20), not the total.'); }
+    busy = true; $('save').disabled = true; $('save').textContent = 'Saving…';
+    A.call(p, function (r) {
+      busy = false; $('save').disabled = false; $('save').textContent = INFO[T].s;
+      if (!r) return msg('err', 'No network. Please try again.');
+      if (!r.ok) return msg('err', esc(r.error || 'Could not save'));
+      msg('ok', '&#10003; Saved: ' + ({ BT: 'Bitting', DC: 'Direct cut', AW: 'After wash' })[T] + ' ' + esc(p.style) + ' ' + esc(p.col) + ' cut ' + esc(p.no || p.bno) + ' = <b>' + n0(r.q) + ' pcs</b>');
+      ['no', 'lays', 'ways', 'pcs', 'rej', 'eb', 'rem'].forEach(function (id) { $(id).value = ''; }); qv(); load();
+    }, 60000);
+  });
+  window.__cutDel = function (id) { if (!confirm('Remove this entry? (Use it only for a wrong entry.)')) return; A.call({ action: 'cut_del', id: id }, function (r) { if (r && r.ok) load(); else alert((r && r.error) || 'Could not remove'); }); };
+  function render() {
+    var td = ymd(new Date()), S = { BT: 0, DC: 0, AW: 0, NW: 0 }, nT = 0;
+    META.recent.forEach(function (x) { if (x.d === td) { S[x.t] = (S[x.t] || 0) + x.q; nT++; } });
+    $('tdN').textContent = '· ' + nT + ' entries';
+    $('sum').innerHTML = [['Bitting', S.BT, '--bt'], ['Direct cut', S.DC, '--dc'], ['After wash', S.AW, '--aw'], ['Garments', S.BT + S.DC + S.NW, '--nw']].map(function (x) { return '<div style="background:color-mix(in srgb,var(' + x[2] + ') 14%,transparent);border:1px solid var(' + x[2] + ')"><small style="color:var(' + x[2] + ')">' + x[0] + '</small><b>' + n0(x[1]) + '</b></div>'; }).join('');
+    var C = { BT: ['BITTING', 'var(--bt)'], DC: ['DIRECT', 'var(--dc)'], AW: ['AFTER WASH', 'var(--aw)'], NW: ['NO WASH', 'var(--nw)'] }, me = (META.user || {}).email;
+    $('recent').innerHTML = META.recent.length ? META.recent.slice(0, 40).map(function (x) { var c = C[x.t] || ['?', '#94A3B8'];
+      return '<div class="ent"><span class="tg" style="color:#0B1120;background:' + c[1] + '">' + c[0] + '</span><div><b>' + esc(x.style) + ' · ' + esc(x.col) + '</b><small>' + dS(x.d) + ' · ' + (x.t === 'AW' ? 'from bitting cut ' + esc(x.bno) + (x.rej ? ' · rejects ' + x.rej : '') + (x.eb ? ' · end bits ' + x.eb + ' kg' : '') : 'cut ' + esc(x.no) + ' · ' + x.lays + ' lays × ' + x.ways + ' ways') + '</small><small>' + esc(x.by) + '</small></div><div class="q"><b>' + n0(x.q) + '</b><small>pcs</small>' + (x.by === me || (META.user || {}).role === 'Admin' ? '<button type="button" onclick="__cutDel(\'' + esc(x.id) + '\')">remove</button>' : '') + '</div></div>'; }).join('') : '<div class="m">No entries yet.</div>';
+  }
+  function load() {
+    A.call({ action: 'cut_meta' }, function (r) {
+      if (!r) { $('who').textContent = 'TS9 · offline'; return; }
+      if (!r.ok) { $('who').textContent = r.error || 'Not allowed'; $('form').innerHTML = '<div class="hint" style="--c:var(--bad)">' + esc(r.error || 'Not allowed') + '</div>'; return; }
+      META = r; $('who').textContent = r.unit + ' · ' + (r.user.name || r.user.email); fillStyles(); render();
+    }, 90000);
+  }
+  A.need(function () { setT('BT'); load(); });
+})();
+</script>
+</body>
+</html>
