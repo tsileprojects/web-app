@@ -200,6 +200,23 @@
   .xt tr.tt td { font-weight:900; color:#fff; background:#0F1A33; border-top:1px solid var(--line); } .xt tr.tt td.st { background:#0F1A33; }
   .xt .cb { background:rgba(251,191,36,.07); } .xt .ca { background:rgba(52,211,153,.07); } .xt .cd { background:rgba(167,139,250,.08); } .xt .cg { background:rgba(34,211,238,.08); color:#fff; font-weight:800; }
   .xt th.cb { color:#FBBF24; background:#1A160A; } .xt th.ca { color:#34D399; background:#0A1A15; } .xt th.cd { color:#A78BFA; background:#14102A; } .xt th.cg { color:#22D3EE; background:#08202A; }
+
+  /* in-app viewer (25-Dec-2026): every page opens inside the app */
+  #iv{position:fixed;inset:0;z-index:999;background:#030712;display:none;flex-direction:column}
+  #iv.on{display:flex;animation:ivIn .22s ease-out}
+  @keyframes ivIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  #ivH{display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;background:linear-gradient(120deg,#030712,#0B1120 45%,#1E1B4B);border-bottom:1px solid rgba(34,211,238,.35);box-shadow:0 4px 18px rgba(34,211,238,.18)}
+  #ivH button{flex:none;height:36px;min-width:36px;padding:0 10px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:rgba(15,23,42,.7);color:#E2E8F0;font:600 14px system-ui;cursor:pointer}
+  #ivH button:active{background:#1E3A8A}
+  #ivT{flex:1;min-width:0;color:#fff}
+  #ivT b{display:block;font-size:14px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ivT small{display:block;font-size:10px;letter-spacing:.22em;color:#F5B731;font-weight:800}
+  #ivB{position:relative;flex:1;background:#fff}
+  #ivF{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+  #ivL{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#030712;color:#A5F3FC;font:600 13px system-ui;letter-spacing:.12em;transition:opacity .3s}
+  #ivL.off{opacity:0;pointer-events:none}
+  #ivL i{width:46px;height:46px;border-radius:50%;border:3px solid rgba(34,211,238,.18);border-top-color:#22D3EE;animation:ivS .8s linear infinite}
+  @keyframes ivS{to{transform:rotate(360deg)}}
 </style>
 <script>try { if (localStorage.getItem('tsplTheme') === 'dark') document.documentElement.classList.add('tspl-dark'); } catch (e) {}</script>
 <script src="js/i18n.js"></script>
@@ -216,6 +233,10 @@
   <section class="view on" id="v-home">
     <div class="asof"><span id="asof">Loading…</span><button class="lnk" id="reload" type="button">Refresh</button></div>
     <a id="ccCard" href="command.html?from=app" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;background:linear-gradient(120deg,#030712,#0B1120 40%,#312E81);box-shadow:0 6px 24px rgba(34,211,238,.25);border:1px solid rgba(34,211,238,.35)"><span style="width:40px;height:40px;border-radius:12px;background:conic-gradient(#22D3EE,#A78BFA,#F472B6,#22D3EE);display:flex;align-items:center;justify-content:center;font-weight:900;color:#0B1120">&#10022;</span><span style="flex:1"><b style="display:block;font-size:15px;letter-spacing:.08em">COMMAND CENTER</b><small style="color:#A5F3FC">Live factories, garments cut, FCR, alerts &amp; Ask AI</small></span><span style="font-size:20px">&#8250;</span></a>
+    <div id="deptBox" style="margin:0 0 12px;border-radius:16px;padding:12px;background:linear-gradient(135deg,#030712,#0B1120 55%,#1E1B4B);border:1px solid rgba(245,183,49,.35);box-shadow:0 6px 24px rgba(15,23,42,.35)">
+      <div style="display:flex;align-items:center;gap:8px;margin:0 2px 10px"><b style="color:#F5B731;font-size:11px;letter-spacing:.24em">DEPARTMENTS &amp; FACTORIES</b><small style="margin-left:auto;color:#94A3B8;font-size:11px">opens here · no login</small></div>
+      <div id="deptGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
+    </div>
     <a id="fcrCard" href="#fcr" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;background:linear-gradient(120deg,rgba(120,53,15,.55),rgba(30,27,75,.85));border:1px solid rgba(251,191,36,.4);box-shadow:0 6px 24px rgba(251,191,36,.15)"><span style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#FBBF24,#F472B6);display:flex;align-items:center;justify-content:center;font-size:20px">&#9986;</span><span style="flex:1"><b style="display:block;font-size:15px;letter-spacing:.08em">E-CUTMAX &amp; FCR</b><small style="color:#FDE68A" id="fcrCardS">Fabric consumption, cut qty, end bits, issues</small></span><span style="font-size:20px">&#8250;</span></a>
     <div class="card" id="todayCard" style="border-left:4px solid #2563eb"><h2><span>Today - live <span class="m" style="font-size:12px;font-weight:400" id="todayAt"></span></span></h2><div id="today"><div class="skel"></div></div></div>
     <div class="kpis" id="kpis"><div class="kpi skel"></div><div class="kpi skel"></div><div class="kpi skel"></div><div class="kpi skel"></div></div>
@@ -774,7 +795,7 @@
     }, 150000);
   }
   $('askGo').onclick = ask;
-  $('deepGo').onclick = function () { var q = $('askQ').value.trim(); location.href = 'analysis.html?from=app' + (q ? '&q=' + encodeURIComponent(q) : ''); };
+  $('deepGo').onclick = function () { var q = $('askQ').value.trim(); window.TSPL_OPEN('analysis.html?from=app' + (q ? '&q=' + encodeURIComponent(q) : ''), 'Deep report'); };
   $('askAns').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (b) { $('askQ').value = b.textContent; ask(); } });
   // voice
   var Rec = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
@@ -805,7 +826,7 @@
     $('pgChips').innerHTML = [''].concat(Object.keys(portals).sort()).map(function (x) { return '<button type="button" data-p="' + x + '" class="' + (x === PG_PORTAL ? 'sel' : '') + '">' + (x || 'All') + '</button>'; }).join('');
     var q = $('pgQ').value.trim().toLowerCase();
     var list = PROGS.filter(function (p) { return (!PG_PORTAL || p.portals.indexOf(PG_PORTAL) > -1) && (!q || (p.name + ' ' + p.group).toLowerCase().indexOf(q) > -1); });
-    $('pgList').innerHTML = list.length ? list.map(function (p) { return '<a class="prog" href="' + esc(phoneUrl(p.url)) + '" target="_blank" rel="noopener"><span class="ab">' + esc(ab(p.name)) + '</span><span>' + esc(p.name) + '<small>' + esc(p.group || 'Main') + ' · ' + esc(p.portals.join(', ')) + '</small></span></a>'; }).join('') : '<div class="empty">No program matches.</div>';
+    $('pgList').innerHTML = list.length ? list.map(function (p) { return '<a class="prog" href="' + esc(phoneUrl(p.url)) + '" data-full="' + esc(p.url) + '"><span class="ab">' + esc(ab(p.name)) + '</span><span>' + esc(p.name) + '<small>' + esc(p.group || 'Main') + ' · ' + esc(p.portals.join(', ')) + '</small></span></a>'; }).join('') : '<div class="empty">No program matches.</div>';
   }
   $('pgQ').oninput = function () { if (PROGS) renderProgs(); };
   $('pgChips').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; PG_PORTAL = b.dataset.p; renderProgs(); };
@@ -1045,6 +1066,94 @@
 })();
 </script>
     <!-- Help button removed from the app 22-Dec-2026 -->
-<script>(function(){var s=document.createElement('script');s.src='dl.js?t='+Math.floor(Date.now()/3e5);document.body.appendChild(s);})();</script>
+<script>(function(){var t=Math.floor(Date.now()/3e5);['appin.js','dl.js'].forEach(function(f){var s=document.createElement('script');s.src=f+'?t='+t;document.body.appendChild(s);});})();</script>
+<div id="iv" role="dialog" aria-label="Page"><div id="ivH"><button type="button" id="ivBack" title="Back">&#8249;</button><div id="ivT"><small>TSPL</small><b id="ivName">Loading</b></div><button type="button" id="ivRe" title="Refresh">&#8635;</button><button type="button" id="ivExt" title="Open in browser">&#8599;</button><button type="button" id="ivX" title="Close">&#10005;</button></div><div id="ivB"><iframe id="ivF" title="Page" allow="clipboard-write; fullscreen; camera; microphone" allowfullscreen></iframe><div id="ivL"><i></i>LOADING</div></div></div>
+<script>
+/* In-app viewer: every page / department / dashboard opens inside the TSPL App with the app sign-in - no other login page */
+(function () {
+  var iv = document.getElementById('iv'), F = document.getElementById('ivF'), L = document.getElementById('ivL'), N = document.getElementById('ivName'), stack = [], cur = '';
+  function nice(u) { try { var x = new URL(u, location.href); if (x.host !== location.host) return x.href; x.searchParams.set('from', 'app'); x.searchParams.set('embed', '1'); return x.href; } catch (e) { return u; } }
+  function nameOf(u, n) { if (n) return n; try { var x = new URL(u, location.href); if (x.host !== location.host) return /lookerstudio|datastudio/.test(x.host) ? 'Dashboard' : /docs\.google/.test(x.host) ? 'Google Sheet' : 'TSPL program'; return x.pathname.split('/').pop().replace(/\.html$/, '').replace(/[_-]+/g, ' ') || 'Page'; } catch (e) { return 'Page'; } }
+  function show(u, n) { cur = u; N.textContent = nameOf(u, n); L.classList.remove('off'); F.src = u; }
+  window.TSPL_OPEN = function (u, n) {
+    u = nice(u);
+    if (!iv.classList.contains('on')) { iv.classList.add('on'); document.documentElement.style.overflow = 'hidden'; try { history.pushState({ iv: 1 }, ''); } catch (e) {} stack = []; }
+    else if (cur) stack.push([cur, N.textContent]);
+    show(u, n);
+  };
+  function close() { iv.classList.remove('on'); document.documentElement.style.overflow = ''; F.src = 'about:blank'; cur = ''; stack = []; }
+  function back() { if (stack.length) { var p = stack.pop(); show(p[0], p[1]); } else close(); }
+  F.addEventListener('load', function () {
+    L.classList.add('off');
+    try { var w = F.contentWindow, h = w.location.href; if (h && h !== 'about:blank') {
+      if (/\/(index|m)\.html$/.test(w.location.pathname)) { close(); return; }   /* a page asked for the login: send them back to the app */
+      if (h !== cur && cur) { if (stack.length === 0 || stack[stack.length - 1][0] !== cur) stack.push([cur, N.textContent]); cur = h; }
+      var t = w.document.querySelector('h1'); N.textContent = (t && t.textContent.trim().split('|')[0].slice(0, 50)) || w.document.title || N.textContent;
+    } } catch (e) {}
+  });
+  window.addEventListener('popstate', function () { if (iv.classList.contains('on')) close(); });
+  document.getElementById('ivX').onclick = close;
+  document.getElementById('ivBack').onclick = back;
+  document.getElementById('ivRe').onclick = function () { L.classList.remove('off'); try { F.contentWindow.location.reload(); } catch (e) { F.src = cur; } };
+  document.getElementById('ivExt').onclick = function () { var u = cur; try { u = F.contentWindow.location.href; } catch (e) {} window.open(u, '_blank', 'noopener'); };
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || !e.data.tspl) return;
+    if (e.data.tspl === 'close') close();
+    if (e.data.tspl === 'open' && e.data.url) window.TSPL_OPEN(e.data.url, e.data.name);
+  });
+  /* every link in the app opens in the viewer (pages, departments, Looker dashboards, Google programs) */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.closest('#iv')) return;
+    var h = a.getAttribute('href') || ''; if (/^(#|javascript:|mailto:|tel:|whatsapp:|sms:)/i.test(h) || a.hasAttribute('download')) return;
+    var u; try { u = new URL(h, location.href); } catch (x) { return; }
+    if (u.host === location.host && /\/m\.html$/.test(u.pathname)) return;
+    if (u.host !== location.host && !/(lookerstudio|datastudio|script\.google|docs\.google|drive\.google|sites\.google)\./.test(u.host)) return;
+    e.preventDefault(); e.stopPropagation();
+    var nm = (a.querySelector('b') || a).textContent.trim().split('\n')[0].slice(0, 60);
+    window.TSPL_OPEN(a.dataset.full || u.href, nm);
+  }, true);
+  var lh = location.href; void lh;
+})();
+</script>
+
+<script>
+/* Departments & factories on the app home (25-Dec-2026): tap -> that department's programs, each opens inside the app */
+(function () {
+  var D = [['FIPL', 'FIPL', '#22D3EE'], ['TS2', 'TS2', '#A78BFA'], ['TS4', 'TS4', '#F472B6'], ['TS9', 'TS9', '#34D399'], ['AP2', 'AP2', '#FBBF24'],
+    ['Cutting FCR', '@audit.html', '#22D3EE'], ['Production', '@command.html', '#60A5FA'], ['HO', 'HO', '#F5B731'], ['Quality', 'QTY', '#F87171'], ['FSA', 'FSA', '#34D399'], ['GSD', 'GSD,GSD FC', '#A78BFA'],
+    ['Sampling', 'SMP', '#F472B6'], ['Embroidery', 'EMB', '#FBBF24'], ['CMD', 'CMD', '#22D3EE'], ['PPD', 'PPD', '#60A5FA'], ['Compliance', 'CMP', '#34D399'], ['Merchant', 'MRH', '#F5B731']];
+  var u = {}; try { u = JSON.parse(localStorage.getItem('tsplUser') || '{}') || {}; } catch (e) {}
+  var un = String(u.unit || '').toUpperCase(), ho = !un || un === 'HO' || un === 'ALL' || String(u.role || '') === 'Admin';
+  var list = ho ? D : D.filter(function (d) { return d[1] === un || d[1].charAt(0) === '@'; });
+  var g = document.getElementById('deptGrid'); if (!g) return;
+  g.innerHTML = list.map(function (d) { var direct = d[1].charAt(0) === '@';
+    return '<a ' + (direct ? 'href="' + d[1].slice(1) + '"' : 'href="#" data-dept="' + d[1] + '"') + ' data-c="' + d[2] + '" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-decoration:none;padding:10px 9px;border-radius:12px;background:rgba(15,23,42,.75);border:1px solid rgba(148,163,184,.18);color:#fff"><i style="width:18px;height:3px;border-radius:2px;background:' + d[2] + ';box-shadow:0 0 10px ' + d[2] + '"></i><b style="font-size:12.5px;line-height:1.15">' + d[0] + '</b></a>'; }).join('');
+  /* department sheet */
+  var dp = document.createElement('div'); dp.id = 'dp';
+  dp.style.cssText = 'position:fixed;inset:0;z-index:998;display:none;flex-direction:column;background:#030712;color:#fff';
+  dp.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;background:linear-gradient(120deg,#030712,#0B1120 45%,#1E1B4B);border-bottom:1px solid rgba(245,183,49,.4)"><button type="button" id="dpX" style="height:36px;min-width:36px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:rgba(15,23,42,.7);color:#E2E8F0;font:600 16px system-ui">&#8249;</button><div style="flex:1"><small style="display:block;font-size:10px;letter-spacing:.24em;color:#F5B731;font-weight:800">DEPARTMENT</small><b id="dpT" style="font-size:17px;letter-spacing:.06em"></b></div></div><div id="dpL" style="flex:1;overflow:auto;padding:12px 12px calc(20px + env(safe-area-inset-bottom))"></div>';
+  document.body.appendChild(dp);
+  var PR = null;
+  function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function render(codes, name, col) {
+    var cs = codes.split(','), items = PR.filter(function (p) { return p.portals.some(function (x) { return cs.indexOf(x) > -1; }); }), groups = {};
+    items.forEach(function (p) { (groups[p.group || 'Main'] = groups[p.group || 'Main'] || []).push(p); });
+    document.getElementById('dpT').textContent = name.toUpperCase();
+    document.getElementById('dpL').innerHTML = Object.keys(groups).map(function (gr) {
+      return '<div style="margin:6px 2px 8px;font-size:10.5px;letter-spacing:.2em;color:#94A3B8;font-weight:800">' + esc(gr.toUpperCase()) + '</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">' +
+        groups[gr].map(function (p) { var ext = /^https?:/.test(p.url), ic = /looker|datastudio/.test(p.url) ? 'DASHBOARD' : /docs\.google/.test(p.url) ? 'SHEET' : /script\.google/.test(p.url) ? 'APP' : 'TSPL';
+          return '<a href="' + esc(p.url.replace('/embed/reporting/', '/reporting/')) + '" data-full="' + esc(p.url) + '" style="display:block;text-decoration:none;color:#fff;padding:12px;border-radius:14px;background:linear-gradient(160deg,#111A2E,#0B1220);border:1px solid rgba(148,163,184,.18);border-top:2px solid ' + col + '"><small style="display:block;font-size:9px;letter-spacing:.18em;color:' + col + ';font-weight:800;margin-bottom:5px">' + ic + '</small><b style="font-size:13px;line-height:1.25">' + esc(p.name) + '</b></a>'; }).join('') + '</div>';
+    }).join('') || '<div style="color:#94A3B8;padding:30px;text-align:center">No programs for this department yet.</div>';
+    dp.style.display = 'flex';
+  }
+  g.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-dept]'); if (!a) return; e.preventDefault(); e.stopPropagation();
+    var nm = a.textContent.trim();
+    if (PR) return render(a.dataset.dept, nm, a.dataset.c);
+    fetch('programs.json?t=' + Math.floor(Date.now() / 3e5)).then(function (r) { return r.json(); }).then(function (d) { PR = d.programs || []; render(a.dataset.dept, nm, a.dataset.c); });
+  }, true);
+  document.getElementById('dpX').onclick = function () { dp.style.display = 'none'; };
+})();
+</script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 {
-"built": "2026-11-05",
+"built": "2026-12-25",
 "programs": [
 {
 "name": "Command Center",
@@ -15,6 +15,14 @@
 ]
 },
 {
+"name": "Live Control Room",
+"url": "live.html?v=20261122e",
+"group": "",
+"portals": [
+"HO"
+]
+},
+{
 "name": "MMR Dashboard",
 "url": "https://lookerstudio.google.com/embed/reporting/9e1780c1-e6ec-4152-8a39-f06907767a79/page/bxz5D",
 "group": "",
@@ -25,6 +33,23 @@
 "TS2",
 "TS4",
 "TS9"
+]
+},
+{
+"name": "Production Control",
+"url": "prodctl.html",
+"group": "",
+"portals": [
+"HO",
+"CMD"
+]
+},
+{
+"name": "Order & Shipment Tracker",
+"url": "po.html",
+"group": "",
+"portals": [
+"HO"
 ]
 },
 {
@@ -86,7 +111,6 @@
 "group": "",
 "portals": [
 "HO",
-"FIPL",
 "TS2"
 ]
 },
@@ -96,7 +120,6 @@
 "group": "",
 "portals": [
 "HO",
-"FIPL",
 "TS2"
 ]
 },
@@ -120,21 +143,16 @@
 },
 {
 "name": "COT Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/f1de0d36-43f8-4bc4-b150-f5664a1e3296/page/NBKSF",
+"url": "cot.html",
 "group": "",
 "portals": [
 "HO",
-"AP2",
-"FIPL",
-"TS2",
-"TS4",
-"TS9",
 "GSD"
 ]
 },
 {
 "name": "FSA Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/178858ac-9c38-4336-8604-3b16be286418/page/NgwQF",
+"url": "fsa.html",
 "group": "",
 "portals": [
 "HO",
@@ -147,8 +165,7 @@
 "url": "https://lookerstudio.google.com/embed/reporting/91f7d058-22fa-4275-a2a1-d72265dd1aeb/page/p_r2f75v4t7c",
 "group": "",
 "portals": [
-"HO",
-"GSD"
+"HO"
 ]
 },
 {
@@ -162,32 +179,27 @@
 },
 {
 "name": "CFT Files",
-"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec",
+"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec?from=main_ho.html",
 "group": "",
 "portals": [
+"HO"
+]
+},
+{
+"name": "Needle Planning (all)",
+"url": "nplan_all.html",
+"group": "Needle Inventory",
+"portals": [
 "HO",
-"AP2",
-"FIPL",
-"TS2",
-"TS4",
-"TS9",
-"EMB",
-"GSD",
-"QTY",
-"SMP"
+"CMD"
 ]
 },
 {
 "name": "Needle Stock & Track",
-"url": "https://lookerstudio.google.com/embed/reporting/3a8d0228-6c74-4232-85e8-980f41cc1d57/page/bbplF",
+"url": "stock.html",
 "group": "Needle Inventory",
 "portals": [
 "HO",
-"AP2",
-"FIPL",
-"TS2",
-"TS4",
-"TS9",
 "CMD"
 ]
 },
@@ -204,7 +216,17 @@
 },
 {
 "name": "FIPL | Needle Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/bdd5de74-5165-4481-8e15-d4e28653bc75/page/4jwFF",
+"url": "ndash.html?unit=FIPL",
+"group": "Needle Inventory",
+"portals": [
+"HO",
+"FIPL",
+"CMD"
+]
+},
+{
+"name": "FIPL | Needle Stock",
+"url": "stock.html?unit=FIPL",
 "group": "Needle Inventory",
 "portals": [
 "HO",
@@ -225,7 +247,17 @@
 },
 {
 "name": "TS2 | Needle Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/7769f687-1a4d-4607-bef2-aedbb412f4be/page/4jwFF",
+"url": "ndash.html?unit=TS2",
+"group": "Needle Inventory",
+"portals": [
+"HO",
+"TS2",
+"CMD"
+]
+},
+{
+"name": "TS2 | Needle Stock",
+"url": "stock.html?unit=TS2",
 "group": "Needle Inventory",
 "portals": [
 "HO",
@@ -246,11 +278,20 @@
 },
 {
 "name": "TS4 | Needle Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/b9dd5f0d-bf39-43ab-acca-f76531bf3c53/page/p_w52apjfprd",
+"url": "ndash.html?unit=TS4",
 "group": "Needle Inventory",
 "portals": [
 "HO",
-"TS2",
+"TS4",
+"CMD"
+]
+},
+{
+"name": "TS4 | Needle Stock",
+"url": "stock.html?unit=TS4",
+"group": "Needle Inventory",
+"portals": [
+"HO",
 "TS4",
 "CMD"
 ]
@@ -268,7 +309,17 @@
 },
 {
 "name": "TS9 | Needle Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/8e57ea8c-c440-4d80-998e-95a6d54c3963/page/4jwFF",
+"url": "ndash.html?unit=TS9",
+"group": "Needle Inventory",
+"portals": [
+"HO",
+"TS9",
+"CMD"
+]
+},
+{
+"name": "TS9 | Needle Stock",
+"url": "stock.html?unit=TS9",
 "group": "Needle Inventory",
 "portals": [
 "HO",
@@ -289,7 +340,17 @@
 },
 {
 "name": "AP2 | Needle Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/11bf9247-a75a-43ac-99a7-96ff66851a3b/page/4jwFF",
+"url": "ndash.html?unit=AP2",
+"group": "Needle Inventory",
+"portals": [
+"HO",
+"AP2",
+"CMD"
+]
+},
+{
+"name": "AP2 | Needle Stock",
+"url": "stock.html?unit=AP2",
 "group": "Needle Inventory",
 "portals": [
 "HO",
@@ -299,7 +360,7 @@
 },
 {
 "name": "EMB | Needle Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/af4f5145-bbf9-4b3b-880f-63a6fe9d3879/page/4jwFF",
+"url": "ndash.html?unit=Emb",
 "group": "Needle Inventory",
 "portals": [
 "HO",
@@ -309,21 +370,12 @@
 },
 {
 "name": "Smp | Needle Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/2f635b90-f6d4-4a4d-9972-8817b4e4de4d/page/4jwFF",
+"url": "ndash.html?unit=HO%20Smp",
 "group": "Needle Inventory",
 "portals": [
 "HO",
 "CMD",
 "SMP"
-]
-},
-{
-"name": "CMD Needle Stock",
-"url": "https://lookerstudio.google.com/embed/reporting/859ada1e-b782-4583-b8d4-43e0b206a8bf/page/45GEF",
-"group": "Needle Inventory",
-"portals": [
-"HO",
-"CMD"
 ]
 },
 {
@@ -402,6 +454,31 @@
 ]
 },
 {
+"name": "Sampling Tracker",
+"url": "smp.html",
+"group": "Mc Plan Dashboard",
+"portals": [
+"HO",
+"SMP"
+]
+},
+{
+"name": "e-Cutmax & FCR Audit",
+"url": "audit.html?v=20261224k",
+"group": "Mc Plan Dashboard",
+"portals": [
+"HO"
+]
+},
+{
+"name": "Attendance",
+"url": "att.html",
+"group": "Mc Plan Dashboard",
+"portals": [
+"HO"
+]
+},
+{
 "name": "Needle Ref Doc",
 "url": "https://script.google.com/macros/s/AKfycbyqSELjqIkrCXfXEz1dI5vArD_kBatk4VvXs-nWLy5NIrPXGY0OrJlB1MSUpTY7tR4P9Q/exec",
 "group": "Ref Documents",
@@ -465,6 +542,14 @@
 ]
 },
 {
+"name": "Production Control",
+"url": "prodctl.html?unit=AP2",
+"group": "",
+"portals": [
+"AP2"
+]
+},
+{
 "name": "DPR Dashboard",
 "url": "https://lookerstudio.google.com/embed/reporting/9f82049a-6466-4605-b5b4-617e2fd957a6/page/NBKSF",
 "group": "",
@@ -473,8 +558,24 @@
 ]
 },
 {
+"name": "COT Dashboard",
+"url": "cot.html?unit=AP2",
+"group": "",
+"portals": [
+"AP2"
+]
+},
+{
 "name": "FSA Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/e1b361dc-4a38-48c2-8689-7445fa9e9066/page/NgwQF",
+"url": "fsa.html?unit=AP2",
+"group": "",
+"portals": [
+"AP2"
+]
+},
+{
+"name": "CFT Files",
+"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec?from=unit_ap2.html",
 "group": "",
 "portals": [
 "AP2"
@@ -496,30 +597,18 @@
 },
 {
 "name": "Needle Issue Form",
-"url": "ndl_form1.html",
+"url": "ndl_form1.html?unit=AP2",
 "group": "Needle Inventory",
 "portals": [
-"AP2",
-"FIPL",
-"TS2",
-"TS4",
-"TS9",
-"EMB",
-"SMP"
+"AP2"
 ]
 },
 {
 "name": "Needle Issued Report",
-"url": "nissue.html",
+"url": "nissue.html?unit=AP2",
 "group": "Needle Inventory",
 "portals": [
-"AP2",
-"FIPL",
-"TS2",
-"TS4",
-"TS9",
-"EMB",
-"SMP"
+"AP2"
 ]
 },
 {
@@ -532,6 +621,14 @@
 ]
 },
 {
+"name": "Production Control",
+"url": "prodctl.html?unit=FIPL",
+"group": "",
+"portals": [
+"FIPL"
+]
+},
+{
 "name": "DPR Dashboard",
 "url": "https://lookerstudio.google.com/embed/reporting/17b256fe-5a3c-43a3-a1f0-74abea266002/page/NBKSF",
 "group": "",
@@ -540,15 +637,63 @@
 ]
 },
 {
-"name": "FSA Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/945ee30d-5a6e-401b-a1ea-fe5401da1269/page/NgwQF",
+"name": "DQR Qty Dashboard",
+"url": "dqr.html?unit=FIPL&view=qty",
 "group": "",
 "portals": [
 "FIPL"
 ]
 },
 {
-"name": "Needle Stock Report",
+"name": "DQR Dft Dashboard",
+"url": "dqr.html?unit=FIPL&view=dft",
+"group": "",
+"portals": [
+"FIPL"
+]
+},
+{
+"name": "COT Dashboard",
+"url": "cot.html?unit=FIPL",
+"group": "",
+"portals": [
+"FIPL"
+]
+},
+{
+"name": "FSA Dashboard",
+"url": "fsa.html?unit=FIPL",
+"group": "",
+"portals": [
+"FIPL"
+]
+},
+{
+"name": "CFT Files",
+"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec?from=unit_fipl.html",
+"group": "",
+"portals": [
+"FIPL"
+]
+},
+{
+"name": "Needle Issue Form",
+"url": "ndl_form1.html?unit=FIPL",
+"group": "Needle Inventory",
+"portals": [
+"FIPL"
+]
+},
+{
+"name": "Needle Issued Report",
+"url": "nissue.html?unit=FIPL",
+"group": "Needle Inventory",
+"portals": [
+"FIPL"
+]
+},
+{
+"name": "FIPL Needle Stock Day & Month",
 "url": "nstock.html?unit=FIPL",
 "group": "Needle Inventory",
 "portals": [
@@ -566,9 +711,57 @@
 ]
 },
 {
+"name": "Production Control",
+"url": "prodctl.html?unit=TS2",
+"group": "",
+"portals": [
+"TS2"
+]
+},
+{
 "name": "DPR Dashboard",
 "url": "https://lookerstudio.google.com/embed/reporting/2ce90a05-cf76-4233-ab07-390780d93f61/page/NBKSF",
 "group": "",
+"portals": [
+"TS2"
+]
+},
+{
+"name": "COT Dashboard",
+"url": "cot.html?unit=TS2",
+"group": "",
+"portals": [
+"TS2"
+]
+},
+{
+"name": "CFT Files",
+"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec?from=unit_ts2.html",
+"group": "",
+"portals": [
+"TS2"
+]
+},
+{
+"name": "Needle Register",
+"url": "https://lookerstudio.google.com/embed/reporting/b9dd5f0d-bf39-43ab-acca-f76531bf3c53/page/p_w52apjfprd",
+"group": "Needle Inventory",
+"portals": [
+"TS2"
+]
+},
+{
+"name": "Needle Issue Form",
+"url": "ndl_form1.html?unit=TS2",
+"group": "Needle Inventory",
+"portals": [
+"TS2"
+]
+},
+{
+"name": "Needle Issued Report",
+"url": "nissue.html?unit=TS2",
+"group": "Needle Inventory",
 "portals": [
 "TS2"
 ]
@@ -580,6 +773,14 @@
 "portals": [
 "TS2",
 "CMD"
+]
+},
+{
+"name": "Production Control",
+"url": "prodctl.html?unit=TS4",
+"group": "",
+"portals": [
+"TS4"
 ]
 },
 {
@@ -599,9 +800,33 @@
 ]
 },
 {
-"name": "FSA Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/8d1f5f41-3673-47d7-9437-59a75c6b3cf8/page/NgwQ",
+"name": "COT Dashboard",
+"url": "cot.html?unit=TS4",
 "group": "",
+"portals": [
+"TS4"
+]
+},
+{
+"name": "FSA Dashboard",
+"url": "fsa.html?unit=TS4",
+"group": "",
+"portals": [
+"TS4"
+]
+},
+{
+"name": "CFT Files",
+"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec?from=unit_ts4.html",
+"group": "",
+"portals": [
+"TS4"
+]
+},
+{
+"name": "Needle Issue Form",
+"url": "ndl_form1.html?unit=TS4",
+"group": "Needle Inventory",
 "portals": [
 "TS4"
 ]
@@ -615,12 +840,28 @@
 ]
 },
 {
+"name": "Needle Issued Report",
+"url": "nissue.html?unit=TS4",
+"group": "Needle Inventory",
+"portals": [
+"TS4"
+]
+},
+{
 "name": "Needle Stock Day & Month",
 "url": "nstock.html?unit=TS4",
 "group": "Needle Inventory",
 "portals": [
 "TS4",
 "CMD"
+]
+},
+{
+"name": "Production Control",
+"url": "prodctl.html?unit=TS9",
+"group": "",
+"portals": [
+"TS9"
 ]
 },
 {
@@ -640,9 +881,41 @@
 ]
 },
 {
-"name": "FSA Dashboard",
-"url": "https://lookerstudio.google.com/embed/reporting/7ae5b3a1-c001-4836-9ca6-4f53b5950a41/page/NgwQF",
+"name": "COT Dashboard",
+"url": "cot.html?unit=TS9",
 "group": "",
+"portals": [
+"TS9"
+]
+},
+{
+"name": "FSA Dashboard",
+"url": "fsa.html?unit=TS9",
+"group": "",
+"portals": [
+"TS9"
+]
+},
+{
+"name": "CFT Files",
+"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec?from=unit_ts9.html",
+"group": "",
+"portals": [
+"TS9"
+]
+},
+{
+"name": "Needle Issue Form",
+"url": "ndl_form1.html?unit=TS9",
+"group": "Needle Inventory",
+"portals": [
+"TS9"
+]
+},
+{
+"name": "Needle Issued Report",
+"url": "nissue.html?unit=TS9",
+"group": "Needle Inventory",
 "portals": [
 "TS9"
 ]
@@ -657,8 +930,24 @@
 ]
 },
 {
+"name": "CMD Needle Command Centre",
+"url": "https://script.google.com/macros/s/AKfycbwSQPZyNVGIaqtkLeGa2gmi0lzFl9b5INTZQbcFuqzuihaM-OxdcT3i8hbGkH5XYfe6/exec",
+"group": "",
+"portals": [
+"CMD"
+]
+},
+{
 "name": "CMD Needle Stock",
 "url": "https://script.google.com/macros/s/AKfycbxOMNIdNVl3iak0isA8PVzYBLpDLkyj8NNp_rfFUTf7uFuNXCD3i5TaUnTOYjga9iaw/exec",
+"group": "",
+"portals": [
+"CMD"
+]
+},
+{
+"name": "Needle Stock Dashboard",
+"url": "https://lookerstudio.google.com/embed/reporting/859ada1e-b782-4583-b8d4-43e0b206a8bf/page/45GEF",
 "group": "",
 "portals": [
 "CMD"
@@ -673,20 +962,11 @@
 ]
 },
 {
-"name": "CMD Stock vs Plan",
-"url": "https://script.google.com/macros/s/AKfycbwSQPZyNVGIaqtkLeGa2gmi0lzFl9b5INTZQbcFuqzuihaM-OxdcT3i8hbGkH5XYfe6/exec",
-"group": "Needle Day Month Stock",
-"portals": [
-"CMD"
-]
-},
-{
 "name": "FIPL |Mc List & Line Plan",
 "url": "https://docs.google.com/spreadsheets/d/19Tp4xb4Gb0UfkXHDYIjjQET-8H2JnJJk7BwL0demTWE/edit?usp=sharing",
 "group": "Unit Line Plan",
 "portals": [
-"CMD",
-"GSD"
+"CMD"
 ]
 },
 {
@@ -694,8 +974,7 @@
 "url": "https://docs.google.com/spreadsheets/d/1U-SejE8qkwk9RuBSAUj1jWKlZQcy5uKm8EjCQqwJcZY/edit?usp=sharing",
 "group": "Unit Line Plan",
 "portals": [
-"CMD",
-"GSD"
+"CMD"
 ]
 },
 {
@@ -703,8 +982,7 @@
 "url": "https://docs.google.com/spreadsheets/d/1Gp5BWM-MB_U9NvywWSqWNFcpf7pppmSIYRwYlftKj28/edit?usp=sharing",
 "group": "Unit Line Plan",
 "portals": [
-"CMD",
-"GSD"
+"CMD"
 ]
 },
 {
@@ -712,8 +990,7 @@
 "url": "https://docs.google.com/spreadsheets/d/1-xvNlcODe6h03-BndxUCXU5psDFUnVYQ8aJFc1jQaG0/edit?usp=sharing",
 "group": "Unit Line Plan",
 "portals": [
-"CMD",
-"GSD"
+"CMD"
 ]
 },
 {
@@ -721,8 +998,7 @@
 "url": "https://docs.google.com/spreadsheets/d/1FYPDUDUo3pK2syfgmWqV0cNZCevrO7wfwX2uBcpPcJo/edit?usp=sharing",
 "group": "Unit Line Plan",
 "portals": [
-"CMD",
-"GSD"
+"CMD"
 ]
 },
 {
@@ -738,8 +1014,7 @@
 "url": "https://docs.google.com/spreadsheets/d/1nkCRjl3V2ZzUczFZj2kuF8Wd_fEuBQ-Vfz-g9Si3a2Q/edit?usp=sharing",
 "group": "Unit Line Plan",
 "portals": [
-"CMD",
-"GSD"
+"CMD"
 ]
 },
 {
@@ -776,9 +1051,161 @@
 ]
 },
 {
+"name": "CFT Files",
+"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec?from=dept_emb.html",
+"group": "",
+"portals": [
+"EMB"
+]
+},
+{
+"name": "Needle Issue Form",
+"url": "ndl_form1.html?unit=EMB",
+"group": "Needle Inventory",
+"portals": [
+"EMB"
+]
+},
+{
+"name": "Needle Planning",
+"url": "nplan_all.html?unit=EMB",
+"group": "Needle Inventory",
+"portals": [
+"EMB"
+]
+},
+{
+"name": "Needle Issued Report",
+"url": "nissue.html?unit=EMB",
+"group": "Needle Inventory",
+"portals": [
+"EMB"
+]
+},
+{
+"name": "FSA Report Sheets",
+"url": "fsa_sheets.html",
+"group": "",
+"portals": [
+"FSA"
+]
+},
+{
+"name": "GSD Dashboard",
+"url": "gsd.html",
+"group": "",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "Needle Details",
+"url": "gsheet.html?k=needle",
+"group": "",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "Machine Details",
+"url": "gsheet.html?k=mc",
+"group": "",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "Machine Details OLD",
+"url": "gsheet.html?k=mcold",
+"group": "",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "CFT Files",
+"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec?from=dept_gsd.html",
+"group": "",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "COT | Request",
+"url": "gsheet.html?k=cotreq",
+"group": "",
+"portals": [
+"GSD"
+]
+},
+{
 "name": "Register Form",
 "url": "https://docs.google.com/forms/d/e/1FAIpQLSc5yhwtMa5hgEQ8x4h7HJHVNORMAlbOzvAy1xtuwmczePyULw/viewform?embedded=true",
 "group": "",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "Indent Details",
+"url": "gsheet.html?k=indent&tabname=Log",
+"group": "",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "Unit Line Plans",
+"url": "gsheet.html?k=ulp",
+"group": "Line Plan",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "FIPL |Mc List & Line Plan",
+"url": "gsheet.html?k=mcl_fipl",
+"group": "Unit Line Plan",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "TS2 |Mc List & Line Plan",
+"url": "gsheet.html?k=mcl_ts2",
+"group": "Unit Line Plan",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "TS4 |Mc List & Line Plan",
+"url": "gsheet.html?k=mcl_ts4",
+"group": "Unit Line Plan",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "TS9 |Mc List & Line Plan",
+"url": "gsheet.html?k=mcl_ts9",
+"group": "Unit Line Plan",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "AP2 |Mc List & Line Plan",
+"url": "gsheet.html?k=mcl_ap2",
+"group": "Unit Line Plan",
+"portals": [
+"GSD"
+]
+},
+{
+"name": "CMD |Mc List & Line Plan",
+"url": "gsheet.html?k=mcl_tspl",
+"group": "Unit Line Plan",
 "portals": [
 "GSD"
 ]
@@ -802,6 +1229,14 @@
 {
 "name": "COT Approvals",
 "url": "https://docs.google.com/spreadsheets/d/17rqWjNTT3JF-4oY0XfQhj7z1bpLUD6WTjV0Eql0RE9E/edit?usp=sharing",
+"group": "",
+"portals": [
+"QTY"
+]
+},
+{
+"name": "CFT Files",
+"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec?from=dept_qty.html",
 "group": "",
 "portals": [
 "QTY"
@@ -848,19 +1283,43 @@
 ]
 },
 {
-"name": "Needle Issued Report old",
-"url": "https://script.google.com/macros/s/AKfycbw4tl9I19BLsGCQWSPdsPXLFxLXmC_vPojNC6F9x7buwGHPAjE7ghr3IReLOud6MyYu/exec",
+"name": "CFT Files",
+"url": "https://script.google.com/macros/s/AKfycbyOzGGqkAHfCAGrzauAVW6KP2mLRLV2sasBpc8dlx-UST6FM93gDmC8tAuboLw0E38qEQ/exec?from=dept_smp.html",
+"group": "",
+"portals": [
+"SMP"
+]
+},
+{
+"name": "Needle Issue Form",
+"url": "ndl_form1.html?unit=SMP",
 "group": "Needle Inventory",
 "portals": [
 "SMP"
 ]
 },
 {
-"name": "e-Cutmax & FCR Audit",
-"url": "audit.html",
-"group": "Audit",
+"name": "Needle Planning",
+"url": "nplan_all.html?unit=HO%20Smp",
+"group": "Needle Inventory",
 "portals": [
-"HO"
+"SMP"
+]
+},
+{
+"name": "Needle Issued Report",
+"url": "nissue.html?unit=HO%20Smp",
+"group": "Needle Inventory",
+"portals": [
+"SMP"
+]
+},
+{
+"name": "Needle Issued Report old",
+"url": "https://script.google.com/macros/s/AKfycbw4tl9I19BLsGCQWSPdsPXLFxLXmC_vPojNC6F9x7buwGHPAjE7ghr3IReLOud6MyYu/exec",
+"group": "Needle Inventory",
+"portals": [
+"SMP"
 ]
 }
 ]

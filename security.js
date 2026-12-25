@@ -2,7 +2,10 @@
 // get a portal session, locked to the user's unit like the unit portals; HO app users get "m.html" (no Excel downloads).
 (function () {
     try {
-        if (sessionStorage.getItem('userLoggedIn') || !/[?&]from=app\b/.test(location.search) || !localStorage.getItem('tsplToken')) return;
+        /* 25-Dec-2026 (Rahul): any page opened inside the TSPL App (or from it in a new tab) uses the app sign-in - no second login */
+        var inApp = /[?&]from=app\b/.test(location.search); try { inApp = inApp || (self !== top && top.location.host === location.host && /\/m\.html$/.test(top.location.pathname)); } catch (e) {}
+        if (sessionStorage.getItem('userLoggedIn') || !localStorage.getItem('tsplToken')) return;
+        if (!inApp && !/[?&]app=1\b/.test(location.search) && !(document.referrer && /\/m\.html|[?&]from=app\b/.test(document.referrer))) return;
         var au = JSON.parse(localStorage.getItem('tsplUser') || 'null') || {}, un = String(au.unit || '').toUpperCase();
         var red = ['FIPL', 'TS2', 'TS4', 'TS9', 'AP2'].indexOf(un) > -1 ? 'unit_' + un.toLowerCase() + '.html' : 'm.html';
         sessionStorage.setItem('userLoggedIn', JSON.stringify({ username: au.email || au.name || 'app', redirect: red, app: true }));
@@ -68,8 +71,8 @@
     });
     
     // Prevent going back using browser's back button
-    history.pushState(null, null, location.href);
-    window.onpopstate = function() {
+    if (self === top) history.pushState(null, null, location.href);   /* not inside the TSPL App viewer (it has its own Back) */
+    if (self === top) window.onpopstate = function() {
         history.go(1);
         if (!sessionStorage.getItem('userLoggedIn') && !allowedPages.includes(currentPage)) {
             window.location.href = "index.html";
@@ -124,7 +127,7 @@ if (sessionStorage.getItem('userLoggedIn')) {
 }
 
 // Protection against frame embedding
-var _inMerchant = false; try { _inMerchant = self !== top && (/\/merchant\.html$/.test(top.location.pathname) || (/\/main_ho\.html$/.test(top.location.pathname) && /\/live\.html$/.test(location.pathname)) || (top.location.host === location.host && /\/(smp|ndash|prodctl)\.html$/.test(location.pathname)) || (top.location.host === location.host && /\/(audit|wip)\.html$/.test(location.pathname) && /[?&]embed=1\b/.test(location.search))); } catch (e) {}
+var _inMerchant = false; try { _inMerchant = self !== top && (/\/merchant\.html$/.test(top.location.pathname) || (/\/main_ho\.html$/.test(top.location.pathname) && /\/live\.html$/.test(location.pathname)) || (top.location.host === location.host && /\/(smp|ndash|prodctl)\.html$/.test(location.pathname)) || (top.location.host === location.host && /\/(audit|wip)\.html$/.test(location.pathname) && /[?&]embed=1\b/.test(location.search)) || (top.location.host === location.host && /\/m\.html$/.test(top.location.pathname))); } catch (e) {}
 if (self !== top && !_inMerchant) {
     top.location = self.location;
 }
