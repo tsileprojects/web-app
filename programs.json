@@ -558,6 +558,14 @@
 ]
 },
 {
+"name": "FSR Entry (daily)",
+"url": "fsrentry.html?unit=AP2",
+"group": "",
+"portals": [
+"AP2"
+]
+},
+{
 "name": "DPR Dashboard",
 "url": "https://lookerstudio.google.com/embed/reporting/9f82049a-6466-4605-b5b4-617e2fd957a6/page/NBKSF",
 "group": "",
@@ -631,6 +639,14 @@
 {
 "name": "Production Control",
 "url": "prodctl.html?unit=FIPL",
+"group": "",
+"portals": [
+"FIPL"
+]
+},
+{
+"name": "FSR Entry (daily)",
+"url": "fsrentry.html?unit=FIPL",
 "group": "",
 "portals": [
 "FIPL"
@@ -727,6 +743,14 @@
 ]
 },
 {
+"name": "FSR Entry (daily)",
+"url": "fsrentry.html?unit=TS2",
+"group": "",
+"portals": [
+"TS2"
+]
+},
+{
 "name": "DPR Dashboard",
 "url": "https://lookerstudio.google.com/embed/reporting/2ce90a05-cf76-4233-ab07-390780d93f61/page/NBKSF",
 "group": "",
@@ -786,6 +810,14 @@
 {
 "name": "Production Control",
 "url": "prodctl.html?unit=TS4",
+"group": "",
+"portals": [
+"TS4"
+]
+},
+{
+"name": "FSR Entry (daily)",
+"url": "fsrentry.html?unit=TS4",
 "group": "",
 "portals": [
 "TS4"
@@ -867,6 +899,14 @@
 {
 "name": "Production Control",
 "url": "prodctl.html?unit=TS9",
+"group": "",
+"portals": [
+"TS9"
+]
+},
+{
+"name": "FSR Entry (daily)",
+"url": "fsrentry.html?unit=TS9",
 "group": "",
 "portals": [
 "TS9"

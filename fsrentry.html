@@ -101,6 +101,7 @@
   /* which earlier stage limits each stage (for the warning) */
   var PREV = [-2, 0, 1, 2, 2, 4, 2, 6, 2, 8, 9, 10, 10, 12, 12], COLS = ['#22D3EE', '#A78BFA', '#F472B6', '#34D399', '#FBBF24', '#FBBF24', '#60A5FA', '#60A5FA', '#34D399', '#34D399', '#F472B6', '#A78BFA', '#F5B731', '#22D3EE', '#94A3B8'];
   if (!/[?&]from=app\b/.test(location.search) && document.referrer.indexOf('m.html') < 0) { $('back').href = 'home.html'; }
+  if (self !== top) $('back').style.display = 'none';   /* inside the portal menu: the portal has its own navigation */
   function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function n0(v) { return v == null || v === '' ? '' : Math.round(v).toLocaleString('en-IN'); }
   function dS(d) { var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], p = String(d || '').split('-'); return p.length === 3 ? +p[2] + '-' + m[+p[1] - 1] + '-' + p[0].slice(2) : d; }
