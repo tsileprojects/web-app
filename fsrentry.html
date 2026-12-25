@@ -70,6 +70,14 @@
   #fsrLg #lgE{min-height:20px;color:#f87171;font-size:13px;margin:10px 0 4px}
   #fsrLg .btn{width:100%;height:46px;font-size:14px;letter-spacing:.14em}
   #fsrLg p{color:#64748b;font-size:12px;margin:14px 0 0}
+  .kpi.click{cursor:pointer;transition:transform .15s,box-shadow .15s}.kpi.click:hover{transform:translateY(-2px);box-shadow:0 10px 28px #0007,0 0 0 1px var(--c)}
+  #kW{position:fixed;inset:0;z-index:60;background:#000b;backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:28px 14px;overflow:auto}
+  #kW[hidden]{display:none}
+  #kW .kB{width:100%;max-width:1150px;background:#0B1220;border:1px solid #24304a;border-top:3px solid var(--gold);border-radius:16px;padding:18px 18px 22px;box-shadow:0 30px 90px #000a}
+  #kW .kH{display:flex;align-items:center;gap:10px;margin-bottom:12px}#kW .kH>div{flex:1}#kW .kH small{display:block;font-size:10px;letter-spacing:.2em;color:var(--gold);font-weight:800}#kW .kH b{font-size:20px;letter-spacing:.06em;color:#fff}
+  #kW .kS{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#kW .kS span{background:#111A2E;border-radius:10px;padding:8px 12px;font-size:12px;color:var(--mut)}#kW .kS b{color:#fff;font-size:15px}
+  #kW .kT tr.gB{cursor:pointer}#kW .kT tr.gB:hover td{background:#16223b}#kW .kT tr.gB small{color:var(--mut);font-weight:600;margin-left:6px}
+  #kW .kT tr.gS td{background:#0e1628;color:#e2e8f0;font-weight:700}#kW .kT tr.gC td{color:#cbd5e1}#kW .tw{color:var(--gold);display:inline-block;width:12px}
 </style>
 </head>
 <body>
@@ -107,7 +115,7 @@
 (function () {
   'use strict';
   var A = window.TSPL_APP; function $(id) { return document.getElementById(id); }
-  var esc = A.esc, M = null, ST = 0, CH = {}, VIEW = 'e', REP = null, RO = false;
+  var KSPEC = [], esc = A.esc, M = null, ST = 0, CH = {}, VIEW = 'e', REP = null, RO = false;
   var NAMES = ['Cutting', 'Loading', 'Stitching', 'Printing', 'Emb send', 'Emb recd', 'Wash send', 'Wash recd', 'Trimming', 'Checking', 'Iron / folding', 'MD machine', 'Carton pack', 'FSA offered', 'FIPL sent'];
   /* which earlier stage limits each stage (for the warning) */
   var PREV = [-2, 0, 1, 2, 2, 4, 2, 6, 2, 8, 9, 10, 10, 12, 12], COLS = ['#22D3EE', '#A78BFA', '#F472B6', '#34D399', '#FBBF24', '#FBBF24', '#60A5FA', '#60A5FA', '#34D399', '#34D399', '#F472B6', '#A78BFA', '#F5B731', '#22D3EE', '#94A3B8'];
@@ -266,9 +274,49 @@
     var T = function (j) { var s = 0; r.lines.forEach(function (x) { s += x.t[j] || 0; }); return s; }, Cu = function (j) { var s = 0; r.lines.forEach(function (x) { s += x.c[j] || 0; }); return s; };
     var K = [['CUTTING TODAY', T(0), 'cum ' + n0(Cu(0)), '#22D3EE'], ['LOADING TODAY', T(1), 'cum ' + n0(Cu(1)), '#A78BFA'], ['STITCHING TODAY', T(2), 'cum ' + n0(Cu(2)), '#F472B6'], ['IRON TODAY', T(10), 'cum ' + n0(Cu(10)), '#34D399'], ['CARTON PACK TODAY', T(12), 'cum ' + n0(Cu(12)), '#F5B731'], ['FSA TODAY', T(13), 'total ' + n0(Cu(13)), '#60A5FA'],
       ['CUT → LOAD WIP', Cu(0) - Cu(1), 'cut not yet loaded', '#FBBF24'], ['BATCH WIP', Cu(1) - Cu(2), 'loaded, not stitched', '#FBBF24'], ['STITCH → PACK WIP', Cu(2) - Cu(12), 'stitched, not packed', '#FBBF24']];
-    $('rK').innerHTML = '<div style="grid-column:1/-1;font-size:11px;letter-spacing:.22em;color:var(--gold);font-weight:800">' + esc(r.unit) + ' · FACTORY SUMMARY REPORT · ' + dS(r.date).toUpperCase() + '</div>' + K.map(function (k) { return '<div class="kpi" style="--c:' + k[3] + '"><div class="l">' + k[0] + '</div><div class="v">' + n0(k[1]) + '</div><div class="n">' + k[2] + '</div></div>'; }).join('');
+    KSPEC = [[0], [1], [2], [10], [12], [13], [0, 1], [1, 2], [2, 12]];
+    $('rK').innerHTML = '<div style="grid-column:1/-1;font-size:11px;letter-spacing:.22em;color:var(--gold);font-weight:800">' + esc(r.unit) + ' · FACTORY SUMMARY REPORT · ' + dS(r.date).toUpperCase() + '</div>' + K.map(function (k, ki) { return '<div class="kpi click" data-k="' + ki + '" title="Click: buyer / style / colour wise" style="--c:' + k[3] + '"><div class="l">' + k[0] + '</div><div class="v">' + n0(k[1]) + '</div><div class="n">' + k[2] + '</div></div>'; }).join('');
   }
   window.TSPL_DL_CTX = function () { return (UNIT || 'TS9') + ' · ' + dS($('date').value); };
+
+  /* ---------------- KPI drill-down: buyer > style > colour (same as the Cutting page) ---------------- */
+  var SN = ['Cutting', 'Loading', 'Stitching', 'Printing', 'Emb send', 'Emb recd', 'Wash send', 'Wash recd', 'Trimming', 'Checking', 'Iron folding', 'MD machine', 'Carton pack', 'FSA', 'FIPL sent'];
+  function openK(ki) {
+    var sp = KSPEC[ki], r = REP; if (!sp || !r) return;
+    var wip = sp.length === 2, a = sp[0], b = sp[1], oa = function (x) { return Math.round(x.oq * (1 + (x.al || 0) / 100)); };
+    var cols = wip ? ['Order qty', SN[a] + ' cum', SN[b] + ' cum', 'WIP'] : ['Order qty', 'Today', 'Cum', 'Balance to order', '% done'];
+    var val = function (x) { return wip ? [x.oq, x.c[a] || 0, x.c[b] || 0, (x.c[a] || 0) - (x.c[b] || 0)] : [x.oq, x.t[a] || 0, x.c[a] || 0, (x.c[a] || 0) - (a === 0 ? oa(x) : x.oq), null]; };
+    var lines = r.lines.filter(function (x) { var v = val(x); return wip ? v[3] !== 0 : (v[1] || v[2]); });
+    var B = {}, order = [];
+    lines.forEach(function (x) { var v = val(x); var bk = x.buyer || '-'; if (!B[bk]) { B[bk] = { n: bk, t: [0, 0, 0, 0], S: {}, so: [] }; order.push(bk); }
+      var bb = B[bk], sk = x.style || '-'; if (!bb.S[sk]) { bb.S[sk] = { n: sk, t: [0, 0, 0, 0], L: [] }; bb.so.push(sk); }
+      for (var i = 0; i < 4; i++) { bb.t[i] += v[i]; bb.S[sk].t[i] += v[i]; } bb.S[sk].L.push({ x: x, v: v }); });
+    var key = wip ? 3 : 2; order.sort(function (p, q) { return Math.abs(B[q].t[key]) - Math.abs(B[p].t[key]); });
+    var pct = function (t) { return t[0] ? Math.round(t[2] / t[0] * 1000) / 10 + '%' : ''; };
+    var nums = function (t, cls) { var h = ''; for (var i = 0; i < 4; i++) h += '<td class="' + (i === 3 && t[i] < 0 ? 'neg' : '') + '">' + (t[i] ? n0(t[i]) : (i === 1 && !wip ? '' : '0')) + '</td>'; if (!wip) h += '<td>' + pct(t) + '</td>'; return h; };
+    var G = [0, 0, 0, 0], body = '', bi = 0;
+    order.forEach(function (bk) { var bb = B[bk]; bi++; for (var i = 0; i < 4; i++) G[i] += bb.t[i];
+      body += '<tr class="gB" data-b="' + bi + '"><td class="l"><span class="tw">▸</span> ' + esc(bb.n) + ' <small>' + bb.so.length + ' styles</small></td><td class="l"></td>' + nums(bb.t) + '</tr>';
+      bb.so.sort(function (p, q) { return Math.abs(bb.S[q].t[key]) - Math.abs(bb.S[p].t[key]); }).forEach(function (sk) { var ss = bb.S[sk];
+        body += '<tr class="gS" data-p="' + bi + '" hidden><td class="l">&nbsp;&nbsp;&nbsp;' + esc(ss.n) + '</td><td class="l">' + ss.L.length + ' colour' + (ss.L.length > 1 ? 's' : '') + '</td>' + nums(ss.t) + '</tr>';
+        ss.L.forEach(function (o) { body += '<tr class="gC" data-p="' + bi + '" hidden><td class="l"></td><td class="l">' + esc(o.x.col) + '</td>' + nums(o.v) + '</tr>'; }); }); });
+    body += '<tr class="tt"><td class="l">GRAND TOTAL</td><td class="l">' + lines.length + ' lines</td>' + nums(G) + '</tr>';
+    var K = $('rK').querySelectorAll('.kpi')[ki], title = K.querySelector('.l').textContent;
+    var w = $('kW') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'kW' }));
+    w.innerHTML = '<div class="kB"><div class="kH"><div><small>' + esc(r.unit) + ' · ' + dS(r.date).toUpperCase() + ' · BUYER › STYLE › COLOUR</small><b>' + esc(title) + '</b></div>' +
+      '<button class="btn g" type="button" data-kx="1">Expand all</button><button class="btn" type="button" data-kc="1">✕ Close</button></div>' +
+      '<div class="kS"><span><b>' + n0(wip ? G[3] : G[1]) + '</b> ' + (wip ? 'WIP pcs' : 'today') + '</span>' + (wip ? '<span><b>' + n0(G[1]) + '</b> ' + SN[a] + ' cum</span><span><b>' + n0(G[2]) + '</b> ' + SN[b] + ' cum</span>' : '<span><b>' + n0(G[2]) + '</b> cum</span><span><b>' + pct(G) + '</b> of order done</span>') + '<span><b>' + order.length + '</b> buyers · <b>' + lines.length + '</b> lines</span></div>' +
+      (lines.length ? '<div class="wrap"><table class="fsr kT"><caption hidden>' + esc(title) + ' ' + esc(r.unit) + ' ' + dS(r.date) + '</caption><thead><tr><th>Buyer / Style</th><th>Colour</th>' + cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>' : '<div class="empty">Nothing here for this date.</div>') + '</div>';
+    w.hidden = false; document.body.style.overflow = 'hidden';
+  }
+  $('rK').addEventListener('click', function (e) { var k = e.target.closest('[data-k]'); if (k) openK(+k.dataset.k); });
+  document.addEventListener('click', function (e) {
+    var w = $('kW'); if (!w || w.hidden) return;
+    if (e.target.closest('[data-kc]') || e.target === w) { w.hidden = true; document.body.style.overflow = ''; return; }
+    var x = e.target.closest('[data-kx]'); if (x) { var open = x.textContent === 'Expand all'; w.querySelectorAll('tr[data-p]').forEach(function (t) { t.hidden = !open; }); w.querySelectorAll('.tw').forEach(function (t) { t.textContent = open ? '▾' : '▸'; }); x.textContent = open ? 'Collapse all' : 'Expand all'; return; }
+    var b = e.target.closest('tr[data-b]'); if (b) { var rows = w.querySelectorAll('tr[data-p="' + b.dataset.b + '"]'), sh = rows.length && rows[0].hidden; rows.forEach(function (t) { t.hidden = !sh; }); b.querySelector('.tw').textContent = sh ? '▾' : '▸'; }
+  });
+  document.addEventListener('keydown', function (e) { var w = $('kW'); if (e.key === 'Escape' && w && !w.hidden) { w.hidden = true; document.body.style.overflow = ''; } });
 
   /* ---------------- styles ---------------- */
   function drawS() {
