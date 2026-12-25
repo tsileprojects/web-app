@@ -78,6 +78,16 @@
   #kW .kS{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#kW .kS span{background:#111A2E;border-radius:10px;padding:8px 12px;font-size:12px;color:var(--mut)}#kW .kS b{color:#fff;font-size:15px}
   #kW .kT tr.gB{cursor:pointer}#kW .kT tr.gB:hover td{background:#16223b}#kW .kT tr.gB small{color:var(--mut);font-weight:600;margin-left:6px}
   #kW .kT tr.gS td{background:#0e1628;color:#e2e8f0;font-weight:700}#kW .kT tr.gC td{color:#cbd5e1}#kW .tw{color:var(--gold);display:inline-block;width:12px}
+  .ln.gB{cursor:pointer;background:#111A2E;border-color:#2a3550}.ln.gB .nm b{font-size:14.5px;color:#fff}.ln.gB.op{border-color:var(--gold)}
+  .ln.gS{cursor:pointer;background:#0e1628;margin-left:14px}.ln.gS .nm b{font-size:13.5px}
+  .ln.gC{margin-left:30px}.ln.gC .nm b{font-size:13px}
+  .ln.gT{background:#0B1220;border:1px solid var(--gold);margin-top:10px}.ln.gT .nm b{color:var(--gold);letter-spacing:.1em}
+  .ln .tw{color:var(--gold);display:inline-block;width:14px}.ln .gt b{color:#FDE68A;font-size:15px}
+  .ln.h .xa{margin-left:10px;padding:4px 10px;font-size:10.5px;letter-spacing:.08em}
+  #saveBar.dirty{border-top-color:#F87171}#saveBar:not(.dirty) #sbGo{opacity:.55}
+  @media (max-width:760px){.ln.gS{margin-left:6px}.ln.gC{margin-left:12px}.ln .gt{grid-column:3}}
+  main{padding-bottom:90px}
+  @media (max-width:760px){.ln [data-l]::before{content:attr(data-l);display:block;font-size:9.5px;letter-spacing:.06em;color:var(--mut);font-weight:700;text-transform:uppercase}}
 </style>
 </head>
 <body>
@@ -189,21 +199,47 @@
 
   function capOf(x) { if (ST === 0) return Math.round(x.oq * (1 + (x.al || 0) / 100)); var p = PREV[ST]; return p >= 0 ? x.c[p] : null; }
   function capName() { return ST === 0 ? 'order + %' : NAMES[PREV[ST]] + ' cum'; }
+  var OPB = {}, OPS = {};   /* which buyers / styles are open in Daily Entry */
+  function lineNums(x) { var before = (x.c[ST] || 0) - (x.t[ST] || 0), v = CH[x.key] != null ? CH[x.key] : x.t[ST], now = before + (+v || 0), cap = capOf(x); return { before: before, v: v, now: now, cap: cap }; }
+  function grpCells(G, id) { return '<div class="n" data-l="Order">' + n0(G.oq) + '</div><div class="n" data-l="' + esc(capName()) + '">' + (G.capN ? n0(G.cap) : '–') + '</div><div class="n" data-l="Cum till yesterday">' + n0(G.before) + '</div><div class="n cw ok" data-l="Cum with today">' + n0(G.now) + (G.capN ? '<small>' + (G.now > G.cap ? 'over by ' + n0(G.now - G.cap) : 'bal ' + n0(G.cap - G.now)) + '</small>' : '') + '</div><div class="n gt"><b>' + n0(G.today) + '</b><small>today</small></div>'; }
+  function sumOf(lines) { var G = { oq: 0, cap: 0, capN: 0, before: 0, now: 0, today: 0 }; lines.forEach(function (x) { var u = lineNums(x); G.oq += x.oq || 0; if (u.cap != null && u.cap >= 0) { G.cap += u.cap; G.capN++; } G.before += u.before; G.now += u.now; G.today += +u.v || 0; }); return G; }
   function drawE() {
-    if (!M) return; var q = $('q').value.trim().toLowerCase(), open = $('onlyOpen').checked, h = '', lb = '';
+    if (!M) return; var q = $('q').value.trim().toLowerCase(), open = $('onlyOpen').checked, h = '';
     var L = M.lines.filter(function (x) { return (!open || x.status !== 'Closed') && (!q || (x.buyer + ' ' + x.style + ' ' + x.col).toLowerCase().indexOf(q) > -1); });
-    var tot = 0; L.forEach(function (x) { tot += x.t[ST] || 0; });
-    $('eHint').innerHTML = '<b style="color:' + COLS[ST] + '">' + NAMES[ST].toUpperCase() + '</b> for <b>' + dS(M.date) + '</b> · ' + M.unit + ' · type only today\'s pieces. Today so far: <b>' + n0(tot) + ' pcs</b>. Cum, balance and WIP are worked out automatically.';
-    h += '<div class="ln h"><div>STYLE · COLOUR</div><div class="n">ORDER</div><div class="n">' + esc(capName().toUpperCase()) + '</div><div class="n">CUM TILL YESTERDAY</div><div class="n">CUM WITH TODAY</div><div class="n">TODAY</div></div>';
-    L.forEach(function (x) {
-      if (x.buyer !== lb) { h += '<div class="grp">' + esc(x.buyer || '—') + '</div>'; lb = x.buyer; }
-      var before = (x.c[ST] || 0) - (x.t[ST] || 0), v = CH[x.key] != null ? CH[x.key] : x.t[ST], now = before + (+v || 0), cap = capOf(x), over = cap != null && cap >= 0 && now > cap && (+v || 0) > 0 && before < cap + (+v || 0), was = cap != null && cap >= 0 && before > cap;
-      h += '<div class="ln' + (over ? ' warn' : '') + (x.status === 'Closed' ? ' closed' : '') + '" data-k="' + esc(x.key) + '"><div class="nm"><b>' + esc(x.style) + ' · ' + esc(x.col) + '</b><small>' + esc(x.buyer) + (x.status === 'Closed' ? ' · closed' : '') + '</small></div>' +
-        '<div class="n">' + n0(x.oq) + '<small>+' + (x.al || 0) + '%</small></div><div class="n">' + (cap == null ? '–' : n0(cap)) + '<small>' + esc(capName()) + '</small></div><div class="n">' + n0(before) + '<small>till ' + dS(x.last && x.last < M.date ? x.last : '') + '</small></div>' +
-        '<div class="n cw ' + (over ? 'bad' : was ? 'amb' : 'ok') + '">' + n0(now) + '<small>' + (cap == null ? '' : now > cap ? 'over by ' + n0(now - cap) : 'bal ' + n0(cap - now)) + '</small></div>' +
-        '<div class="inp"><input type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="' + (v == null ? '' : v) + '" class="' + (CH[x.key] != null ? 'ch' : '') + '" aria-label="Today ' + esc(x.style + ' ' + x.col) + '"></div></div>';
-    });
+    var tot = 0; L.forEach(function (x) { tot += (CH[x.key] != null ? CH[x.key] : x.t[ST]) || 0; });
+    $('eHint').innerHTML = '<b style="color:' + COLS[ST] + '">' + NAMES[ST].toUpperCase() + '</b> for <b>' + dS(M.date) + '</b> · ' + M.unit + ' · tap a <b>buyer</b> → <b>style</b> → type today\'s pieces per <b>colour</b>, then press <b>SAVE</b>. Today so far: <b>' + n0(tot) + ' pcs</b>.';
+    h += '<div class="ln h"><div>BUYER › STYLE › COLOUR <button type="button" class="btn g xa" id="xAll">' + (Object.keys(OPB).length ? 'Collapse all' : 'Expand all') + '</button></div><div class="n">ORDER</div><div class="n">' + esc(capName().toUpperCase()) + '</div><div class="n">CUM TILL YESTERDAY</div><div class="n">CUM WITH TODAY</div><div class="n">TODAY</div></div>';
+    var B = {}, bo = []; L.forEach(function (x) { var bk = x.buyer || '—'; if (!B[bk]) { B[bk] = { S: {}, so: [], L: [] }; bo.push(bk); } var sk = x.style || '—'; if (!B[bk].S[sk]) { B[bk].S[sk] = []; B[bk].so.push(sk); } B[bk].S[sk].push(x); B[bk].L.push(x); });
+    var force = !!q;
+    bo.forEach(function (bk, bi) { var bb = B[bk], ob = force || OPB[bk], G = sumOf(bb.L);
+      h += '<div class="ln gB' + (ob ? ' op' : '') + '" data-gb="' + esc(bk) + '"><div class="nm"><b><span class="tw">' + (ob ? '▾' : '▸') + '</span> ' + esc(bk) + '</b><small>' + bb.so.length + ' style' + (bb.so.length > 1 ? 's' : '') + ' · ' + bb.L.length + ' colours</small></div>' + grpCells(G) + '</div>';
+      if (!ob) return;
+      bb.so.forEach(function (sk) { var ls = bb.S[sk], kk = bk + '|' + sk, os = force || OPS[kk], g = sumOf(ls);
+        h += '<div class="ln gS' + (os ? ' op' : '') + '" data-gs="' + esc(kk) + '"><div class="nm"><b><span class="tw">' + (os ? '▾' : '▸') + '</span> ' + esc(sk) + '</b><small>' + ls.length + ' colour' + (ls.length > 1 ? 's' : '') + '</small></div>' + grpCells(g) + '</div>';
+        if (!os) return;
+        ls.forEach(function (x) { var u = lineNums(x), before = u.before, v = u.v, now = u.now, cap = u.cap, over = cap != null && cap >= 0 && now > cap && (+v || 0) > 0 && before < cap + (+v || 0), was = cap != null && cap >= 0 && before > cap;
+          h += '<div class="ln gC' + (over ? ' warn' : '') + (x.status === 'Closed' ? ' closed' : '') + '" data-k="' + esc(x.key) + '"><div class="nm"><b>' + esc(x.col) + '</b><small>' + esc(x.style) + (x.status === 'Closed' ? ' · closed' : '') + '</small></div>' +
+            '<div class="n">' + n0(x.oq) + '<small>+' + (x.al || 0) + '%</small></div><div class="n">' + (cap == null ? '–' : n0(cap)) + '<small>' + esc(capName()) + '</small></div><div class="n">' + n0(before) + '<small>till ' + dS(x.last && x.last < M.date ? x.last : '') + '</small></div>' +
+            '<div class="n cw ' + (over ? 'bad' : was ? 'amb' : 'ok') + '">' + n0(now) + '<small>' + (cap == null ? '' : now > cap ? 'over by ' + n0(now - cap) : 'bal ' + n0(cap - now)) + '</small></div>' +
+            '<div class="inp"><input type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="' + (v == null ? '' : v) + '" class="' + (CH[x.key] != null ? 'ch' : '') + '" aria-label="Today ' + esc(x.style + ' ' + x.col) + '"></div></div>'; }); }); });
+    var GT = sumOf(L);
+    h += '<div class="ln gT"><div class="nm"><b>GRAND TOTAL</b><small>' + bo.length + ' buyers · ' + L.length + ' colours</small></div>' + grpCells(GT) + '</div>';
     $('eList').innerHTML = L.length ? h : '<div class="empty">No style lines. Add them in STYLES.</div>';
+    bar();
+  }
+  $('eList').addEventListener('click', function (e) {
+    if (e.target.closest('#xAll')) { var any = Object.keys(OPB).length; OPB = {}; OPS = {}; if (!any) M.lines.forEach(function (x) { OPB[x.buyer || '—'] = 1; OPS[(x.buyer || '—') + '|' + (x.style || '—')] = 1; }); drawE(); return; }
+    var gb = e.target.closest('[data-gb]'); if (gb) { var k = gb.dataset.gb; if (OPB[k]) delete OPB[k]; else OPB[k] = 1; drawE(); return; }
+    var gs = e.target.closest('[data-gs]'); if (gs) { var k2 = gs.dataset.gs; if (OPS[k2]) delete OPS[k2]; else OPS[k2] = 1; drawE(); }
+  });
+  function retot() {   /* live totals while typing (no redraw, keeps the cursor) */
+    var q = $('q').value.trim().toLowerCase(), open = $('onlyOpen').checked;
+    var L = M.lines.filter(function (x) { return (!open || x.status !== 'Closed') && (!q || (x.buyer + ' ' + x.style + ' ' + x.col).toLowerCase().indexOf(q) > -1); });
+        $('eList').querySelectorAll('[data-gb],[data-gs],.gT').forEach(function (row) {
+      var ls = row.classList.contains('gT') ? L : row.dataset.gb != null ? L.filter(function (x) { return (x.buyer || '—') === row.dataset.gb; }) : L.filter(function (x) { return (x.buyer || '—') + '|' + (x.style || '—') === row.dataset.gs; });
+      var nm = row.querySelector('.nm').outerHTML; row.innerHTML = nm + grpCells(sumOf(ls));
+    });
+    var tb = $('eHint').querySelectorAll('b'); if (tb.length) tb[tb.length - 1].textContent = n0(sumOf(L).today) + ' pcs';
   }
   $('eList').addEventListener('input', function (e) {
     var row = e.target.closest('.ln'); if (!row || e.target.tagName !== 'INPUT') return;
@@ -212,12 +248,12 @@
     e.target.classList.toggle('ch', CH[k] !== undefined);
     var before = (x.c[ST] || 0) - (x.t[ST] || 0), now = before + (val || 0), cap = capOf(x), over = cap != null && cap >= 0 && now > cap && (val || 0) > 0, was = cap != null && cap >= 0 && before > cap, cw = row.querySelector('.cw');
     cw.className = 'n cw ' + (over ? 'bad' : was ? 'amb' : 'ok'); cw.innerHTML = n0(now) + '<small>' + (cap == null ? '' : now > cap ? 'over by ' + n0(now - cap) : 'bal ' + n0(cap - now)) + '</small>'; row.classList.toggle('warn', over);
-    bar();
+    bar(); retot();
   });
-  function bar() { var n = Object.keys(CH).length, s = 0; Object.keys(CH).forEach(function (k) { s += CH[k] || 0; }); $('saveBar').classList.toggle('on', n > 0); $('sbT').innerHTML = n + ' line' + (n === 1 ? '' : 's') + ' changed · ' + NAMES[ST] + ' ' + n0(s) + ' pcs · ' + (M ? dS(M.date) : ''); }
+  function bar() { var n = Object.keys(CH).length, s = 0; Object.keys(CH).forEach(function (k) { s += CH[k] || 0; }); $('saveBar').classList.add('on'); $('saveBar').classList.toggle('dirty', n > 0); $('sbT').innerHTML = n ? n + ' line' + (n === 1 ? '' : 's') + ' changed · ' + NAMES[ST] + ' ' + n0(s) + ' pcs · ' + (M ? dS(M.date) : '') + ' · <span style="color:var(--gold)">not saved yet</span>' : '&#10003; All saved · ' + (M ? NAMES[ST] + ' · ' + dS(M.date) : ''); }
   $('sbX').onclick = function () { CH = {}; bar(); drawE(); };
   $('sbGo').onclick = function () {
-    var keys = Object.keys(CH); if (!keys.length) return;
+    var keys = Object.keys(CH); if (!keys.length) return msg('ok', 'Nothing to save - type today\'s pieces first.');
     var over = keys.filter(function (k) { var x = M.lines.filter(function (z) { return z.key === k; })[0], cap = capOf(x), now = (x.c[ST] || 0) - (x.t[ST] || 0) + (CH[k] || 0); return cap != null && cap >= 0 && now > cap && (CH[k] || 0) > 0; });
     if (over.length && !confirm(over.length + ' line(s) go above ' + capName() + '. Save anyway?')) return;
     var b = $('sbGo'); b.disabled = true; b.textContent = 'Saving…';
