@@ -102,7 +102,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 <header><div class="hw">
   <div style="display:flex;align-items:center;gap:14px"><a id="homeBtn" class="hb gold" href="main_ho.html">&#8962; Home</a>
   <div><h1>e-Cutmax &amp; FCR Audit <span>| Fabric Consumption Reconciliation</span></h1><div class="sub" id="sub">Loading…</div></div></div>
-  <div style="display:flex;gap:8px;align-items:center"><button class="hb" id="btnXls" type="button" hidden>Download Excel</button><button class="hb" id="btnRefresh" type="button">Refresh</button><button class="hb" id="btnOut" type="button" hidden>Sign out</button></div>
+  <div style="display:flex;gap:8px;align-items:center"><button class="hb" id="btnXls" type="button" hidden>FCR list (Excel)</button><button class="hb" id="btnRefresh" type="button">Refresh</button><button class="hb" id="btnOut" type="button" hidden>Sign out</button></div>
 </div></header>
 <div class="bar"><div class="bw">
   <div class="seg" id="vw" role="group" aria-label="View"><button type="button" data-v="ov">Overview</button><button type="button" data-v="day" class="on">Date-wise</button></div>
@@ -141,6 +141,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   function FL(k) { return FLAG[k] || [k, 't-data']; }
   var F = { fac: LOCK || 'ALL', st: 'all', days: 30, q: '', iss: false, sort: 'mod', dir: -1, view: 'day', d1: '', d2: '', dsort: 'q', ddir: -1 };
   var D = null;
+  window.TSPL_DL_CTX = function () { return (F.view === 'day' ? (window.__dlPer ? 'Cutting on ' + window.__dlPer : 'Date-wise') : 'Overview') + ' · ' + (F.fac === 'ALL' ? 'All factories' : F.fac); };   /* name for Download Excel / PDF (dl.js) */
   (function () {   // opened inside the Command Center (22-Dec-2026): no Home / Sign out, factory + search from the link
     var P = new URLSearchParams(location.search);
     if (P.get('embed') === '1') { document.getElementById('homeBtn').style.display = 'none'; document.getElementById('btnOut').style.display = 'none'; }
@@ -309,6 +310,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     var estQ = 0; rows.forEach(function (x) { if (x.main && (F.fac === 'ALL' || x.u === F.fac)) estQ += x.est || 0; });
     var srcTxt = Object.keys(srcs).map(function (k) { return k + ': ' + srcs[k].join(', '); }).join(' · ');
     var live = true, lt = DD[k].at ? new Date(DD[k].at) : new Date(), p2 = function (n) { return ('0' + n).slice(-2); };
+    window.__dlPer = per;
     var h = '<div class="card" style="padding:12px 18px">' + (live ? '<span class="tag" style="background:#DCFCE7;color:#166534;margin-right:8px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#16A34A;margin-right:5px;animation:lv 1.4s infinite"></span>LIVE · updated ' + p2(lt.getHours()) + ':' + p2(lt.getMinutes()) + '</span>' : '') + '<b style="color:var(--navy)">Cutting on ' + per + '</b> <span class="note">· ' + (F.fac === 'ALL' ? 'all factories' : F.fac) + ' · refreshes by itself every minute' + ' · garments cut: ' + ((r.fsrUnits || []).length ? esc(r.fsrUnits.join(', ')) + ' from the FSR, other factories' : 'all factories') + ' from the e-Cutmax lay slips (cut date) · data refreshed ' + esc(r.builtS) + (r.pending ? ' · ' + r.pending + ' of ' + r.files + ' files still being read' : '') + '</span></div>';
     var KB = { bt: 0, aw: 0, dc: 0, nw: 0 }; rows.forEach(function (x) { var t = x.cat + ' ' + x.col, ty = x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'dc' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'dc' : ''; if (ty) KB[ty] += x.q || 0; });
     var awQ = 0, awS = {}; rows.forEach(function (x) { if (x.main && /after\s*wash/i.test(x.cat)) { awQ += x.q || 0; awS[x.id] = 1; } });
@@ -876,10 +878,10 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
       var ws = XLSX.utils.aoa_to_sheet([['Texport Syndicate · e-Cutmax & FCR Audit · ' + (F.fac === 'ALL' ? 'All factories' : F.fac) + ' · updated in last ' + F.days + ' days'], [], hdr].concat(out));
       ws['!cols'] = hdr.map(function (h, i) { return { wch: i < 4 ? 22 : 14 }; });
       var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'FCR Audit'); XLSX.writeFile(wb, 'eCutmax_FCR_Audit_' + F.fac + '.xlsx');
-      btn.disabled = false; btn.textContent = 'Download Excel';
+      btn.disabled = false; btn.textContent = 'FCR list (Excel)';
     }
     if (window.XLSX) return go();
-    var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = go; sc.onerror = function () { btn.disabled = false; btn.textContent = 'Download Excel'; }; document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = go; sc.onerror = function () { btn.disabled = false; btn.textContent = 'FCR list (Excel)'; }; document.head.appendChild(sc);
   });
   function dayXls(btn) {
     var r = DD[dayKey()]; if (!r || r.err) return; btn.disabled = true; btn.textContent = 'Preparing…';
@@ -891,10 +893,10 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
       var ws = XLSX.utils.aoa_to_sheet([['Texport Syndicate · e-Cutmax date-wise cutting · ' + (F.fac === 'ALL' ? 'All factories' : F.fac) + ' · ' + per], [], hdr].concat(out));
       ws['!cols'] = hdr.map(function (h, i) { return { wch: i < 8 ? 16 : 13 }; });
       var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Date-wise cutting'); XLSX.writeFile(wb, 'eCutmax_Cutting_' + F.fac + '_' + r.d1 + (r.d2 !== r.d1 ? '_to_' + r.d2 : '') + '.xlsx');
-      btn.disabled = false; btn.textContent = 'Download Excel';
+      btn.disabled = false; btn.textContent = 'FCR list (Excel)';
     }
     if (window.XLSX) return go();
-    var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = go; sc.onerror = function () { btn.disabled = false; btn.textContent = 'Download Excel'; }; document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = go; sc.onerror = function () { btn.disabled = false; btn.textContent = 'FCR list (Excel)'; }; document.head.appendChild(sc);
   }
   setInterval(function () {   // live: the date-wise view including today re-reads every minute (e-Cutmax files are re-read every 5 minutes)
     if (document.hidden || F.view !== 'day' || document.getElementById('dv').style.display === 'block') return;
