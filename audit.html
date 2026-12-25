@@ -95,6 +95,23 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 .cwV{font-size:40px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.cwS{font-size:12px;color:#94A3B8;margin-top:2px}.cwF{margin-top:10px;font-size:11.5px;color:#64748B;border-top:1px solid rgba(148,163,184,.15);padding-top:8px}
 .cw.wipB{cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:96px;position:relative;background:radial-gradient(500px 160px at 15% 0%,rgba(251,146,60,.35),transparent 60%),radial-gradient(500px 160px at 85% 100%,rgba(167,139,250,.38),transparent 60%),linear-gradient(135deg,#1E0B2E,#0B1328)!important;border:1px solid rgba(244,114,182,.45)!important;transition:transform .2s,box-shadow .2s}.cw.wipB:hover{transform:translateY(-2px);box-shadow:0 18px 44px -14px rgba(244,114,182,.6)}.wipX{font-size:40px;font-weight:900;letter-spacing:.42em;padding-left:.42em;background:linear-gradient(90deg,#FB923C,#F472B6,#A78BFA);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 18px rgba(244,114,182,.45))}.wipA{position:absolute;right:22px;top:50%;transform:translateY(-50%);color:#F472B6;font-size:20px}
 .gTab.gxh th.aw,.gTab.gxh th.dc,.gTab.gxh td.aw,.gTab.gxh td.dc{display:none}.gTab.gxm th.tqh,.gTab.gxm td.tq{cursor:pointer}.gTab.gxm td.tq:hover{background:rgba(34,211,238,.12)}.gTab.gxm th.tqh{color:#67E8F9}.tqc{display:inline-block;transition:transform .2s}.gTab.gxm:not(.gxh) .tqc{transform:rotate(180deg)}
+
+/* hourly locked numbers (25-Dec-2026) */
+.snS{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 18px;border-radius:16px;cursor:pointer;color:#E2E8F0;background:linear-gradient(110deg,#030712,#0B1120 50%,#1E1B4B);border:1px solid rgba(245,183,49,.45);box-shadow:0 6px 24px rgba(15,23,42,.25)}
+.snS:hover{border-color:#F5B731}.snS .k{font-size:11px;font-weight:800;letter-spacing:.2em;color:#F5B731}.snS .m{font-size:12px;color:#94A3B8}.snS .st{margin-left:auto;font-weight:800;font-size:12.5px;padding:5px 12px;border-radius:999px}
+.snS .ok{background:rgba(52,211,153,.15);color:#6EE7B7;border:1px solid rgba(52,211,153,.5)}.snS .bad{background:rgba(248,113,113,.15);color:#FCA5A5;border:1px solid rgba(248,113,113,.6)}.snS .wait{background:rgba(148,163,184,.12);color:#CBD5E1;border:1px solid rgba(148,163,184,.4)}
+#snW{position:fixed;inset:0;z-index:300;display:none;background:rgba(3,7,18,.72);backdrop-filter:blur(4px);padding:3vh 3vw;overflow:auto}
+#snW.on{display:block}#snB{max-width:1280px;margin:0 auto;border-radius:20px;background:#0B1120;color:#E2E8F0;border:1px solid rgba(245,183,49,.4);box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:hidden}
+#snH{display:flex;align-items:center;gap:12px;padding:16px 22px;background:linear-gradient(110deg,#030712,#111A2E 55%,#1E1B4B);border-bottom:2px solid #F5B731}
+#snH h2{margin:0;font-size:17px;letter-spacing:.12em;color:#fff}#snH small{display:block;font-size:10px;letter-spacing:.26em;color:#F5B731;font-weight:800}
+#snH .gTb{margin-left:auto;display:flex;gap:6px;align-items:center}#snH button.x{border:1px solid rgba(148,163,184,.4);background:rgba(15,23,42,.8);color:#E2E8F0;border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer}
+#snC{padding:18px 22px 24px}.snK{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:18px}
+.snT{background:#111A2E;border-radius:14px;padding:14px 16px;border-top:3px solid var(--c)}.snT .l{font-size:10.5px;letter-spacing:.18em;color:#94A3B8;font-weight:800}.snT .v{font-size:28px;font-weight:900;color:#fff;margin:4px 0}.snT .n{font-size:12px;color:#94A3B8}
+.snT .n b.up{color:#FCA5A5}.snT .n b.eq{color:#6EE7B7}
+.snH3{margin:20px 0 8px;font-size:12px;letter-spacing:.2em;color:#F5B731;font-weight:800}
+.snTab{width:100%;border-collapse:collapse;font-size:13px}.snTab th{background:#111A2E;color:#F5B731;text-align:right;padding:9px 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid #F5B731}.snTab th:first-child,.snTab td:first-child{text-align:left}
+.snTab td{padding:8px 10px;text-align:right;border-bottom:1px solid rgba(148,163,184,.12);color:#CBD5E1;font-variant-numeric:tabular-nums}.snTab tr.bad td{background:rgba(248,113,113,.08)}.snTab td.bad{color:#FCA5A5;font-weight:800}.snTab td.ok{color:#6EE7B7;font-weight:800}
+.snNote{font-size:12px;color:#94A3B8;margin-top:10px;line-height:1.5}
 </style>
 <script src="js/fresh.js" data-ver="20261224k"></script>
 </head>
@@ -310,7 +327,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     var estQ = 0; rows.forEach(function (x) { if (x.main && (F.fac === 'ALL' || x.u === F.fac)) estQ += x.est || 0; });
     var srcTxt = Object.keys(srcs).map(function (k) { return k + ': ' + srcs[k].join(', '); }).join(' · ');
     var live = true, lt = DD[k].at ? new Date(DD[k].at) : new Date(), p2 = function (n) { return ('0' + n).slice(-2); };
-    window.__dlPer = per;
+    window.__dlPer = per; window.__snD = F.d1 && (!F.d2 || F.d2 === F.d1) ? F.d1 : (F.d2 || F.d1); window.__snF = F.fac;
     var h = '<div class="card" style="padding:12px 18px">' + (live ? '<span class="tag" style="background:#DCFCE7;color:#166534;margin-right:8px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#16A34A;margin-right:5px;animation:lv 1.4s infinite"></span>LIVE · updated ' + p2(lt.getHours()) + ':' + p2(lt.getMinutes()) + '</span>' : '') + '<b style="color:var(--navy)">Cutting on ' + per + '</b> <span class="note">· ' + (F.fac === 'ALL' ? 'all factories' : F.fac) + ' · refreshes by itself every minute' + ' · garments cut: ' + ((r.fsrUnits || []).length ? esc(r.fsrUnits.join(', ')) + ' from the FSR, other factories' : 'all factories') + ' from the e-Cutmax lay slips (cut date) · data refreshed ' + esc(r.builtS) + (r.pending ? ' · ' + r.pending + ' of ' + r.files + ' files still being read' : '') + '</span></div>';
     var KB = { bt: 0, aw: 0, dc: 0, nw: 0 }; rows.forEach(function (x) { var t = x.cat + ' ' + x.col, ty = x.ct ? ({ BT: 'bt', AW: 'aw', DC: 'dc', NW: 'dc' })[x.ct] : /direct\s*cut/i.test(t) ? 'dc' : /after\s*wash/i.test(x.cat) ? 'aw' : /bitting/i.test(x.cat) ? 'bt' : x.main ? 'dc' : ''; if (ty) KB[ty] += x.q || 0; });
     var awQ = 0, awS = {}; rows.forEach(function (x) { if (x.main && /after\s*wash/i.test(x.cat)) { awQ += x.q || 0; awS[x.id] = 1; } });
@@ -330,6 +347,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     h += '<div class="cwRow" style="grid-template-columns:1fr">' +
       '<div class="cw" data-garm="aw,dc" style="--g:#22D3EE" title="Click for style-wise details"><div class="cwH"><span class="cwDot"></span>AFTER WASH &amp; DIRECT CUT <i>final cutting</i><b>&#9656;</b></div><div class="cwG cwG3">' + cw('Total cut', 'after wash + direct cut', (KB.aw || 0) + (KB.dc || 0), '#22D3EE', Object.keys(Object.assign({}, aS, dS)).length, 'aw,dc').replace(/<\/div><\/div>$/, '</div>' + (tgC ? '<div class="cwS">' + tgTxt(tgC, ['aw', 'dc']) + '</div>' : '') + '</div>') + cw('After wash', 'cut again after washing', KB.aw, '#34D399', Object.keys(aS).length, 'aw') + cw('Direct cut', 'cut without wash', KB.dc, '#A78BFA', Object.keys(dS).length, 'dc') + '</div><div class="cwF">' + (gq2 !== ecG ? 'FSR official for ' + esc((r.fsrUnits || []).join(', ')) + ': ' + n0(gq2) + ' · ' : '') + 'click a number for its details</div></div>' +
       '</div>';
+    h += (window.snapStrip ? snapStrip() : '');   /* 25-Dec-2026: hourly locked numbers (Mr. Basan) */
     h += '<div class="kpis">' + (gq2 !== ecq ? kpi('In e-Cutmax lay slips', n0(ecq), (gq2 > ecq ? n0(gq2 - ecq) + ' pcs not yet entered in e-Cutmax' : n0(ecq - gq2) + ' pcs more in e-Cutmax (cut date earlier / later)') + (estQ ? ' · incl. ' + n0(estQ) + ' pcs with no cut date' : ''), 'a', '#B45309') : '') + (estQ && gq2 === ecq ? kpi('Cuts with no date', n0(estQ), 'counted on the day of the cut number before them', '', '#B45309') : '') + '<div data-garm="bt" style="cursor:pointer" title="Click for bitting details">' + kpi('Bitting &#9656;', n0(KB.bt), (tgB ? '<b style="color:#B45309">TS9 target ' + n0(tgB) + ' · ' + Math.round(tsQ(['bt']) / tgB * 100) + '% done</b><br>' : '') + Object.keys(bS).length + ' style' + (Object.keys(bS).length === 1 ? '' : 's') + ' · cut before sending to wash · click for details', '', '#D97706') + '</div>' +
       (function () { var L = (r.lip || []).filter(function (x) { return (!LOCK || x.u === LOCK) && (F.fac === 'ALL' || x.u === F.fac); }), pq = 0, lq = 0; L.forEach(function (x) { pq += x.pq; lq += x.lq; });
         return '<div data-lip="1" style="cursor:pointer" title="Click for every lay in progress">' + kpi('Lay in progress &#9656;', L.length ? L.length + ' lay' + (L.length === 1 ? '' : 's') : '0', L.length ? (function () { var sp = L.filter(function (x) { return x.rl > 0; }).length; return sp + ' spreading · ' + (L.length - sp) + ' planned · ' + n0(pq) + ' pcs · click for details'; })() : 'no lay being spread now', '', '#0891B2') + '</div>'; })() + kpi('Styles cut', Object.keys(styles).length, rows.length + ' fabric / colour lines', '', '#0B2545') + kpi('Lays', n0(lays), 'number of plies spread', '', '#0B2545') +
@@ -908,5 +926,70 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 </script>
 <script src="js/help.js" defer></script>
 <script>(function(){var t=Math.floor(Date.now()/3e5);['appin.js','dl.js'].forEach(function(f){var s=document.createElement('script');s.src=f+'?t='+t;document.body.appendChild(s);});})();</script>
+
+<div id="snW"><div id="snB"><div id="snH"><div><small>LOCKED NUMBERS · HOURLY LOG</small><h2 id="snTt">Cutting</h2></div><div class="gTb" data-dl-slot><button type="button" class="x" id="snX">&#10005; Close</button></div></div><div id="snC"></div></div></div>
+<script>
+/* Hourly locked numbers (25-Dec-2026, Mr. Basan): every hour the portal saves the cutting numbers in its own log; after the day ends they are the closure.
+   Any later change to a closed day shows here in red with old / new value and time. The factory sheets are never opened or locked by this. */
+(function () {
+  var SN = {}, TY = ['Bitting', 'After wash', 'Direct cut'], COL = { 'Bitting': '#FBBF24', 'After wash': '#34D399', 'Direct cut': '#A78BFA' };
+  function n0(v) { return Math.round(v || 0).toLocaleString('en-IN'); }
+  function n1(v) { return (Math.round((v || 0) * 10) / 10).toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function dS(d) { var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], x = String(d || '').split('-'); return x.length === 3 ? x[2] + '-' + m[+x[1] - 1] + '-' + x[0].slice(2) : d; }
+  function cur() { return { d: window.__snD || '', fac: window.__snF || 'ALL' }; }
+  function get(d, cb) {
+    if (SN[d] && Date.now() - SN[d].at < 120000) return cb(SN[d]);
+    var name = '__snp' + Date.now(), s = document.createElement('script');
+    window[name] = function (r) { r.at = Date.now(); SN[d] = r; cb(r); window[name] = function () {}; };
+    s.src = (window.TSPL_MONITOR_URL || '') + '?action=ecm_snap&d=' + d + '&callback=' + name + '&_=' + Date.now(); s.onerror = function () { cb({ ok: false }); }; document.head.appendChild(s);
+  }
+  function sum(list, fac) { var o = {}; (list || []).forEach(function (x) { if (fac !== 'ALL' && x.u !== fac) return; var k = x.ty, v = o[k] || (o[k] = { q: 0, f: 0 }); v.q += x.q || 0; v.f += x.f || 0; }); return o; }
+  window.snapStrip = function () {
+    var c = cur(); if (!c.d) return '';
+    setTimeout(function () { get(c.d, function (r) { var el = document.getElementById('snSt'), m = document.getElementById('snM'); if (!el) return;
+      if (!r.ok) { el.className = 'st wait'; el.textContent = 'Log starting'; return; }
+      var ch = (r.changes || []).filter(function (x) { return x.after && (c.fac === 'ALL' || x.u === c.fac); }), closed = (r.closure || []).length > 0, last = (r.hours || []).map(function (h) { return h.t; }).sort().pop() || '';
+      if (ch.length) { el.className = 'st bad'; el.textContent = '\u26A0 ' + ch.length + ' change' + (ch.length > 1 ? 's' : '') + ' after closure'; }
+      else if (closed) { el.className = 'st ok'; el.textContent = '\u2714 Tallies with day closure'; }
+      else { el.className = 'st wait'; el.textContent = 'Day open · logged hourly'; }
+      if (m) m.textContent = (last ? 'last saved ' + last.slice(11) + ' · ' : '') + (r.hours || []).filter(function (h) { return h.t; }).map(function (h) { return h.t; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).length + ' hourly snapshots · click for hour-by-hour';
+    }); }, 30);
+    return '<div class="snS" data-snap="1" title="Hour-by-hour log, day closure and every change"><span style="font-size:22px">&#128274;</span><div><div class="k">LOCKED NUMBERS &middot; HOURLY LOG</div><div class="m" id="snM">loading…</div></div><span class="st wait" id="snSt">checking…</span></div>';
+  };
+  function open() {
+    var c = cur(), W = document.getElementById('snW'), C = document.getElementById('snC');
+    document.getElementById('snTt').textContent = 'CUTTING ' + dS(c.d) + ' \u00B7 ' + (c.fac === 'ALL' ? 'ALL FACTORIES' : c.fac);
+    C.innerHTML = '<div class="snNote">Loading the hourly log…</div>'; W.classList.add('on');
+    get(c.d, function (r) {
+      if (!r.ok) { C.innerHTML = '<div class="snNote">The hourly log has not started for this day yet.</div>'; return; }
+      var cl = sum(r.closure, c.fac), nw = sum(r.now, c.fac), closed = (r.closure || []).length > 0;
+      var tiles = TY.map(function (t) { var a = cl[t], b = nw[t] || { q: 0, f: 0 }, d = a ? b.q - a.q : 0;
+        return '<div class="snT" style="--c:' + COL[t] + '"><div class="l">' + t.toUpperCase() + ' NOW</div><div class="v">' + n0(b.q) + '</div><div class="n">' + (closed && a ? 'closure ' + n0(a.q) + ' · ' + (d ? '<b class="up">' + (d > 0 ? '+' : '') + n0(d) + ' after closure</b>' : '<b class="eq">tallies</b>') : 'day still open') + ' · fabric ' + n1(b.f) + '</div></div>'; }).join('');
+      var h = '<div class="snK">' + tiles + '</div>';
+      /* closure vs now */
+      var facs = {}; (r.closure || []).concat(r.now || []).forEach(function (x) { if (c.fac === 'ALL' || x.u === c.fac) facs[x.u + '|' + x.ty] = 1; });
+      var rows = Object.keys(facs).sort().map(function (k) { var u = k.split('|')[0], t = k.split('|')[1], a = (r.closure || []).filter(function (x) { return x.u === u && x.ty === t; })[0], b = (r.now || []).filter(function (x) { return x.u === u && x.ty === t; })[0] || { q: 0, f: 0 }, d = a ? b.q - a.q : 0, df = a ? b.f - a.f : 0, bad = a && (d || Math.abs(df) > 0.05);
+        return '<tr class="' + (bad ? 'bad' : '') + '"><td><b>' + esc(u) + '</b> &middot; ' + esc(t) + '</td><td>' + (a ? n0(a.q) : '–') + '</td><td>' + n0(b.q) + '</td><td class="' + (bad ? 'bad' : '') + '">' + (a ? (d > 0 ? '+' : '') + n0(d) : '–') + '</td><td>' + (a ? n1(a.f) : '–') + '</td><td>' + n1(b.f) + '</td><td class="' + (bad ? 'bad' : '') + '">' + (a ? (df > 0 ? '+' : '') + n1(df) : '–') + '</td><td class="' + (bad ? 'bad' : a ? 'ok' : '') + '">' + (!a ? 'Day open' : bad ? 'CHANGED' : 'Tallies') + '</td></tr>'; }).join('');
+      h += '<div class="snH3">DAY CLOSURE vs NOW' + ((r.closure || [])[0] ? ' &middot; closed ' + esc(r.closure[0].at) : '') + '</div><table class="snTab"><thead><tr><th>Factory &middot; type</th><th>Pcs at closure</th><th>Pcs now</th><th>Diff pcs</th><th>Fabric at closure</th><th>Fabric now</th><th>Diff fabric</th><th>Status</th></tr></thead><tbody>' + (rows || '<tr><td colspan="8">No cutting for this day.</td></tr>') + '</tbody></table>';
+      /* hour by hour */
+      var hrs = {}; (r.hours || []).forEach(function (x) { if (c.fac !== 'ALL' && x.u !== c.fac) return; var o = hrs[x.t] || (hrs[x.t] = {}); o[x.ty] = (o[x.ty] || 0) + x.q; o.f = (o.f || 0) + x.f; });
+      var hk = Object.keys(hrs).sort(), prev = null;
+      h += '<div class="snH3">HOUR BY HOUR (saved every hour)</div><table class="snTab"><thead><tr><th>Saved at</th>' + TY.map(function (t) { return '<th>' + t + '</th>'; }).join('') + '<th>Fabric used</th><th>Change in the hour</th></tr></thead><tbody>' +
+        (hk.map(function (k) { var o = hrs[k], tq = TY.reduce(function (a, t) { return a + (o[t] || 0); }, 0), d = prev == null ? null : tq - prev; prev = tq;
+          return '<tr><td><b>' + esc(k.slice(5)) + '</b></td>' + TY.map(function (t) { return '<td>' + n0(o[t]) + '</td>'; }).join('') + '<td>' + n1(o.f) + '</td><td class="' + (d && k.slice(0, 10) > c.d ? 'bad' : '') + '">' + (d == null ? 'first save' : d ? (d > 0 ? '+' : '') + n0(d) + ' pcs' + (k.slice(0, 10) > c.d ? ' after day end' : '') : 'no change') + '</td></tr>'; }).join('') || '<tr><td colspan="6">The first hourly save for this day will appear here.</td></tr>') + '</tbody></table>';
+      /* changes */
+      var ch = (r.changes || []).filter(function (x) { return c.fac === 'ALL' || x.u === c.fac; }).slice().reverse();
+      h += '<div class="snH3">EVERY CHANGE TO THIS DAY</div><table class="snTab"><thead><tr><th>Seen at</th><th>Factory</th><th>Buyer</th><th>Style</th><th>Colour</th><th>Type</th><th>Old pcs</th><th>New pcs</th><th>Diff</th><th>Old fabric</th><th>New fabric</th><th>After closure</th></tr></thead><tbody>' +
+        (ch.map(function (x) { return '<tr class="' + (x.after ? 'bad' : '') + '"><td>' + esc(x.t.slice(5)) + '</td><td>' + esc(x.u) + '</td><td>' + esc(x.buyer) + '</td><td>' + esc(x.style) + '</td><td>' + esc(x.col) + '</td><td>' + esc(x.ty) + '</td><td>' + n0(x.a) + '</td><td>' + n0(x.b) + '</td><td class="' + (x.after ? 'bad' : '') + '">' + (x.df > 0 ? '+' : '') + n0(x.df) + '</td><td>' + n1(x.fa) + '</td><td>' + n1(x.fb) + '</td><td class="' + (x.after ? 'bad' : '') + '">' + (x.after ? 'YES' : '') + '</td></tr>'; }).join('') || '<tr><td colspan="12">No change to this day since logging started.</td></tr>') + '</tbody></table>';
+      h += '<div class="snNote">How it works: every hour the portal saves these numbers in its own log (it only reads the e-Cutmax copy, the factory sheets are not touched). When the day ends, its numbers become the <b>closure</b>. Any later change to that day is listed above in red with the old and new value and when it was seen.</div>';
+      C.innerHTML = h;
+    });
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-snap]')) { e.preventDefault(); open(); } });
+  document.getElementById('snX').onclick = function () { document.getElementById('snW').classList.remove('on'); };
+  document.getElementById('snW').addEventListener('click', function (e) { if (e.target.id === 'snW') this.classList.remove('on'); });
+})();
+</script>
 </body>
 </html>
