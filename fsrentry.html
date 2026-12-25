@@ -59,6 +59,17 @@
   .add label{font-size:10.5px;letter-spacing:.14em;color:var(--mut);font-weight:800;display:block;margin-bottom:4px}
   .add input{width:100%}
   .empty{padding:40px;text-align:center;color:var(--mut)}
+  #fsrLg{position:fixed;inset:0;z-index:99;background:radial-gradient(1200px 600px at 50% -10%,#1e293b,#060a14 70%);display:flex;align-items:center;justify-content:center;padding:18px}
+  #fsrLg .lgB{width:100%;max-width:380px;background:#0d1424;border:1px solid #2a3550;border-top:3px solid #F5B731;border-radius:16px;padding:28px 26px;box-shadow:0 30px 80px #0009;text-align:center}
+  #fsrLg .lgL{width:54px;height:54px;margin:0 auto 12px;border-radius:14px;background:linear-gradient(135deg,#F5B731,#f59e0b);color:#0b1220;font:800 28px/54px system-ui}
+  #fsrLg small{letter-spacing:.22em;color:#F5B731;font-size:10.5px;font-weight:700}
+  #fsrLg h2{margin:6px 0 20px;letter-spacing:.12em;font-size:20px;color:#fff}
+  #fsrLg label{display:block;text-align:left;font-size:10.5px;letter-spacing:.16em;color:#94a3b8;margin:10px 0 5px}
+  #fsrLg input{width:100%;box-sizing:border-box;height:44px;border-radius:10px;border:1px solid #2a3550;background:#060a14;color:#fff;padding:0 12px;font-size:16px}
+  #fsrLg input:focus{outline:none;border-color:#F5B731}
+  #fsrLg #lgE{min-height:20px;color:#f87171;font-size:13px;margin:10px 0 4px}
+  #fsrLg .btn{width:100%;height:46px;font-size:14px;letter-spacing:.14em}
+  #fsrLg p{color:#64748b;font-size:12px;margin:14px 0 0}
 </style>
 </head>
 <body>
@@ -108,6 +119,47 @@
   function msg(cls, t) { var e = $('msg'); e.className = 'msg' + (cls ? ' ' + cls : ''); e.innerHTML = t || ''; if (t) setTimeout(function () { if (e.innerHTML === t) e.className = 'msg'; }, 6000); }
   $('date').value = ymd(new Date()); $('date').max = ymd(new Date());
   var P = new URLSearchParams(location.search), UNIT = (P.get('unit') || '').toUpperCase();
+  /* ---- factory FSR-only login (fsr.html → fsrentry.html?f=1): own username + password, works only for FSR ---- */
+  var FM = P.get('f') === '1', FK = 'tsplFsrTok';
+  function fls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function b64u(buf) { var b = '', a = new Uint8Array(buf); for (var i = 0; i < a.length; i++) b += String.fromCharCode(a[i]); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_'); }
+  function fLogin(done) {
+    var old = $('fsrLg'); if (old) old.remove();
+    var d = document.createElement('div'); d.id = 'fsrLg';
+    d.innerHTML = '<div class="lgB"><div class="lgL">T</div><small>TSPL · FACTORY SUMMARY REPORT</small><h2>FSR ENTRY LOGIN</h2>' +
+      '<label>USERNAME</label><input id="lgU" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="fsr.ts9">' +
+      '<label>PASSWORD</label><input id="lgP" type="password" autocomplete="current-password">' +
+      '<div id="lgE"></div><button class="btn" id="lgGo" type="button">SIGN IN</button><p>For factory FSR entry only. Ask HO (Rahul) for your login.</p></div>';
+    document.body.appendChild(d);
+    var go = function () {
+      var u = $('lgU').value.trim().toLowerCase(), pw = $('lgP').value, b = $('lgGo');
+      if (!u || !pw) { $('lgE').textContent = 'Enter username and password'; return; }
+      b.disabled = true; b.textContent = 'SIGNING IN…'; $('lgE').textContent = '';
+      crypto.subtle.digest('SHA-256', new TextEncoder().encode('tsplfsr:' + u + ':' + pw)).then(b64u).then(function (h) {
+        A.jsonp({ action: 'fsr_login', u: u, h: h, page: 'fsr' }, function (r) {
+          b.disabled = false; b.textContent = 'SIGN IN';
+          if (!r) { $('lgE').textContent = 'No network - try again'; return; }
+          if (!r.ok) { $('lgE').textContent = r.error || 'Could not sign in'; return; }
+          fls(FK, r.token); d.remove(); done();
+        });
+      });
+    };
+    $('lgGo').onclick = go; $('lgP').onkeydown = function (e) { if (e.key === 'Enter') go(); }; $('lgU').focus();
+  }
+  if (FM) {
+    $('back').style.display = 'none'; document.title = 'TSPL | FSR Entry';
+    A.token = function () { return ''; };
+    A.call = function (params, cb, ms) {
+      A.jsonp(Object.assign({}, params, { ftoken: fls(FK) || '', page: 'fsr' }), function (r) {
+        if (r && r.error === 'signin') { fls(FK, null); fLogin(function () { A.call(params, cb, ms); }); return; }
+        cb(r);
+      }, ms);
+    };
+    A.need = function (fn) { if (fls(FK)) fn(); else fLogin(fn); };
+    var lo = document.createElement('button'); lo.type = 'button'; lo.className = 'btn g'; lo.id = 'fsrOut'; lo.textContent = 'Log out'; lo.style.marginLeft = '10px';
+    lo.onclick = function () { fls(FK, null); location.reload(); };
+    $('who').insertAdjacentElement('afterend', lo);
+  }
 
   function load(keep) {
     if (Object.keys(CH).length && !keep && !confirm('You have changes that are not saved. Discard them?')) return;
