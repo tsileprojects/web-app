@@ -245,6 +245,37 @@ footer{text-align:center;color:var(--mute);font:12px Inter,sans-serif;padding:10
   $('conf').onchange = function () { $('idBox').classList.toggle('hide', this.checked); };
 
   // ---------- voice recording ----------
+  /* ---- voice: WebM/Opus (Android Chrome) -> OGG/Opus, so Telegram plays it as a voice note ---- */
+  function webm2ogg(buf) {
+    var d = new Uint8Array(buf), p = 0, N = d.length, pk = [], head = null, ch = 1;
+    function vint(keep) { var b = d[p], l = 1, m = 0x80; while (l <= 8 && !(b & m)) { m >>= 1; l++; } if (l > 8) throw 'vint'; var v = keep ? b : (b & (m - 1)), un = (b & (m - 1)) === m - 1; for (var i = 1; i < l; i++) { v = v * 256 + d[p + i]; if (d[p + i] !== 255) un = false; } p += l; return { v: v, un: un }; }
+    var MASTER = { 0x18538067: 1, 0x1F43B675: 1, 0x1654AE6B: 1, 0xAE: 1, 0xA0: 1, 0xE1: 1 };
+    while (p < N - 2) {
+      var id = vint(true).v, sz = vint(false), st = p, len = sz.un ? N - p : sz.v;
+      if (MASTER[id]) continue;
+      if (id === 0x63A2) head = d.slice(st, st + len);
+      else if (id === 0x9F) { ch = 0; for (var k = 0; k < len; k++) ch = ch * 256 + d[st + k]; }
+      else if (id === 0xA3 || id === 0xA1) { var q = p; vint(false); var fl = d[p + 2]; if (fl & 0x06) throw 'lacing'; pk.push(d.slice(p + 3, st + len)); p = q; }
+      p = st + len;
+    }
+    if (!pk.length) throw 'empty';
+    if (!head || String.fromCharCode.apply(null, head.slice(0, 8)) !== 'OpusHead') { head = new Uint8Array(19); 'OpusHead'.split('').forEach(function (c, i) { head[i] = c.charCodeAt(0); }); head[8] = 1; head[9] = ch || 1; head[10] = 0x38; head[11] = 1; head[12] = 0x80; head[13] = 0xBB; }
+    var tags = new Uint8Array(8 + 4 + 4 + 4); 'OpusTags'.split('').forEach(function (c, i) { tags[i] = c.charCodeAt(0); }); tags[8] = 4; 'TSPL'.split('').forEach(function (c, i) { tags[12 + i] = c.charCodeAt(0); });
+    var CRC = []; for (var i = 0; i < 256; i++) { var r = i << 24; for (var j = 0; j < 8; j++) r = r & 0x80000000 ? (r << 1) ^ 0x04C11DB7 : r << 1; CRC[i] = r >>> 0; }
+    var serial = (Math.random() * 0xFFFFFFFF) >>> 0, seq = 0, out = [];
+    function page(pkts, gran, flag) {
+      var seg = []; pkts.forEach(function (x) { var l = x.length; while (l >= 255) { seg.push(255); l -= 255; } seg.push(l); });
+      var body = pkts.reduce(function (a, x) { return a + x.length; }, 0), h = new Uint8Array(27 + seg.length + body), dv = new DataView(h.buffer);
+      h.set([79, 103, 103, 83, 0, flag], 0); dv.setUint32(6, gran % 4294967296, true); dv.setUint32(10, Math.floor(gran / 4294967296), true); dv.setUint32(14, serial, true); dv.setUint32(18, seq++, true);
+      h[26] = seg.length; h.set(seg, 27); var o = 27 + seg.length; pkts.forEach(function (x) { h.set(x, o); o += x.length; });
+      var c = 0; for (var i = 0; i < h.length; i++) c = ((c << 8) ^ CRC[((c >>> 24) ^ h[i]) & 255]) >>> 0; dv.setUint32(22, c, true); out.push(h);
+    }
+    function samples(x) { var t = x[0] >> 3, c = x[0] & 3, n = c === 0 ? 1 : c === 3 ? (x[1] & 0x3F) : 2, f = t < 12 ? [480, 960, 1920, 2880][t & 3] : t < 16 ? [480, 960][t & 1] : [120, 240, 480, 960][t & 3]; return n * f; }
+    page([head], 0, 2); page([tags], 0, 0);
+    var g = 0, cur = [], segs = 0;
+    pk.forEach(function (x, i) { g += samples(x); cur.push(x); segs += Math.floor(x.length / 255) + 1; if (segs > 200 || i === pk.length - 1) { page(cur, g, i === pk.length - 1 ? 4 : 0); cur = []; segs = 0; } });
+    return new Blob(out, { type: 'audio/ogg; codecs=opus' });
+  }
   $('recBtn').onclick = function () {
     $('micErr').style.display = 'none';
     if (rec) { rec.stop(); return; }
@@ -257,7 +288,8 @@ footer{text-align:center;color:var(--mute);font:12px Inter,sans-serif;padding:10
       rec.onstop = function () {
         st.getTracks().forEach(function (x) { x.stop(); }); clearInterval(tmr); $('timer').classList.add('hide');
         var blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); rec = null;
-        var fr = new FileReader(); fr.onload = function () { audio = fr.result; $('player').src = URL.createObjectURL(blob); $('player').classList.remove('hide'); $('delRec').classList.remove('hide'); paint(); }; fr.readAsDataURL(blob);
+        var show = function (up) { var fr = new FileReader(); fr.onload = function () { audio = fr.result; $('player').src = URL.createObjectURL(blob); $('player').classList.remove('hide'); $('delRec').classList.remove('hide'); paint(); }; fr.readAsDataURL(up); };
+        if (/webm/.test(blob.type)) blob.arrayBuffer().then(function (ab) { var o = null; try { o = webm2ogg(ab); } catch (e) { o = null; } show(o || blob); }); else show(blob);
       };
       rec.start(1000); t0 = Date.now(); $('timer').classList.remove('hide'); $('timer').textContent = '0:00'; $('recBtn').classList.add('live');
       tmr = setInterval(function () { var s = Math.floor((Date.now() - t0) / 1000); $('timer').textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); if (s >= 120 && rec) rec.stop(); }, 500);
