@@ -274,7 +274,7 @@ footer{text-align:center;color:var(--mute);font:12px Inter,sans-serif;padding:10
     page([head], 0, 2); page([tags], 0, 0);
     var g = 0, cur = [], segs = 0;
     pk.forEach(function (x, i) { g += samples(x); cur.push(x); segs += Math.floor(x.length / 255) + 1; if (segs > 200 || i === pk.length - 1) { page(cur, g, i === pk.length - 1 ? 4 : 0); cur = []; segs = 0; } });
-    return new Blob(out, { type: 'audio/ogg; codecs=opus' });
+    return new Blob(out, { type: 'audio/ogg' });
   }
   $('recBtn').onclick = function () {
     $('micErr').style.display = 'none';
@@ -288,7 +288,7 @@ footer{text-align:center;color:var(--mute);font:12px Inter,sans-serif;padding:10
       rec.onstop = function () {
         st.getTracks().forEach(function (x) { x.stop(); }); clearInterval(tmr); $('timer').classList.add('hide');
         var blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); rec = null;
-        var show = function (up) { var fr = new FileReader(); fr.onload = function () { audio = fr.result; $('player').src = URL.createObjectURL(blob); $('player').classList.remove('hide'); $('delRec').classList.remove('hide'); paint(); }; fr.readAsDataURL(up); };
+        var show = function (up) { up = new Blob([up], { type: String(up.type || 'audio/webm').split(';')[0].trim() }); var fr = new FileReader(); fr.onload = function () { audio = fr.result; $('player').src = URL.createObjectURL(blob); $('player').classList.remove('hide'); $('delRec').classList.remove('hide'); paint(); }; fr.readAsDataURL(up); };
         if (/webm/.test(blob.type)) blob.arrayBuffer().then(function (ab) { var o = null; try { o = webm2ogg(ab); } catch (e) { o = null; } show(o || blob); }); else show(blob);
       };
       rec.start(1000); t0 = Date.now(); $('timer').classList.remove('hide'); $('timer').textContent = '0:00'; $('recBtn').classList.add('live');
