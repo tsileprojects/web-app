@@ -56,7 +56,7 @@
 
   /* table -> array of rows (collapsed rows and folded columns included, so every number is in the file) */
   function grid(t) {
-    var out = [], head = 0, rows = t.rows;
+    var out = [], lv = [], head = 0, rows = t.rows;
     for (var i = 0; i < rows.length; i++) {
       var tr = rows[i], r = [];
       if (tr.closest('table') !== t) continue;
@@ -66,16 +66,31 @@
         r.push(v); for (var k = 1; k < sp; k++) r.push('');
       }
       if (!r.some(function (x) { return x !== ''; })) continue;
+      var cl = ' ' + (tr.className || '') + ' ';
+      lv.push(/ (gG|tt|tot|total) /.test(cl) || /^(grand )?total\b/i.test(r[0]) ? 't' : / gB /.test(cl) ? 1 : / gS /.test(cl) ? 2 : / gC /.test(cl) ? 3 : 0);
       if (tr.parentElement && tr.parentElement.tagName === 'THEAD') head = out.length + 1;
       else if (!head && out.length === 0 && tr.cells[0] && tr.cells[0].tagName === 'TH') head = 1;
       out.push(r);
     }
     var w = out.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
     out.forEach(function (r) { while (r.length < w) r.push(''); });
-    return { rows: out, head: head };
+    var NP = /^(-?[\d,]+(?:\.\d+)?)\s+(-?[\d.]+%)$/;
+    for (var c = w - 1; c >= 0; c--) {   /* a number with its % badge (e.g. Total pcs 4,352 · 24% of target) -> two columns */
+      var hit = 0, bad = 0;
+      for (var i2 = head; i2 < out.length; i2++) { var v2 = out[i2][c]; if (NP.test(v2)) hit++; else if (v2 !== '' && !/^-?[\d,]+(\.\d+)?$|^[–—-]$/.test(v2)) bad++; }
+      if (!hit || bad) continue;
+      var hasT = head && out[head - 1].some(function (h) { return /target/i.test(h); });
+      out.forEach(function (r, i3) {
+        if (i3 < head) { r.splice(c + 1, 0, i3 === head - 1 ? (hasT ? '% of target' : r[c] + ' %') : ''); return; }
+        var m2 = NP.exec(r[c]); if (m2) { r[c] = m2[1]; r.splice(c + 1, 0, m2[2]); } else r.splice(c + 1, 0, '');
+      });
+    }
+    out = out.map(function (r) { return r.map(function (v) { return v.replace(/\s*›\s*/g, ' / '); }); });
+    return { rows: out, head: head, lv: lv };
   }
   function num(v) {
     var s = String(v).replace(/[₹\s]/g, '');
+    if (/^-?\d+(\.\d+)?%$/.test(s)) return { t: 'n', v: parseFloat(s) / 100, z: '0%' };
     if (/^[–—-]$/.test(s)) return '';
     if (/^-?[\d,]+(\.\d+)?$/.test(s) && /\d/.test(s)) return Number(s.replace(/,/g, ''));
     return v;
@@ -92,7 +107,7 @@
       if (err) return alertBox('Excel library could not load. Check the internet and try again.');
       var g = grid(t), ttl = title(t);
       var aoa = [['Texport Syndicate · ' + ttl], ['Report taken: ' + stamp() + (who() ? ' · by ' + who() : '') + ' · source: ' + location.pathname.split('/').pop()], []]
-        .concat(g.rows.map(function (r, i) { return i < g.head ? r : r.map(num); }));
+        .concat(g.rows.map(function (r, i) { if (i < g.head) return r; var o = r.map(num), L = g.lv[i]; if (typeof L === 'number' && L > 1) o[0] = new Array(L).join('    ') + o[0]; return o; }));
       var ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!cols'] = (g.rows[0] || []).map(function (_, c) { var m = 8; g.rows.forEach(function (r) { m = Math.max(m, String(r[c] || '').length); }); return { wch: Math.min(m + 2, 48) }; });
       if (g.head) ws['!freeze'] = { xSplit: 0, ySplit: 3 + g.head };
@@ -120,7 +135,10 @@
           styles: { fontSize: fs, cellPadding: 3, overflow: 'linebreak', lineColor: [205, 210, 220], lineWidth: 0.4 },
           headStyles: { fillColor: [31, 56, 100], textColor: 255, fontStyle: 'bold' },
           alternateRowStyles: { fillColor: [242, 246, 252] },
-          didParseCell: function (d) { if (d.section === 'body') { var v = String(d.cell.raw || ''); if (/^(grand )?total\b/i.test(String(d.row.raw[0] || ''))) d.cell.styles.fontStyle = 'bold'; if (d.column.index > 0 && /^[-\d,.%+ ]+$/.test(v)) d.cell.styles.halign = 'right'; } },
+          didParseCell: function (d) { if (d.section === 'body') { var v = String(d.cell.raw || ''), L = g.lv[d.row.index + (g.head || 0)];
+            if (L === 't' || L === 1) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fillColor = L === 't' ? [214, 224, 240] : [226, 234, 247]; }
+            else if (L === 2) { d.cell.styles.fontStyle = 'bold'; if (d.column.index === 0) d.cell.styles.cellPadding = { top: 3, bottom: 3, right: 3, left: 10 }; }
+            else if (L === 3 && d.column.index === 0) d.cell.styles.cellPadding = { top: 3, bottom: 3, right: 3, left: 18 }; if (d.column.index > 0 && /^[-\d,.%+ ]+$/.test(v)) d.cell.styles.halign = 'right'; } },
           didDrawPage: function () { var H = doc.internal.pageSize.getHeight(); doc.setFontSize(7.5); doc.setTextColor(120); doc.text('TSPL · ' + clean(ttl).slice(0, 80) + ' · ' + stamp(), 24, H - 14); doc.text('Page ' + doc.internal.getNumberOfPages(), W - 24, H - 14, { align: 'right' }); } });
         doc.save(fname(ttl) + '.pdf');
       });
