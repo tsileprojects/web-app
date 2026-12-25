@@ -57,19 +57,20 @@
   function noClick(x) { return String(x).replace(/\s*[·,-]?\s*(click|tap)\b[^·]*/gi, '').replace(/\s*·\s*$/, '').trim(); }
   /* table -> array of rows (collapsed rows and folded columns included, so every number is in the file) */
   function grid(t) {
-    var out = [], lv = [], head = 0, rows = t.rows;
+    var out = [], lv = [], head = 0, rows = t.rows, spans = [];
     for (var i = 0; i < rows.length; i++) {
-      var tr = rows[i], r = [];
+      var tr = rows[i], r = [], sg = [];
       if (tr.closest('table') !== t) continue;
       for (var j = 0; j < tr.cells.length; j++) {
         var c = tr.cells[j];
         var v = txt(c), sp = Math.min(+c.colSpan || 1, 30);
-        r.push(v); for (var k = 1; k < sp; k++) r.push('');
+        for (var k = 0; k < sp; k++) sg.push(v);
+        r.push(v); for (var k2 = 1; k2 < sp; k2++) r.push('');
       }
       if (!r.some(function (x) { return x !== ''; })) continue;
       var cl = ' ' + (tr.className || '') + ' ';
       lv.push(/ (gG|tt|tot|total) /.test(cl) || /^(grand )?total\b/i.test(r[0]) ? 't' : / gB /.test(cl) ? 1 : / gS /.test(cl) ? 2 : / gC /.test(cl) ? 3 : 0);
-      if (tr.parentElement && tr.parentElement.tagName === 'THEAD') head = out.length + 1;
+      if (tr.parentElement && tr.parentElement.tagName === 'THEAD') { head = out.length + 1; spans[out.length] = sg; }
       else if (!head && out.length === 0 && tr.cells[0] && tr.cells[0].tagName === 'TH') head = 1;
       out.push(r);
     }
@@ -87,7 +88,8 @@
       });
     }
     out = out.map(function (r) { return r.map(function (v) { return v.replace(/\s*›\s*/g, ' / '); }); });
-    return { rows: out, head: head, lv: lv };
+    var labels = head ? out[head - 1].slice() : []; if (head > 1 && spans[head - 2]) labels = labels.map(function (v, c) { var gp = spans[head - 2][c]; return gp && gp !== v ? gp + ' ' + v : v; });
+    return { rows: out, head: head, lv: lv, labels: labels };
   }
   function num(v) {
     var s = String(v).replace(/[₹\s]/g, '');
@@ -190,12 +192,13 @@
   }
   function xlTable(wb, sheet, t, ttl, kpis) {
     var g = grid(t), head = g.rows.slice(0, g.head || 0), body = g.rows.slice(g.head || 0), lv = g.lv.slice(g.head || 0),
-      hdr = head.length ? head[head.length - 1] : (g.rows[0] || []).map(function (_, i) { return 'Col ' + (i + 1); }), n = Math.max(hdr.length, 3);
+      hdr = head.length > 1 && g.labels && g.labels.length ? g.labels : head.length ? head[head.length - 1] : (g.rows[0] || []).map(function (_, i) { return 'Col ' + (i + 1); }), n = Math.max(hdr.length, 3);
     var ws = wb.addWorksheet(sheet.slice(0, 31), { views: [{ showGridLines: false }] });
     var r0 = xlBand(ws, n, ttl), ti = lv.lastIndexOf('t');
     if (kpis && ti > -1) {
       var tot = body[ti], lab = [''], val = [String(tot[0] || 'GRAND TOTAL').toUpperCase()];
-      for (var c = 1; c < hdr.length; c++) { var v = tot[c], ok = v !== '' && v !== '-' && /\d/.test(v); lab.push(ok ? String(hdr[c]).toUpperCase() : ''); val.push(ok ? num(v) : ''); }
+      var hl = g.labels && g.labels.length ? g.labels : hdr;
+      for (var c = 1; c < hdr.length; c++) { var v = tot[c], ok = /^-?[\d,.]+%?$/.test(String(v).trim()) && /\d/.test(v); lab.push(ok ? String(hl[c]).toUpperCase() : ''); val.push(ok ? num(v) : ''); }
       ws.getRow(r0).values = lab; ws.getRow(r0 + 1).values = val;
       for (c = 1; c <= hdr.length; c++) {
         var l = ws.getCell(r0, c), vv = ws.getCell(r0 + 1, c);
@@ -247,7 +250,7 @@
       load(AT, function () { return !!(window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable); }, function (e2) { end(); if (e2) return alertBox('PDF library could not load. Check the internet and try again.'); try { fn(); } catch (e) { alertBox('PDF could not be made: ' + e.message); } });
     });
   }
-  function pdf(t, btn) { pdfLibs(btn, function () { var g = grid(t), ttl = clean(title(t)), P = newPdf(ttl, (g.rows[0] || []).length > 6); var y = P.band(true) + 14; y = pdfTotTiles(P, g, y); pdfTable(P, g, y); P.save(title(t)); }); }
+  function pdf(t, btn) { pdfLibs(btn, function () { var g = grid(t), n = (g.rows[0] || []).length, ttl = clean(title(t)), P = newPdf(ttl, n > 6, n > 16 ? 'a3' : 'a4'); var y = P.band(true) + 14; if (n <= 16) y = pdfTotTiles(P, g, y); pdfTable(P, g, y); P.save(title(t)); }); }
   function pdfPage(btn) {
     pdfLibs(btn, function () {
       var ttl = clean(pageTitle()), P = newPdf(ttl, true), y = P.band(true) + 16, doc = P.doc;
@@ -261,8 +264,8 @@
       P.save(pageTitle());
     });
   }
-  function newPdf(ttl, land) {
-    var doc = new window.jspdf.jsPDF({ orientation: land ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
+  function newPdf(ttl, land, fmtp) {
+    var doc = new window.jspdf.jsPDF({ orientation: land ? 'landscape' : 'portrait', unit: 'pt', format: fmtp || 'a4' });
     var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 26, when = stamp(), by = clean(who());
     var P = { doc: doc, W: W, H: H, M: M, when: when, ttl: ttl };
     P.band = function (first) {
@@ -316,10 +319,10 @@
     return y + 10;
   }
   function pdfTotTiles(P, g, y) {
-    var body = g.rows.slice(g.head || 0), lv = g.lv.slice(g.head || 0), hdr = g.head ? g.rows[g.head - 1] : [], ti = lv.lastIndexOf('t');
+    var body = g.rows.slice(g.head || 0), lv = g.lv.slice(g.head || 0), hdr = g.labels && g.labels.length ? g.labels : g.head ? g.rows[g.head - 1] : [], ti = lv.lastIndexOf('t');
     if (ti < 0 || !hdr.length) return y;
     var tot = body[ti], tiles = [];
-    for (var c = 1; c < hdr.length && tiles.length < 7; c++) if (tot[c] !== '' && tot[c] !== '-' && /\d/.test(tot[c])) tiles.push({ l: hdr[c], v: tot[c] });
+    for (var c = 1; c < hdr.length && tiles.length < 7; c++) if (/^-?[\d,.]+%?$/.test(String(tot[c]).trim()) && /\d/.test(tot[c])) tiles.push({ l: hdr[c], v: tot[c] });
     if (!tiles.length) return y;
     var gap = 8, tw = (P.W - 2 * P.M - gap * (tiles.length - 1)) / tiles.length;
     tiles.forEach(function (k, i) { tile(P, P.M + i * (tw + gap), y, tw, 50, k, i, false); });
@@ -332,12 +335,12 @@
     var head = g.rows.slice(0, g.head || 0).map(function (r) { return r.map(clean); }), body = g.rows.slice(g.head || 0).map(function (r) { return r.map(clean); }),
       lv = g.lv.slice(g.head || 0), hdr = head.length ? head[head.length - 1] : [], pcCol = hdr.indexOf('% of target');
     var bi = -1, acc = lv.map(function (L) { if (L === 1) bi++; return bi < 0 ? 0 : bi % C.ACC.length; });
-    var fs = cols > 14 ? 6 : cols > 10 ? 7 : 7.8;
-    doc.autoTable({
+    var fs = cols > 24 ? 6.2 : cols > 14 ? 6.5 : cols > 10 ? 7 : 7.8, wide = cols > 16, lc = 0; for (var q = 0; q < cols; q++) { if (/^(buyer|style|colour|color)/i.test(String(hdr[q] || ''))) lc = q + 1; else break; }
+    doc.autoTable({ horizontalPageBreak: wide, horizontalPageBreakRepeat: wide && lc ? Array.apply(null, Array(lc)).map(function (_, i) { return i; }) : undefined,
       head: head.length ? head : undefined, body: body, startY: y, margin: { left: M, right: M, top: 54, bottom: 34 }, theme: 'plain',
-      styles: { font: 'helvetica', fontSize: fs, cellPadding: { top: 4, bottom: 4, left: 5, right: 5 }, textColor: [40, 48, 66], lineColor: [222, 228, 238], lineWidth: { bottom: 0.4 }, overflow: 'linebreak', valign: 'middle' },
+      styles: { font: 'helvetica', fontSize: fs, cellPadding: wide ? { top: 3, bottom: 3, left: 3, right: 3 } : { top: 4, bottom: 4, left: 5, right: 5 }, textColor: [40, 48, 66], lineColor: [222, 228, 238], lineWidth: { bottom: 0.4 }, overflow: wide ? 'visible' : 'linebreak', cellWidth: wide ? 'wrap' : 'auto', valign: 'middle' },
       headStyles: { fillColor: C.INK, textColor: C.GOLD, fontStyle: 'bold', fontSize: fs - 0.3, cellPadding: { top: 6, bottom: 6, left: 5, right: 5 } },
-      columnStyles: { 0: { cellWidth: cols > 6 ? Math.min(250, (W - 2 * M) * 0.34) : 'auto' } },
+      columnStyles: wide ? {} : { 0: { cellWidth: cols > 6 ? Math.min(250, (W - 2 * M) * 0.34) : 'auto' } },
       didParseCell: function (d) {
         var v = String(d.cell.raw == null ? '' : d.cell.raw);
         if (d.section === 'head') { if (d.column.index > 0) d.cell.styles.halign = 'right'; d.cell.text = [v.toUpperCase()]; return; }

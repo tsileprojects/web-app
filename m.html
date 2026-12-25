@@ -1120,7 +1120,7 @@
 /* Departments & factories on the app home (25-Dec-2026): tap -> that department's programs, each opens inside the app */
 (function () {
   var D = [['FIPL', 'FIPL', '#22D3EE'], ['TS2', 'TS2', '#A78BFA'], ['TS4', 'TS4', '#F472B6'], ['TS9', 'TS9', '#34D399'], ['AP2', 'AP2', '#FBBF24'],
-    ['Cutting FCR', '@audit.html', '#22D3EE'], ['Production', '@command.html', '#60A5FA'], ['HO', 'HO', '#F5B731'], ['Quality', 'QTY', '#F87171'], ['FSA', 'FSA', '#34D399'], ['GSD', 'GSD,GSD FC', '#A78BFA'],
+    ['Cutting FCR', '@audit.html', '#22D3EE'], ['Production', '@command.html', '#60A5FA'], ['FSR Entry', '@fsrentry.html', '#F5B731'], ['FSR Report', '@fsrentry.html?view=report', '#F472B6'], ['HO', 'HO', '#F5B731'], ['Quality', 'QTY', '#F87171'], ['FSA', 'FSA', '#34D399'], ['GSD', 'GSD,GSD FC', '#A78BFA'],
     ['Sampling', 'SMP', '#F472B6'], ['Embroidery', 'EMB', '#FBBF24'], ['CMD', 'CMD', '#22D3EE'], ['PPD', 'PPD', '#60A5FA'], ['Compliance', 'CMP', '#34D399'], ['Merchant', 'MRH', '#F5B731']];
   var u = {}; try { u = JSON.parse(localStorage.getItem('tsplUser') || '{}') || {}; } catch (e) {}
   var un = String(u.unit || '').toUpperCase(), ho = !un || un === 'HO' || un === 'ALL' || String(u.role || '') === 'Admin';
