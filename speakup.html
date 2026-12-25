@@ -78,7 +78,7 @@ footer{text-align:center;color:var(--mute);font:12px Inter,sans-serif;padding:10
 </head>
 <body data-l="kn">
 <header>
-  <div class="brand"><img src="img/logo.png" alt="" onerror="this.style.display='none'"><div><b>TSPL Speak Up</b><small>Texport Syndicate</small></div><span class="unitchip" id="unitchip"></span></div>
+  <div class="brand"><img src="img/logo.png" alt="" onerror="this.style.display='none'"><div><b>TSPL Speak Up</b><small>Texport Syndicate Private Limited</small></div><span class="unitchip" id="unitchip"></span></div>
   <div class="langs" id="langs">
     <button data-l="kn">ಕನ್ನಡ</button><button data-l="hi">हिंदी</button><button data-l="te">తెలుగు</button><button data-l="en">English</button>
   </div>
@@ -95,7 +95,7 @@ footer{text-align:center;color:var(--mute);font:12px Inter,sans-serif;padding:10
 
   <div class="card" id="unitCard">
     <p class="step" data-t="unit"></p>
-    <select id="unit"><option value="">—</option><option>FIPL</option><option>TS2</option><option>TS4</option><option>TS9</option><option>AP2</option><option value="HO">HO</option></select>
+    <select id="unit"><option value="">—</option><option value="FIPL">B3F</option><option>TS2</option><option>TS4</option><option>TS9</option><option>AP2</option><option value="HO">HO</option></select>
   </div>
 
   <div class="card">
@@ -151,7 +151,7 @@ footer{text-align:center;color:var(--mute);font:12px Inter,sans-serif;padding:10
   </div>
   <div class="promise"><span class="s">🛡</span><span data-t="promise"></span></div>
  </section>
- <footer>TSPL Speak Up · Texport Syndicate · <span id="ver">v1.0</span></footer>
+ <footer>TSPL Speak Up · Texport Syndicate Private Limited · <span id="ver">v1.0</span></footer>
 </main>
 
 <div class="sheet" id="sheet"><div class="in">
@@ -229,7 +229,7 @@ footer{text-align:center;color:var(--mute);font:12px Inter,sans-serif;padding:10
   var L = ls.get('su_lang') || 'kn', cat = '', audio = '', rec = null, chunks = [], tmr = null, t0 = 0;
   var dev = ls.get('su_dev'); if (!dev) { dev = 'd' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); ls.set('su_dev', dev); }
   var qs = new URLSearchParams(location.search), U = (qs.get('u') || '').toUpperCase();
-  if (['FIPL', 'TS2', 'TS4', 'TS9', 'AP2', 'HO'].indexOf(U) >= 0) { $('unit').value = U; $('unitCard').classList.add('hide'); $('unitchip').textContent = U; } else { $('unitchip').classList.add('hide'); }
+  if (['FIPL', 'TS2', 'TS4', 'TS9', 'AP2', 'HO'].indexOf(U) >= 0) { $('unit').value = U; $('unitCard').classList.add('hide'); $('unitchip').textContent = 'Unit ' + ({ FIPL: 'B3F' }[U] || U); } else { $('unitchip').classList.add('hide'); }
 
   function t(k) { return T[L][k] || T.en[k] || ''; }
   function paint() {
