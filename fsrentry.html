@@ -54,7 +54,7 @@
   .fsr td{padding:6px 8px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:#CBD5E1}
   .fsr td.l{text-align:left;color:#fff}.fsr td.t{color:#FDE68A;font-weight:800}.fsr td.neg{color:#FCA5A5}.fsr td.w{color:#A5F3FC;font-weight:700}
   .fsr tr.gB td{background:#111A2E;color:#fff;font-weight:800}.fsr tr.tt td{background:#0B1220;color:var(--gold);font-weight:900;border-top:2px solid var(--gold)}
-  .st{display:grid;grid-template-columns:1fr 1fr 1fr 110px 90px 110px;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+  .st{display:grid;grid-template-columns:1fr 1fr 1fr 100px 70px 230px;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
   .add{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;background:var(--card);border:1px solid rgba(245,183,49,.35);border-radius:14px;padding:14px;margin:8px 0 16px}
   .add label{font-size:10.5px;letter-spacing:.14em;color:var(--mut);font-weight:800;display:block;margin-bottom:4px}
   .add input{width:100%}
@@ -221,9 +221,28 @@
   /* ---------------- styles ---------------- */
   function drawS() {
     if (!M) return;
-    $('sList').innerHTML = '<div class="st" style="font-size:10.5px;letter-spacing:.14em;color:var(--mut);font-weight:800"><div>BUYER</div><div>STYLE</div><div>COLOUR</div><div style="text-align:right">ORDER</div><div style="text-align:right">ALLOW</div><div></div></div>' +
-      M.lines.map(function (x) { return '<div class="st"' + (x.status === 'Closed' ? ' style="opacity:.5"' : '') + '><div>' + esc(x.buyer) + '</div><div><b>' + esc(x.style) + '</b></div><div>' + esc(x.col) + '</div><div style="text-align:right">' + n0(x.oq) + '</div><div style="text-align:right">' + (x.al || 0) + '%</div><div><button type="button" class="btn g" data-cl="' + esc(x.key) + '" data-to="' + (x.status === 'Closed' ? 'Active' : 'Closed') + '" style="padding:6px 10px;font-size:12px">' + (x.status === 'Closed' ? 'Reopen' : 'Close (shipped)') + '</button></div></div>'; }).join('');
+    var zero = M.lines.filter(function (x) { return x.status !== 'Closed' && x.open && x.open.slice(1).every(function (v) { return !v; }); }).length;
+    $('sList').innerHTML = (zero ? '<div class="hint"><b>' + zero + ' open line(s) have only the cutting opening.</b> For styles already running, press <b>Set opening</b> once and type the CUM till ' + dS((M.lines[0] || {}).od || '') + ' for each stage (loading, stitching, pack…) from your last records. New styles need nothing.</div>' : '') +
+      '<div class="st" style="font-size:10.5px;letter-spacing:.14em;color:var(--mut);font-weight:800"><div>BUYER</div><div>STYLE</div><div>COLOUR</div><div style="text-align:right">ORDER</div><div style="text-align:right">ALLOW</div><div></div></div>' +
+      M.lines.map(function (x) { var noOpen = x.open && x.open.slice(1).every(function (v) { return !v; });
+        return '<div class="st"' + (x.status === 'Closed' ? ' style="opacity:.5"' : '') + '><div>' + esc(x.buyer) + '</div><div><b>' + esc(x.style) + '</b></div><div>' + esc(x.col) + '</div><div style="text-align:right">' + n0(x.oq) + '</div><div style="text-align:right">' + (x.al || 0) + '%</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
+          '<button type="button" class="btn g" data-op="' + esc(x.key) + '" style="padding:6px 10px;font-size:12px' + (noOpen && x.status !== 'Closed' ? ';border-color:var(--gold);color:var(--gold)' : '') + '">Set opening</button>' +
+          '<button type="button" class="btn g" data-cl="' + esc(x.key) + '" data-to="' + (x.status === 'Closed' ? 'Active' : 'Closed') + '" style="padding:6px 10px;font-size:12px">' + (x.status === 'Closed' ? 'Reopen' : 'Close (shipped)') + '</button></div></div><div class="opE" id="op_' + esc(x.key).replace(/[^\w]/g, '_') + '" hidden></div>'; }).join('');
   }
+  $('sList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-op]'); if (!b) return; var k = b.dataset.op, x = M.lines.filter(function (z) { return z.key === k; })[0], box = document.getElementById('op_' + k.replace(/[^\w]/g, '_'));
+    if (!box.hidden) { box.hidden = true; return; }
+    box.hidden = false; box.style.cssText = 'padding:12px;margin:0 0 10px;background:var(--card);border:1px solid rgba(245,183,49,.4);border-radius:12px';
+    box.innerHTML = '<div style="font-size:12px;color:var(--mut);margin-bottom:8px">CUM of <b style="color:#fff">' + esc(x.style + ' · ' + x.col) + '</b> till <b>' + dS(x.od) + '</b> (before FSR Entry started). Days entered after that are added on top.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">' +
+      '<label style="font-size:10.5px;color:var(--mut);font-weight:800">ORDER QTY<input type="number" data-oq value="' + (x.oq || '') + '" style="width:100%;margin-top:3px"></label>' +
+      NAMES.map(function (n, i) { return '<label style="font-size:10.5px;color:var(--mut);font-weight:800">' + esc(n.toUpperCase()) + '<input type="number" min="0" data-i="' + i + '" value="' + ((x.open || [])[i] || 0) + '" style="width:100%;margin-top:3px"></label>'; }).join('') +
+      '</div><div style="margin-top:10px;text-align:right"><button type="button" class="btn" data-sv="' + esc(k) + '">SAVE OPENING</button></div>';
+  });
+  $('sList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sv]'); if (!b) return; var box = b.closest('.opE'), o = NAMES.map(function (_, i) { return +box.querySelector('[data-i="' + i + '"]').value || 0; });
+    b.disabled = true; b.textContent = 'Saving…';
+    A.call({ action: 'fsr_style', unit: UNIT, key: b.dataset.sv, open: JSON.stringify(o), oq: box.querySelector('[data-oq]').value }, function (r) { b.disabled = false; b.textContent = 'SAVE OPENING'; if (r && r.ok) { msg('ok', '&#10003; Opening saved (' + (r.changed || 0) + ' figures changed)'); load(true); } else msg('err', esc((r && r.error) || 'Could not save')); });
+  });
   $('sList').addEventListener('click', function (e) { var b = e.target.closest('[data-cl]'); if (!b) return; b.disabled = true; A.call({ action: 'fsr_style', unit: UNIT, key: b.dataset.cl, status: b.dataset.to }, function (r) { if (r && r.ok) { msg('ok', 'Updated'); load(true); } else { b.disabled = false; msg('err', esc((r && r.error) || 'Could not update')); } }); });
   $('aGo').onclick = function () {
     var p = { action: 'fsr_style', unit: UNIT, buyer: $('aB').value.trim(), style: $('aS').value.trim(), col: $('aC').value.trim(), oq: $('aQ').value, al: $('aA').value };
