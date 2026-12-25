@@ -471,6 +471,14 @@
 ]
 },
 {
+"name": "FSR Report (daily)",
+"url": "fsrentry.html?view=report",
+"group": "Mc Plan Dashboard",
+"portals": [
+"HO"
+]
+},
+{
 "name": "Attendance",
 "url": "att.html",
 "group": "Mc Plan Dashboard",
