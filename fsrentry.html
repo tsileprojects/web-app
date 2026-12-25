@@ -96,7 +96,7 @@
 (function () {
   'use strict';
   var A = window.TSPL_APP; function $(id) { return document.getElementById(id); }
-  var esc = A.esc, M = null, ST = 0, CH = {}, VIEW = 'e', REP = null;
+  var esc = A.esc, M = null, ST = 0, CH = {}, VIEW = 'e', REP = null, RO = false;
   var NAMES = ['Cutting', 'Loading', 'Stitching', 'Printing', 'Emb send', 'Emb recd', 'Wash send', 'Wash recd', 'Trimming', 'Checking', 'Iron / folding', 'MD machine', 'Carton pack', 'FSA offered', 'FIPL sent'];
   /* which earlier stage limits each stage (for the warning) */
   var PREV = [-2, 0, 1, 2, 2, 4, 2, 6, 2, 8, 9, 10, 10, 12, 12], COLS = ['#22D3EE', '#A78BFA', '#F472B6', '#34D399', '#FBBF24', '#FBBF24', '#60A5FA', '#60A5FA', '#34D399', '#34D399', '#F472B6', '#A78BFA', '#F5B731', '#22D3EE', '#94A3B8'];
@@ -122,8 +122,8 @@
       drawE(); if (VIEW === 'r') loadR(); if (VIEW === 's') drawS();
     }, 90000);
   }
-  $('units').addEventListener('click', function (e) { var b = e.target.closest('[data-u]'); if (!b) return; UNIT = b.dataset.u; load(); });
-  $('date').addEventListener('change', function () { load(); });
+  $('units').addEventListener('click', function (e) { var b = e.target.closest('[data-u]'); if (!b) return; UNIT = b.dataset.u; if (!RO) load(); });
+  $('date').addEventListener('change', function () { if (!RO) load(); });
   $('stages').addEventListener('click', function (e) { var b = e.target.closest('[data-s]'); if (!b) return; if (Object.keys(CH).length) { msg('err', 'Save or undo your ' + NAMES[ST] + ' changes first.'); return; } ST = +b.dataset.s; document.querySelectorAll('#stages .chip').forEach(function (x) { x.classList.toggle('on', +x.dataset.s === ST); }); drawE(); });
   $('q').addEventListener('input', drawE); $('onlyOpen').addEventListener('change', drawE);
 
@@ -255,7 +255,7 @@
     $('vE').hidden = VIEW !== 'e'; $('vR').hidden = VIEW !== 'r'; $('vS').hidden = VIEW !== 's'; $('saveBar').style.visibility = VIEW === 'e' ? '' : 'hidden';
     if (VIEW === 'r') loadR(); if (VIEW === 's') drawS(); });
   if (P.get('view') === 'report') setTimeout(function () { document.querySelector('[data-v="r"]').click(); }, 50);
-  if (P.get('view') === 'report' && !A.token()) { $('who').textContent = 'view only'; $('tabs').querySelectorAll('[data-v="e"],[data-v="s"]').forEach(function (b) { b.hidden = true; }); UNIT = UNIT || 'TS9'; $('units').innerHTML = ['TS9', 'TS4', 'TS2', 'FIPL', 'AP2'].map(function (u) { return '<button type="button" class="chip' + (u === UNIT ? ' on' : '') + '" data-u="' + u + '">' + u + '</button>'; }).join('');
+  if (P.get('view') === 'report' && !A.token()) { RO = true; $('who').textContent = 'view only'; $('tabs').querySelectorAll('[data-v="e"],[data-v="s"]').forEach(function (b) { b.hidden = true; }); UNIT = UNIT || 'TS9'; $('units').innerHTML = ['TS9', 'TS4', 'TS2', 'FIPL', 'AP2'].map(function (u) { return '<button type="button" class="chip' + (u === UNIT ? ' on' : '') + '" data-u="' + u + '">' + u + '</button>'; }).join('');
     $('units').onclick = function (e) { var b = e.target.closest('[data-u]'); if (!b) return; UNIT = b.dataset.u; this.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === b); }); loadR(); }; $('date').onchange = loadR; }
   else A.need(function () { load(true); });
 })();
