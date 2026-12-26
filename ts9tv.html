@@ -121,6 +121,38 @@
   function hd(t, s, tag) { return '<div class="hd"><b>' + t + '</b><span>' + (s || '') + '</span><em>' + (tag || '') + '</em></div>'; }
   function kp(lbl, v, sub, c, cls) { return '<div class="k ' + (cls || '') + '" style="--c:' + (c || 'var(--cy)') + '"><small>' + lbl + '</small><b>' + v + '</b><i>' + (sub || '') + '</i></div>'; }
 
+  /* checked figures: only clean garment-fabric entries count; doubtful entries are listed to check, never shown as a variance */
+  function checks(R, f) {
+    var C = {}, O = {}, chk = [], skip = 0, seen = {};
+    var al = {}; ((f && f.lines) || []).forEach(function (x) { al[(String(x.style) + '|' + String(x.col)).toUpperCase().replace(/\s+/g, ' ')] = x.al; });
+    R.forEach(function (x) {
+      var ty = typeOf(x); if (!ty || !x.q) return;                                   // rib / fusing / trims = parts
+      var dk = x.d + '|' + x.id + '|' + x.n + '|' + x.cat + '|' + x.col + '|' + x.cuts; if (seen[dk]) return; seen[dk] = 1;
+      // over cut: main cutting fabric only (after wash is the same garments again)
+      if (ty !== 'aw' && x.toq > 0 && x.cumCut > 0) O[x.id + '|' + x.n + '|' + x.cat] = { buyer: x.buyer, style: x.style, col: x.col, toq: x.toq, cc: x.cumCut };
+      var k = x.id + '|' + x.n + '|' + x.cat, why = '';
+      if (!(x.an > 0) || !(x.ag > 0)) why = 'approved cons not entered in FCR';
+      else if (!(x.iss > 0)) why = 'fabric issue not entered (' + n0(x.q) + ' pcs, ' + (+x.tot || 0).toFixed(1) + ' used)';
+      else if (x.tot > x.iss * 1.15 + 2) why = 'fabric used ' + (+x.tot).toFixed(1) + ' more than issued ' + (+x.iss).toFixed(1);
+      else if (!(x.l > 1)) why = 'single lay – pieces typed as lays?';
+      if (why) { skip++; if (x.an > 0 && x.ag > 0 && x.tot / x.q > x.ag * 1.25) chk.push({ style: x.style, col: x.col, why: dS(x.d) + ': ' + why }); return; }
+      var o = C[k] || (C[k] = { buyer: x.buyer, style: x.style, col: x.col, cat: x.cat, ag: x.ag, q: 0, tot: 0, d: {} }); o.q += x.q; o.tot += +x.tot || 0; o.d[x.d] = 1;
+    });
+    var hi = [];
+    Object.keys(C).forEach(function (k) { var o = C[k]; o.cons = o.tot / o.q; o.cv = (o.cons / o.ag - 1) * 100; o.extra = (o.cons - o.ag) * o.q; o.days = Object.keys(o.d).length;
+      if (o.cv > 50) chk.push({ style: o.style, col: o.col, why: 'cons ' + n2(o.cons) + ' vs approved ' + n2(o.ag) + ' – check approved cons / pcs' });
+      else if (o.cv > 2) hi.push(o); });
+    hi.sort(function (a, b) { return b.extra - a.extra; });
+    var over = [];
+    Object.keys(O).forEach(function (k) { var o = O[k], a = al[(String(o.style) + '|' + String(o.col)).toUpperCase().replace(/\s+/g, ' ')]; o.al = a != null ? +a : 3; o.lim = Math.round(o.toq * (1 + o.al / 100)); o.pc = (o.cc / o.toq - 1) * 100;
+      if (o.cc <= o.lim) return;
+      if (o.pc > 40) chk.push({ style: o.style, col: o.col, why: 'cut ' + n0(o.cc) + ' vs order ' + n0(o.toq) + ' – check order qty in e-Cutmax' });
+      else over.push(o); });
+    over.sort(function (a, b) { return (b.cc - b.lim) - (a.cc - a.lim); });
+    var u = {}; chk = chk.filter(function (c) { var k = c.style + '|' + c.col + '|' + c.why.replace(/^\d+-\w+: /, ''); if (u[k]) return false; u[k] = 1; return true; });
+    return { hi: hi, over: over, chk: chk, skip: skip };
+  }
+
   function build() {
     SL = [];
     var r = D.day, wk = D.wk, f = D.fsr, today = D.dayD || ymd(new Date());
@@ -128,7 +160,7 @@
     var A = { bt: 0, aw: 0, dc: 0, l: 0, f: 0, st: {} }, S = {}, BT = {};
     rows.forEach(function (x) { var ty = typeOf(x); if (!ty) return; A[ty] += x.q || 0; A.l += ty === 'aw' ? 0 : (x.l || 0); A.f += x.tot || 0; A.st[x.style] = 1;
       var k = x.buyer + '|' + x.style + '|' + x.col, o = S[k] || (S[k] = { buyer: x.buyer, style: x.style, col: x.col, bt: 0, aw: 0, dc: 0, cuts: [] }); o[ty] += x.q || 0; if (x.cuts) o.cuts.push(x.cuts);
-      if (ty === 'bt') { var b = BT[k] || (BT[k] = { buyer: x.buyer, style: x.style, col: x.col, q: 0, l: 0, tot: 0, ag: x.ag || 0, cuts: [] }); b.q += x.q || 0; b.l += x.l || 0; b.tot += x.tot || 0; if (x.cuts) b.cuts.push(x.cuts); if (x.ag) b.ag = x.ag; } });
+      if (ty === 'bt') { var b = BT[k] || (BT[k] = { buyer: x.buyer, style: x.style, col: x.col, q: 0, l: 0, tot: 0, ag: x.ag || 0, an: x.an || 0, cuts: [] }); b.q += x.q || 0; b.l += x.l || 0; b.tot += x.tot || 0; if (x.cuts) b.cuts.push(x.cuts); if (x.ag) b.ag = x.ag; if (x.an) b.an = x.an; } });
     var tr = (r && r.trend) || [], td = tr.filter(function (t) { return t.d === today; })[0];
     var fsrToday = td && td.fsr && td.fsr[U] != null ? td.fsr[U] : null, ecmG = A.bt + A.dc, garm = fsrToday != null ? fsrToday : ecmG;
 
@@ -152,31 +184,28 @@
       (bl.length ? '<div class="card" style="flex:1"><h3>STYLE WISE BITTING PCS</h3><div class="hb">' + bl.slice(0, 9).map(function (x) { return '<div class="hr"><div class="nm">' + esc(x[0]) + '</div><div class="tr"><i style="width:' + (x[1] / bmx * 100) + '%"></i></div><b>' + n0(x[1]) + '</b></div>'; }).join('') + '</div></div>' : '<div class="empty">No bitting cut today yet.</div>'));
 
     // 4 · bitting details
-    var bd = Object.keys(BT).map(function (k) { var b = BT[k]; b.cons = b.q ? b.tot / b.q : 0; b.cv = b.ag > 0 && b.cons > 0 ? (b.cons / b.ag - 1) * 100 : null; return b; }).sort(function (a, b) { return b.q - a.q; });
+    var bd = Object.keys(BT).map(function (k) { var b = BT[k]; b.cons = b.q ? b.tot / b.q : 0; b.cv = b.ag > 0 && b.an > 0 && b.cons > 0 && b.l > 1 ? (b.cons / b.ag - 1) * 100 : null; if (b.cv != null && b.cv > 50) b.cv = null; return b; }).sort(function (a, b) { return b.q - a.q; });
     slide('Bitting details', hd('BITTING DETAILS · TODAY', 'colour wise · cut numbers · consumption', '4') + (bd.length ?
       '<div class="card" style="flex:1"><table><thead><tr><th class="l">STYLE</th><th class="l">COLOUR</th><th class="l">CUT NO.</th><th>LAYS</th><th>PCS</th><th>FABRIC</th><th>CONS / PC</th><th>APPROVED</th><th>VAR %</th></tr></thead><tbody>' +
-      bd.slice(0, 12).map(function (b) { return '<tr><td class="l"><b>' + esc(b.style) + '</b></td><td class="l">' + esc(b.col) + '</td><td class="l">' + esc(b.cuts.join(', ')) + '</td><td>' + n0(b.l) + '</td><td><b>' + n0(b.q) + '</b></td><td>' + (b.tot ? (+b.tot).toFixed(1) : '–') + '</td><td>' + (b.cons ? n2(b.cons) : '–') + '</td><td>' + (b.ag ? n2(b.ag) : '–') + '</td><td class="' + (b.cv == null ? '' : b.cv > 2 ? 'red' : 'grn') + '"><b>' + (b.cv == null ? '–' : (b.cv > 0 ? '+' : '') + b.cv.toFixed(1) + '%') + '</b></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">No bitting cut today yet.</div>'));
+      bd.slice(0, 12).map(function (b) { return '<tr><td class="l"><b>' + esc(b.style) + '</b></td><td class="l">' + esc(b.col) + '</td><td class="l">' + esc(b.cuts.join(', ')) + '</td><td>' + n0(b.l) + '</td><td><b>' + n0(b.q) + '</b></td><td>' + (b.tot ? (+b.tot).toFixed(1) : '–') + '</td><td>' + (b.cons ? n2(b.cons) : '–') + '</td><td>' + (b.ag && b.an ? n2(b.ag) : '–') + '</td><td class="' + (b.cv == null ? '' : b.cv > 2 ? 'red' : 'grn') + '"><b>' + (b.cv == null ? '–' : (b.cv > 0 ? '+' : '') + b.cv.toFixed(1) + '%') + '</b></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">No bitting cut today yet.</div>'));
 
-    // 5 · things going wrong (last 7 days + FSR + lays in progress)
-    var wr = mine(wk, 'rows').map(function (x) { var c = x.q ? (x.tot || 0) / x.q : 0; x._cv = x.ag > 0 && c > 0 && (x.l || 0) > 1 ? (c / x.ag - 1) * 100 : null; x._c = c; x._lp = x.tot > 0 ? ((x.eb || 0) + Math.max(0, -(x.pm || 0))) / x.tot * 100 : null; return x; });
-    var hi = wr.filter(function (x) { return x._cv != null && x._cv > 2; }).sort(function (a, b) { return b._cv - a._cv; });
-    var loss = wr.filter(function (x) { return x._lp != null && x._lp > 3; });
-    var fix = mine(wk, 'fixRows');
+    // 5 + 6 · checked figures (26-Dec-2026: raw rows gave false % because of wrong approved cons / fabric not issued / open lays)
+    var Q = checks(mine(wk, 'rows').concat(rows), f);
+    var hi = Q.hi, over = Q.over, chk = Q.chk, fix = mine(wk, 'fixRows');
     var lip = mine(r, 'lip'), stale = lip.filter(function (x) { return x.mod && Date.now() - x.mod > 24 * 36e5; });
-    var over = ((f && f.lines) || []).filter(function (x) { var lim = Math.round((x.oq || 0) * (1 + (x.al || 0) / 100)); return x.oq > 0 && (x.c && x.c[0] || 0) > lim + 5; });
     var W = [];
-    hi.slice(0, 3).forEach(function (x) { W.push(['var(--rd)', 'Consumption high', esc(x.style) + ' · ' + esc(x.col) + ' · ' + dS(x.d), '+' + x._cv.toFixed(1) + '% vs approved']); });
-    over.slice(0, 2).forEach(function (x) { W.push(['var(--am)', 'Over cut', esc(x.style) + ' · ' + esc(x.col), n0(x.c[0]) + ' cut vs ' + n0(Math.round(x.oq * (1 + (x.al || 0) / 100))) + ' allowed']); });
-    loss.sort(function (a, b) { return b._lp - a._lp; }).slice(0, 2).forEach(function (x) { W.push(['var(--vi)', 'Fabric loss high', esc(x.style) + ' · ' + esc(x.col) + ' · ' + dS(x.d), x._lp.toFixed(1) + '% end bits + shortage']); });
-    fix.slice(0, 2).forEach(function (x) { W.push(['var(--cy)', 'e-Cutmax entry error', esc(x.style) + ' · ' + esc(x.col) + ' · cut ' + esc(x.no || ''), esc(x.why || 'corrected by the system')]); });
-    slide('Things going wrong', hd('THINGS GOING WRONG', 'last 7 days · e-Cutmax + FSR', '5') +
-      '<div class="al">' + [['var(--rd)', hi.length, 'Consumption above approved', 'lines more than 2% over approved cons'], ['var(--am)', over.length, 'Over cut', 'colours cut above order + allowance'], ['var(--vi)', loss.length, 'Fabric loss high', 'lines with end bits + shortage above 3%'], ['var(--cy)', fix.length, 'e-Cutmax entry errors', 'cuts typed wrong, auto-corrected'], ['var(--gold)', stale.length, 'Lays not updated 24 h+', 'planned / in progress, no update'], ['var(--gr)', lip.length, 'Lays in progress', 'cut numbers without cut date']].map(function (a) { return '<div class="ac" style="--c:' + a[0] + '"><b>' + n0(a[1]) + '</b><span>' + a[2] + '</span><i>' + a[3] + '</i></div>'; }).join('') + '</div>' +
+    hi.slice(0, 3).forEach(function (x) { W.push(['var(--rd)', 'Consumption high', esc(x.style) + ' · ' + esc(x.col), '+' + x.cv.toFixed(1) + '% vs approved (' + n2(x.cons) + ' vs ' + n2(x.ag) + ')']); });
+    over.slice(0, 3).forEach(function (x) { W.push(['var(--am)', 'Over cut', esc(x.style) + ' · ' + esc(x.col), n0(x.cc) + ' cut vs ' + n0(x.lim) + ' allowed (+' + x.pc.toFixed(1) + '%)']); });
+    chk.slice(0, 2).forEach(function (x) { W.push(['var(--cy)', 'Check e-Cutmax entry', esc(x.style) + ' · ' + esc(x.col), esc(x.why)]); });
+    fix.slice(0, 1).forEach(function (x) { W.push(['var(--vi)', 'Entry corrected', esc(x.style) + ' · ' + esc(x.col) + ' · cut ' + esc(x.no || ''), esc(x.why || 'corrected by the system')]); });
+    slide('Things going wrong', hd('THINGS GOING WRONG', 'styles cut in the last 7 days · e-Cutmax checked figures', '5') +
+      '<div class="al">' + [['var(--rd)', hi.length, 'Consumption above approved', 'more than 2% over approved gross cons (7-day total)'], ['var(--am)', over.length, 'Over cut', 'cut more than order + allowed %'], ['var(--cy)', chk.length, 'e-Cutmax entries to check', 'fabric not issued, approved cons / order qty looks wrong'], ['var(--vi)', fix.length, 'Entry errors corrected', 'cuts typed wrong, auto-corrected'], ['var(--gold)', stale.length, 'Lays not updated 24 h+', 'planned / in progress, no update'], ['var(--gr)', lip.length, 'Lays in progress', 'cut numbers without cut date']].map(function (a) { return '<div class="ac" style="--c:' + a[0] + '"><b>' + n0(a[1]) + '</b><span>' + a[2] + '</span><i>' + a[3] + '</i></div>'; }).join('') + '</div>' +
       (W.length ? '<div class="card" style="flex:1"><table><tbody>' + W.slice(0, 8).map(function (w) { return '<tr><td class="l" style="width:1%"><span class="tag" style="background:#1b2438;color:' + w[0] + '">' + w[1].toUpperCase() + '</span></td><td class="l"><b>' + w[2] + '</b></td><td style="color:' + w[0] + '"><b>' + w[3] + '</b></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty"><div><div class="ok">✔ Nothing going wrong</div>No issues found in the last 7 days.</div></div>'));
 
-    // 6 · consumption high
-    slide('Consumption high', hd('CONSUMPTION GOING HIGH', 'last 7 days · actual gross cons vs approved · red = more than 2% over', '6') + (hi.length ?
-      '<div class="card" style="flex:1"><table><thead><tr><th class="l">CUT DATE</th><th class="l">BUYER</th><th class="l">STYLE</th><th class="l">COLOUR</th><th class="l">FABRIC</th><th>PCS</th><th>CONS / PC</th><th>APPROVED</th><th>OVER BY</th><th>EXTRA FABRIC</th></tr></thead><tbody>' +
-      hi.slice(0, 12).map(function (x) { return '<tr><td class="l">' + dS(x.d) + '</td><td class="l">' + esc(x.buyer) + '</td><td class="l"><b>' + esc(x.style) + '</b></td><td class="l">' + esc(x.col) + '</td><td class="l">' + esc(x.cat) + '</td><td>' + n0(x.q) + '</td><td>' + n2(x._c) + '</td><td>' + n2(x.ag) + '</td><td class="red"><b>+' + x._cv.toFixed(1) + '%</b></td><td class="red">' + ((x._c - x.ag) * x.q).toFixed(1) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty"><div><div class="ok">✔ Consumption under control</div>No line above approved in the last 7 days.</div></div>'));
+    slide('Consumption high', hd('CONSUMPTION GOING HIGH', 'last 7 days total per style / colour / fabric · actual gross cons = fabric used ÷ pcs cut · red = more than 2% over approved', '6') + (hi.length ?
+      '<div class="card" style="flex:1"><table><thead><tr><th class="l">BUYER</th><th class="l">STYLE</th><th class="l">COLOUR</th><th class="l">FABRIC</th><th>DAYS</th><th>PCS</th><th>FABRIC USED</th><th>CONS / PC</th><th>APPROVED</th><th>OVER BY</th><th>EXTRA FABRIC</th></tr></thead><tbody>' +
+      hi.slice(0, 12).map(function (x) { return '<tr><td class="l">' + esc(x.buyer) + '</td><td class="l"><b>' + esc(x.style) + '</b></td><td class="l">' + esc(x.col) + '</td><td class="l">' + esc(x.cat) + '</td><td>' + x.days + '</td><td>' + n0(x.q) + '</td><td>' + x.tot.toFixed(1) + '</td><td>' + n2(x.cons) + '</td><td>' + n2(x.ag) + '</td><td class="red"><b>+' + x.cv.toFixed(1) + '%</b></td><td class="red">' + x.extra.toFixed(1) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      (Q.skip ? '<div style="margin-top:1.2vh;font-size:1.6vh;color:var(--mut)">' + Q.skip + ' entries left out of this check (fabric not issued yet, single lay, used more than issued, or no approved cons) — see "e-Cutmax entries to check".</div>' : '') : '<div class="empty"><div><div class="ok">✔ Consumption under control</div>No style / colour above approved in the last 7 days.</div></div>'));
 
     // 7 · FSR WIP
     if (f && f.lines) {
