@@ -141,7 +141,8 @@
     });
     var hi = [];
     Object.keys(C).forEach(function (k) { var o = C[k]; o.cons = o.tot / o.q; o.cv = (o.cons / o.ag - 1) * 100; o.extra = (o.cons - o.ag) * o.q; o.days = Object.keys(o.d).length;
-      if (o.cv > 50) chk.push({ style: o.style, col: o.col, why: 'cons ' + n2(o.cons) + ' vs approved ' + n2(o.ag) + ' – check approved cons / pcs' });
+      if (o.q < 100 && o.cv > 15) chk.push({ style: o.style, col: o.col, why: 'small lot ' + n0(o.q) + ' pcs, cons ' + n2(o.cons) + ' vs ' + n2(o.ag) + ' – check lay entry' });
+      else if (o.cv > 50) chk.push({ style: o.style, col: o.col, why: 'cons ' + n2(o.cons) + ' vs approved ' + n2(o.ag) + ' – check approved cons / pcs' });
       else if (o.cv > 2) hi.push(o); });
     hi.sort(function (a, b) { return b.extra - a.extra; });
     var over = [];
@@ -250,7 +251,7 @@
   setTimeout(function () { location.reload(); }, 6 * 36e5);                                   // full refresh every 6 hours keeps the TV browser healthy
   setInterval(load, 120000);
   // self-update: when a new version of this page is published, the TV reloads itself (no one has to touch it)
-  var BUILD = 'tv-2026-12-26c';
+  var BUILD = 'tv-2026-12-26d';
   setInterval(function () { try { fetch(location.pathname + '?chk=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/var BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.replace(location.pathname + location.search.replace(/([?&])v=[^&]*/, '$1').replace(/[?&]$/, '') + (location.search ? '&' : '?') + 'v=' + m[1]); }).catch(function () {}); } catch (e) {} }, 300000);
   if (D.at) build();   // show last data at once, then refresh
   load();
