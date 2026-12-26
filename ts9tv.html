@@ -261,8 +261,8 @@
   setTimeout(function () { location.reload(); }, 6 * 36e5);                                   // full refresh every 6 hours keeps the TV browser healthy
   setInterval(load, 120000);
   // self-update: when a new version of this page is published, the TV reloads itself (no one has to touch it)
-  var BUILD = 'tv-2026-12-26h';
-  setInterval(function () { try { fetch(location.pathname + '?chk=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/var BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.replace(location.pathname + location.search.replace(/([?&])v=[^&]*/, '$1').replace(/[?&]$/, '') + (location.search ? '&' : '?') + 'v=' + m[1]); }).catch(function () {}); } catch (e) {} }, 300000);
+  var BUILD = 'tv-2026-12-26i';
+  setInterval(function () { try { fetch(location.pathname + '?chk=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/var BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { var q = new URLSearchParams(location.search); q.set('v', m[1]); location.replace(location.pathname + '?' + q.toString()); } }).catch(function () {}); } catch (e) {} }, 300000);
   if (D.at) build();   // show last data at once, then refresh
   load();
 })();
