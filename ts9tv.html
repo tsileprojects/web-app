@@ -111,7 +111,7 @@
     var today = new Date(), d = ymd(today), w = new Date(today.getTime() - 6 * 864e5);
     pend = 3; okAll = true;
     var fin = function () { if (--pend) return; D.at = Date.now(); ls.set('ts9tv_data', D); $('live').classList.toggle('off', !okAll); $('liveT').textContent = okAll ? 'LIVE' : 'OFFLINE · showing last data'; build(); };
-    jsonp({ action: 'ecm_day', d1: d, d2: d, live: 1 }, function (r) { if (r && r.ok) { D.day = r; D.dayD = d; } else okAll = false; fin(); });
+    jsonp({ action: 'ecm_day' }, function (r) { if (r && r.ok) { D.day = r; D.dayD = r.d1 || d; } else okAll = false; fin(); });   // exactly the call HO Command Center makes
     jsonp({ action: 'ecm_day', d1: ymd(w), d2: d }, function (r) { if (r && r.ok) D.wk = r; else okAll = false; fin(); });
     jsonp({ action: 'fsr_report', unit: U, date: d }, function (r) { if (r && r.ok) D.fsr = r; else okAll = false; fin(); });
   }
@@ -164,20 +164,20 @@
       var k = x.buyer + '|' + x.style + '|' + x.col, o = S[k] || (S[k] = { buyer: x.buyer, style: x.style, col: x.col, bt: 0, aw: 0, dc: 0, cuts: [] }); o[ty] += x.q || 0; if (x.cuts) o.cuts.push(x.cuts);
       if (ty === 'bt') { var b = BT[k] || (BT[k] = { buyer: x.buyer, style: x.style, col: x.col, q: 0, l: 0, tot: 0, ag: x.ag || 0, an: x.an || 0, cuts: [] }); b.q += x.q || 0; b.l += x.l || 0; b.tot += x.tot || 0; if (x.cuts) b.cuts.push(x.cuts); if (x.ag) b.ag = x.ag; if (x.an) b.an = x.an; } });
     var tr = (r && r.trend) || [], td = tr.filter(function (t) { return t.d === today; })[0];
-    var fsrToday = td && td.fsr && td.fsr[U] != null ? td.fsr[U] : null, ecmG = A.bt + A.dc, garm = fsrToday != null ? fsrToday : ecmG;
+    var fsrToday = null, ecmG = A.bt + A.dc, garm = ecmG;   // same rule as HO Command Center: bitting + direct cut (after wash shown separately)
 
     // 1 · total cutting
-    var last = tr.slice(0, 14).reverse(), mx = Math.max.apply(null, [1, garm].concat(last.map(function (t) { return (t.fsr && t.fsr[U] != null ? t.fsr[U] : (t.u && t.u[U]) || 0); })));
-    slide('Total cutting', hd('TOTAL CUTTING · TODAY', dS(today) + ' · garments cut ' + (fsrToday != null ? '(FSR)' : '(e-Cutmax)'), '1') +
+    var last = tr.slice(0, 14).reverse(), mx = Math.max.apply(null, [1, garm].concat(last.map(function (t) { return (t.u && t.u[U]) || 0; })));
+    slide('Total cutting', hd('TOTAL CUTTING · TODAY', dS(today) + ' · garments cut = bitting + direct cut · e-Cutmax ' + esc((r && r.builtS) || '') + ' · same as HO Command Center', '1') +
       '<div class="kp">' + kp('GARMENTS CUT TODAY', n0(garm), Object.keys(A.st).length + ' styles · ' + n0(A.l) + ' lays', 'var(--gold)', 'big') + kp('BITTING (BEFORE WASH)', n0(A.bt), 'pcs', 'var(--am)') + kp('AFTER WASH', n0(A.aw), 'pcs', 'var(--gr)') + kp('DIRECT CUT', n0(A.dc), 'pcs', 'var(--vi)') + '</div>' +
-      '<div class="card" style="flex:1"><h3>LAST 14 CUTTING DAYS · GARMENTS CUT</h3><div class="bars">' + last.map(function (t) { var v = t.d === today ? garm : t.fsr && t.fsr[U] != null ? t.fsr[U] : (t.u && t.u[U]) || 0; return '<div class="bar' + (t.d === today ? ' today' : '') + '"><b>' + (v ? n0(v) : '') + '</b><i style="height:' + Math.max(1, v / mx * 100) + '%"></i><span>' + dS(t.d) + '</span></div>'; }).join('') + '</div></div>');
+      '<div class="card" style="flex:1"><h3>LAST 14 CUTTING DAYS · GARMENTS CUT</h3><div class="bars">' + last.map(function (t) { var v = t.d === today ? garm : (t.u && t.u[U]) || 0; return '<div class="bar' + (t.d === today ? ' today' : '') + '"><b>' + (v ? n0(v) : '') + '</b><i style="height:' + Math.max(1, v / mx * 100) + '%"></i><span>' + dS(t.d) + '</span></div>'; }).join('') + '</div></div>');
 
     // 2 · style wise
-    var sl = Object.keys(S).map(function (k) { return S[k]; }).sort(function (a, b) { return (b.bt + b.dc + b.aw) - (a.bt + a.dc + a.aw); });
+    var sl = Object.keys(S).map(function (k) { return S[k]; }).sort(function (a, b) { return (b.bt + b.dc) - (a.bt + a.dc) || b.aw - a.aw; });
     slide('Style-wise cutting', hd('STYLE-WISE CUTTING · TODAY', sl.length + ' style / colour lines · e-Cutmax', '2') + (sl.length ?
-      '<div class="card" style="flex:1"><table><thead><tr><th class="l">BUYER</th><th class="l">STYLE</th><th class="l">COLOUR</th><th>BITTING</th><th>AFTER WASH</th><th>DIRECT CUT</th><th>TOTAL</th></tr></thead><tbody>' +
-      sl.slice(0, 13).map(function (o) { return '<tr><td class="l">' + esc(o.buyer) + '</td><td class="l"><b>' + esc(o.style) + '</b></td><td class="l">' + esc(o.col) + '</td><td>' + (o.bt ? n0(o.bt) : '–') + '</td><td>' + (o.aw ? n0(o.aw) : '–') + '</td><td>' + (o.dc ? n0(o.dc) : '–') + '</td><td><b>' + n0(o.bt + o.aw + o.dc) + '</b></td></tr>'; }).join('') +
-      (sl.length > 13 ? '<tr><td class="l" colspan="7" style="color:var(--mut)">+ ' + (sl.length - 13) + ' more lines</td></tr>' : '') + '</tbody></table></div>' : '<div class="empty">No cutting entered in e-Cutmax yet today.</div>'));
+      '<div class="card" style="flex:1"><table><thead><tr><th class="l">BUYER</th><th class="l">STYLE</th><th class="l">COLOUR</th><th>BITTING</th><th>AFTER WASH</th><th>DIRECT CUT</th><th>GARMENTS CUT</th></tr></thead><tbody>' +
+      sl.slice(0, 12).map(function (o) { return '<tr><td class="l">' + esc(o.buyer) + '</td><td class="l"><b>' + esc(o.style) + '</b></td><td class="l">' + esc(o.col) + '</td><td>' + (o.bt ? n0(o.bt) : '–') + '</td><td>' + (o.aw ? n0(o.aw) : '–') + '</td><td>' + (o.dc ? n0(o.dc) : '–') + '</td><td><b>' + n0(o.bt + o.aw + o.dc) + '</b></td></tr>'; }).join('') +
+      (sl.length > 12 ? '<tr><td class="l" colspan="7" style="color:var(--mut)">+ ' + (sl.length - 12) + ' more lines (included in total)</td></tr>' : '') + '<tr><td class="l" colspan="3" style="color:var(--gold)"><b>TOTAL TS9 TODAY</b></td><td><b>' + n0(A.bt) + '</b></td><td><b>' + n0(A.aw) + '</b></td><td><b>' + n0(A.dc) + '</b></td><td style="color:var(--gold)"><b>' + n0(garm) + '</b></td></tr></tbody></table></div>' : '<div class="empty">No cutting entered in e-Cutmax yet today.</div>'));
 
     // 3 · bitting summary
     var bs = {}; Object.keys(BT).forEach(function (k) { var b = BT[k], s = b.buyer + ' · ' + b.style; bs[s] = (bs[s] || 0) + b.q; });
@@ -229,7 +229,7 @@
     document.documentElement.style.setProperty('--dur', SEC + 's');
     show(cur < 0 ? 0 : cur % SL.length, true);
     var age = D.at ? Math.round((Date.now() - D.at) / 60000) : null;
-    $('msg').textContent = 'e-Cutmax + FSR · updated ' + (D.at ? new Date(D.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '–') + ' · refreshes every 2 min';
+    $('msg').textContent = 'e-Cutmax ' + ((D.day && D.day.builtS) || '') + ' · checked ' + (D.at ? new Date(D.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '–') + ' · refreshes every 2 min';
   }
   function show(i, keep) {
     if (!SL.length) return; cur = (i + SL.length) % SL.length;
@@ -251,7 +251,7 @@
   setTimeout(function () { location.reload(); }, 6 * 36e5);                                   // full refresh every 6 hours keeps the TV browser healthy
   setInterval(load, 120000);
   // self-update: when a new version of this page is published, the TV reloads itself (no one has to touch it)
-  var BUILD = 'tv-2026-12-26d';
+  var BUILD = 'tv-2026-12-26e';
   setInterval(function () { try { fetch(location.pathname + '?chk=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/var BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.replace(location.pathname + location.search.replace(/([?&])v=[^&]*/, '$1').replace(/[?&]$/, '') + (location.search ? '&' : '?') + 'v=' + m[1]); }).catch(function () {}); } catch (e) {} }, 300000);
   if (D.at) build();   // show last data at once, then refresh
   load();
