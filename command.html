@@ -185,7 +185,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     if (PARENT) { var a = PARENT.querySelector('.menu-link[data-embed^="' + url.split('?')[0] + '"]'); if (a) { a.click(); return; } }
     location.href = url + (ONLY ? (url.indexOf('?') > -1 ? '&' : '?') + 'unit=' + ONLY : '');
   }
-  document.addEventListener('click', function (e) { var wp = e.target.closest('[data-wip]'); if (wp) { if (ONLY) return; openWip(''); return; } var au = e.target.closest('[data-aud]'); if (au) { if (ONLY) return; openAudit('', '', au.getAttribute('data-aud') === 'awdc' ? 'aw,dc' : ''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
+  document.addEventListener('click', function (e) { var wp = e.target.closest('[data-wip]'); if (wp) { if (ONLY) return; openWip(''); return; } var au = e.target.closest('[data-aud]'); if (au) { if (ONLY) return; openAudit('', '', au.getAttribute('data-aud') === 'awdc' ? 'aw,dc' : au.getAttribute('data-aud') === 'bt' ? 'bt' : ''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
 
   // ---------- header ----------
   try { var u = JSON.parse(localStorage.getItem('tsplUser') || 'null'); if (u && u.name) $('ini').textContent = u.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); } catch (e) {}
@@ -234,9 +234,9 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
     var eff = ta ? te / ta * 100 : null, fsa = fp + ff ? fp / (fp + ff) * 100 : null;
     var em = 0, emN = 0; ku.forEach(function (u) { if (u.effMtd != null) { em += u.effMtd; emN++; } });
     var G = garm(EC && EC.rows);
-    if ($('cutU')) $('cutU').innerHTML = EC ? '<span style="letter-spacing:.15em;text-transform:uppercase;font-size:11px">Garments cut by factory · e-Cutmax ' + esc(EC.builtS || '') + '</span><br>' + ['TS9', 'AP2', 'FIPL', 'TS4', 'TS2'].filter(function (u) { return !ONLY || u === ONLY; }).map(function (u) { var g = garmU(EC.rows, u); return '<b style="color:#fff">' + u + '</b> ' + n0(g.tot) + (g.aw ? ' <span style="opacity:.75">(after wash ' + n0(g.aw) + ')</span>' : ''); }).join(' &nbsp;·&nbsp; ') : '';
-    $('subs').innerHTML = '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.tot) : '…') + '</b><span>Garments cut' + (EC && EC.d1 ? ' · ' + dmy(EC.d1) : '') + '</span></div>' +
-      '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.aw) : '…') + '</b><span>After wash</span></div>' +
+    if ($('cutU')) $('cutU').innerHTML = EC ? '<span style="letter-spacing:.15em;text-transform:uppercase;font-size:11px">Cutting by factory · e-Cutmax ' + esc(EC.builtS || '') + '</span><br>' + ['TS9', 'AP2', 'FIPL', 'TS4', 'TS2'].filter(function (u) { return !ONLY || u === ONLY; }).map(function (u) { var g = garmU(EC.rows, u); return '<b style="color:#fff">' + u + '</b> total cut ' + n0(g.aw + g.dc) + ' <span style="opacity:.75">(AW ' + n0(g.aw) + ' + DC ' + n0(g.dc) + ') · bitting ' + n0(g.bt) + '</span>'; }).join('<br>') : '';
+    $('subs').innerHTML = '<div class="click" data-aud="awdc"><b>' + (EC ? n0(G.aw + G.dc) : '…') + '</b><span>Total cut (after wash + direct)' + (EC && EC.d1 ? ' · ' + dmy(EC.d1) : '') + '</span></div>' +
+      '<div class="click" data-aud="bt"><b>' + (EC ? n0(G.bt) : '…') + '</b><span>Bitting (before wash)</span></div>' +
       '<div class="click" data-go="report.html"><b>' + p1(eff) + '</b><span>Efficiency · ' + (KP ? dmy(KP.effDate) : '') + '</span></div>' +
       '<div class="click" data-go="fsa.html"><b>' + (fp + ff ? fp + ' / ' + ff : '–') + '</b><span>FSA pass / fail · month</span></div>' +
       (ONLY ? '' : '<div class="click wipT" data-wip="1" title="Cutting WIP + Sewing WIP · click to open"><b>' + (WT ? n0(WT.c + WT.s) : '…') + '</b><span>WIP</span></div>');

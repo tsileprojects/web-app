@@ -164,18 +164,26 @@
       var k = x.buyer + '|' + x.style + '|' + x.col, o = S[k] || (S[k] = { buyer: x.buyer, style: x.style, col: x.col, bt: 0, aw: 0, dc: 0, cuts: [] }); o[ty] += x.q || 0; if (x.cuts) o.cuts.push(x.cuts);
       if (ty === 'bt') { var b = BT[k] || (BT[k] = { buyer: x.buyer, style: x.style, col: x.col, q: 0, l: 0, tot: 0, ag: x.ag || 0, an: x.an || 0, cuts: [] }); b.q += x.q || 0; b.l += x.l || 0; b.tot += x.tot || 0; if (x.cuts) b.cuts.push(x.cuts); if (x.ag) b.ag = x.ag; if (x.an) b.an = x.an; } });
     var tr = (r && r.trend) || [], td = tr.filter(function (t) { return t.d === today; })[0];
-    var fsrToday = null, ecmG = A.bt + A.dc, garm = ecmG;   // same rule as HO Command Center: bitting + direct cut (after wash shown separately)
+    
 
-    // 1 · total cutting
-    var last = tr.slice(0, 14).reverse(), mx = Math.max.apply(null, [1, garm].concat(last.map(function (t) { return (t.u && t.u[U]) || 0; })));
-    slide('Total cutting', hd('TOTAL CUTTING · TODAY', dS(today) + ' · garments cut = bitting + direct cut · e-Cutmax ' + esc((r && r.builtS) || '') + ' · same as HO Command Center', '1') +
-      '<div class="kp">' + kp('GARMENTS CUT TODAY', n0(garm), Object.keys(A.st).length + ' styles · ' + n0(A.l) + ' lays', 'var(--gold)', 'big') + kp('BITTING (BEFORE WASH)', n0(A.bt), 'pcs', 'var(--am)') + kp('AFTER WASH', n0(A.aw), 'pcs', 'var(--gr)') + kp('DIRECT CUT', n0(A.dc), 'pcs', 'var(--vi)') + '</div>' +
-      '<div class="card" style="flex:1"><h3>LAST 14 CUTTING DAYS · GARMENTS CUT</h3><div class="bars">' + last.map(function (t) { var v = t.d === today ? garm : (t.u && t.u[U]) || 0; return '<div class="bar' + (t.d === today ? ' today' : '') + '"><b>' + (v ? n0(v) : '') + '</b><i style="height:' + Math.max(1, v / mx * 100) + '%"></i><span>' + dS(t.d) + '</span></div>'; }).join('') + '</div></div>');
+    // 1 · total cutting — same as TSPL App (Mr. Basan 23-Dec-2026): Total cut = After wash + Direct cut; Bitting in its own window; no garments total
+    var TC = A.aw + A.dc, DY = {};
+    mine(wk, 'rows').concat(rows).forEach(function (x) { var t = typeOf(x); if (!t || !x.d) return; var k = x.d + '|' + x.id + '|' + x.n + '|' + x.cat + '|' + x.col + '|' + x.cuts, o = DY[x.d] || (DY[x.d] = { bt: 0, tc: 0, k: {} }); if (o.k[k]) return; o.k[k] = 1; if (t === 'bt') o.bt += x.q || 0; else o.tc += x.q || 0; });
+    DY[today] = { bt: A.bt, tc: TC };
+    var days = Object.keys(DY).sort().slice(-8), mx = Math.max.apply(null, [1].concat(days.map(function (d) { return Math.max(DY[d].bt, DY[d].tc); })));
+    slide('Total cutting', hd('TOTAL CUTTING · TODAY', dS(today) + ' · e-Cutmax ' + esc((r && r.builtS) || '') + ' · same figures as TSPL App and HO Command Center', '1') +
+      '<div style="display:grid;grid-template-columns:1.35fr 1fr;gap:1.4vw;margin-bottom:2.2vh">' +
+        '<div class="k" style="--c:var(--cy)"><small>AFTER WASH &amp; DIRECT CUT · TOTAL CUT</small><b style="font-size:10vh">' + n0(TC) + '</b><i>= After wash <b style="display:inline;font-size:2.4vh;color:var(--gr)">' + n0(A.aw) + '</b> &nbsp;+&nbsp; Direct cut <b style="display:inline;font-size:2.4vh;color:var(--vi)">' + n0(A.dc) + '</b></i></div>' +
+        '<div class="k" style="--c:var(--am)"><small>BITTING · BEFORE WASH</small><b style="font-size:10vh">' + n0(A.bt) + '</b><i>pieces cut before sending to wash · shown separately, not added</i></div>' +
+      '</div>' +
+      '<div class="card" style="flex:1"><h3>DAY WISE · <span style="color:var(--cy)">■ TOTAL CUT (AFTER WASH + DIRECT)</span> &nbsp; <span style="color:var(--am)">■ BITTING</span></h3><div class="bars">' +
+      days.map(function (d) { var o = DY[d]; return '<div class="bar' + (d === today ? ' today' : '') + '" style="flex-direction:row;align-items:flex-end;gap:.3vw"><div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center"><b>' + (o.tc ? n0(o.tc) : '') + '</b><i style="height:' + Math.max(.5, o.tc / mx * 92) + '%;background:linear-gradient(180deg,var(--cy),#0e7490)"></i></div><div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center"><b style="color:var(--am)">' + (o.bt ? n0(o.bt) : '') + '</b><i style="height:' + Math.max(.5, o.bt / mx * 92) + '%;background:linear-gradient(180deg,var(--am),#b45309)"></i></div></div>'; }).join('') + '</div>' +
+      '<div style="display:flex">' + days.map(function (d) { return '<span style="flex:1;text-align:center;font-size:1.4vh;color:' + (d === today ? 'var(--gold)' : 'var(--mut)') + ';font-weight:800">' + (d === today ? 'TODAY' : dS(d)) + '</span>'; }).join('') + '</div></div>');
 
     // 2 · style wise
-    var sl = Object.keys(S).map(function (k) { return S[k]; }).sort(function (a, b) { return (b.bt + b.dc) - (a.bt + a.dc) || b.aw - a.aw; });
+    var sl = Object.keys(S).map(function (k) { return S[k]; }).sort(function (a, b) { return (b.aw + b.dc + b.bt) - (a.aw + a.dc + a.bt); });
     slide('Style-wise cutting', hd('STYLE-WISE CUTTING · TODAY', sl.length + ' style / colour lines · e-Cutmax', '2') + (sl.length ?
-      '<div class="card" style="flex:1"><table><thead><tr><th class="l">BUYER</th><th class="l">STYLE</th><th class="l">COLOUR</th><th>BITTING</th><th>AFTER WASH</th><th>DIRECT CUT</th><th>GARMENTS CUT</th></tr></thead><tbody>' +
+      '<div class="card" style="flex:1"><table><thead><tr><th class="l">BUYER</th><th class="l">STYLE</th><th class="l">COLOUR</th><th>BITTING</th><th>AFTER WASH</th><th>DIRECT CUT</th><th>TOTAL CUT (AW + DC)</th></tr></thead><tbody>' +
       sl.slice(0, 12).map(function (o) { return '<tr><td class="l">' + esc(o.buyer) + '</td><td class="l"><b>' + esc(o.style) + '</b></td><td class="l">' + esc(o.col) + '</td><td>' + (o.bt ? n0(o.bt) : '–') + '</td><td>' + (o.aw ? n0(o.aw) : '–') + '</td><td>' + (o.dc ? n0(o.dc) : '–') + '</td><td><b>' + n0(o.bt + o.aw + o.dc) + '</b></td></tr>'; }).join('') +
       (sl.length > 12 ? '<tr><td class="l" colspan="7" style="color:var(--mut)">+ ' + (sl.length - 12) + ' more lines (included in total)</td></tr>' : '') + '<tr><td class="l" colspan="3" style="color:var(--gold)"><b>TOTAL TS9 TODAY</b></td><td><b>' + n0(A.bt) + '</b></td><td><b>' + n0(A.aw) + '</b></td><td><b>' + n0(A.dc) + '</b></td><td style="color:var(--gold)"><b>' + n0(garm) + '</b></td></tr></tbody></table></div>' : '<div class="empty">No cutting entered in e-Cutmax yet today.</div>'));
 
@@ -251,7 +259,7 @@
   setTimeout(function () { location.reload(); }, 6 * 36e5);                                   // full refresh every 6 hours keeps the TV browser healthy
   setInterval(load, 120000);
   // self-update: when a new version of this page is published, the TV reloads itself (no one has to touch it)
-  var BUILD = 'tv-2026-12-26e';
+  var BUILD = 'tv-2026-12-26f';
   setInterval(function () { try { fetch(location.pathname + '?chk=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/var BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.replace(location.pathname + location.search.replace(/([?&])v=[^&]*/, '$1').replace(/[?&]$/, '') + (location.search ? '&' : '?') + 'v=' + m[1]); }).catch(function () {}); } catch (e) {} }, 300000);
   if (D.at) build();   // show last data at once, then refresh
   load();
