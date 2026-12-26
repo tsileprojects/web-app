@@ -217,12 +217,14 @@
       hi.slice(0, 12).map(function (x) { return '<tr><td class="l">' + esc(x.buyer) + '</td><td class="l"><b>' + esc(x.style) + '</b></td><td class="l">' + esc(x.col) + '</td><td class="l">' + esc(x.cat) + '</td><td>' + x.days + '</td><td>' + n0(x.q) + '</td><td>' + x.tot.toFixed(1) + '</td><td>' + n2(x.cons) + '</td><td>' + n2(x.ag) + '</td><td class="red"><b>+' + x.cv.toFixed(1) + '%</b></td><td class="red">' + x.extra.toFixed(1) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
       (Q.skip ? '<div style="margin-top:1.2vh;font-size:1.6vh;color:var(--mut)">' + Q.skip + ' entries left out of this check (fabric not issued yet, single lay, used more than issued, or no approved cons) — see "e-Cutmax entries to check".</div>' : '') : '<div class="empty"><div><div class="ok">✔ Consumption under control</div>No style / colour above approved in the last 7 days.</div></div>'));
 
-    // 7 · FSR WIP
+    // 7 · FSR WIP — cutting today is always the live e-Cutmax total cut (FSR is typed at day end)
     if (f && f.lines) {
       var Cu = function (i) { return f.lines.reduce(function (a, x) { return a + ((x.c && x.c[i]) || 0); }, 0); }, Tu = function (i) { return f.lines.reduce(function (a, x) { return a + ((x.t && x.t[i]) || 0); }, 0); };
-      slide('FSR · WIP', hd('FACTORY SUMMARY · TS9', 'FSR entry · ' + dS(f.date || today), '7') +
-        '<div class="kp">' + kp('CUTTING TODAY', n0(Tu(0)), 'cum ' + n0(Cu(0)), 'var(--cy)') + kp('LOADING TODAY', n0(Tu(1)), 'cum ' + n0(Cu(1)), 'var(--vi)') + kp('STITCHING TODAY', n0(Tu(2)), 'cum ' + n0(Cu(2)), 'var(--gr)') + kp('CARTON PACK TODAY', n0(Tu(12)), 'cum ' + n0(Cu(12)), 'var(--gold)') + '</div>' +
-        '<div class="kp" style="grid-template-columns:repeat(3,1fr)">' + kp('CUT → LOAD WIP', n0(Cu(0) - Cu(1)), 'cut, not yet loaded', 'var(--am)', 'big') + kp('BATCH WIP', n0(Cu(1) - Cu(2)), 'loaded, not stitched', 'var(--am)', 'big') + kp('STITCH → PACK WIP', n0(Cu(2) - Cu(12)), 'stitched, not packed', 'var(--am)', 'big') + '</div>');
+      var fl = f.lines.reduce(function (m, x) { return x.last && x.last > m ? x.last : m; }, ''), fT = fl === today, ent = function (i) { return fT || Tu(i) ? n0(Tu(i)) : '<span style="font-size:3vh;color:var(--mut)">not entered yet</span>'; };
+      var cTod = TC, cCum = Cu(0) + (fT ? 0 : TC);   // FSR cum till last entry + today's live cut if FSR not entered today
+      slide('FSR · WIP', hd('FACTORY SUMMARY · TS9', 'cutting = live e-Cutmax · other stages = FSR entry' + (fl ? ' (last entered ' + dS(fl) + ')' : ''), '7') +
+        '<div class="kp">' + kp('CUTTING TODAY · LIVE', n0(cTod), 'after wash ' + n0(A.aw) + ' + direct ' + n0(A.dc) + ' · bitting ' + n0(A.bt) + ' · cum ' + n0(cCum), 'var(--cy)') + kp('LOADING TODAY', ent(1), 'cum ' + n0(Cu(1)), 'var(--vi)') + kp('STITCHING TODAY', ent(2), 'cum ' + n0(Cu(2)), 'var(--gr)') + kp('CARTON PACK TODAY', ent(12), 'cum ' + n0(Cu(12)), 'var(--gold)') + '</div>' +
+        '<div class="kp" style="grid-template-columns:repeat(3,1fr)">' + kp('CUT → LOAD WIP', n0(cCum - Cu(1)), 'cut, not yet loaded', 'var(--am)', 'big') + kp('BATCH WIP', n0(Cu(1) - Cu(2)), 'loaded, not stitched', 'var(--am)', 'big') + kp('STITCH → PACK WIP', n0(Cu(2) - Cu(12)), 'stitched, not packed', 'var(--am)', 'big') + '</div>');
     }
     if (FIX != null) SL = SL.filter(function (s, i) { return String(i + 1) === FIX; }).concat(SL.length ? [] : []);
     render();
@@ -259,7 +261,7 @@
   setTimeout(function () { location.reload(); }, 6 * 36e5);                                   // full refresh every 6 hours keeps the TV browser healthy
   setInterval(load, 120000);
   // self-update: when a new version of this page is published, the TV reloads itself (no one has to touch it)
-  var BUILD = 'tv-2026-12-26f';
+  var BUILD = 'tv-2026-12-26g';
   setInterval(function () { try { fetch(location.pathname + '?chk=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/var BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.replace(location.pathname + location.search.replace(/([?&])v=[^&]*/, '$1').replace(/[?&]$/, '') + (location.search ? '&' : '?') + 'v=' + m[1]); }).catch(function () {}); } catch (e) {} }, 300000);
   if (D.at) build();   // show last data at once, then refresh
   load();
