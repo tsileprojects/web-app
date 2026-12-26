@@ -10,7 +10,7 @@
   var END = new Date('2027-01-10T23:59:59+05:30').getTime(), NY = new Date('2027-01-01T00:00:00+05:30').getTime();
   var Q = new URLSearchParams(location.search), FORCE = Q.get('ny');
   if (Date.now() > END && !FORCE) return;
-  try { if (!FORCE && localStorage.getItem('tsplNYhide') === new Date().toDateString()) return; } catch (e) {}
+  try { if (!FORCE && sessionStorage.getItem('tsplNYhide')) return; localStorage.removeItem('tsplNYhide'); } catch (e) {}
   var MOB = matchMedia('(max-width:760px)').matches, H = MOB ? 62 : 96;
   var css = document.createElement('style');
   css.textContent = [
@@ -42,7 +42,7 @@
     '#tsplNY .ny-x:hover{background:#f5b731;color:#111}',
     'html.ny-on body{padding-top:' + H + 'px!important}',
     '@media(max-width:760px){#tsplNY .ny-s,#tsplNY .ny-cd{display:none}#tsplNY .ny-c{gap:6px;padding-right:30px}}',
-    '@media(prefers-reduced-motion:reduce){#tsplNY *,#tsplNY:before{animation:none!important;opacity:1!important;transform:none!important}}'
+    '@media(prefers-reduced-motion:reduce){#tsplNY{animation:none!important;clip-path:none!important}#tsplNY *,#tsplNY:before{animation:none!important;opacity:1!important;transform:none!important}}'
   ].join('');
   document.head.appendChild(css);
 
@@ -56,8 +56,9 @@
     [].forEach.call(document.querySelectorAll('body *'), function (n) { if (n === el || el.contains(n)) return; var s = getComputedStyle(n);
       if ((s.position === 'fixed' || s.position === 'sticky') && parseInt(s.top) === 0 && n.offsetHeight < 160) { n.dataset.nyTop = n.style.top || ''; n.style.top = H + 'px'; } });
     cd(); setInterval(cd, 1000); vfx();
+    setTimeout(function () { el.style.clipPath = 'none'; [].forEach.call(el.querySelectorAll('.ny-t,.ny-s,.ny-cd'), function (n) { n.style.opacity = 1; n.style.transform = 'none'; }); }, 3200);
   }
-  el.querySelector('.ny-x').onclick = function () { try { localStorage.setItem('tsplNYhide', new Date().toDateString()); } catch (e) {}
+  el.querySelector('.ny-x').onclick = function () { try { sessionStorage.setItem('tsplNYhide', '1'); } catch (e) {}
     el.style.transition = 'transform .7s cubic-bezier(.7,0,.2,1)'; el.style.transform = 'translateY(-110%)';
     setTimeout(function () { el.remove(); document.documentElement.classList.remove('ny-on'); [].forEach.call(document.querySelectorAll('[data-ny-top]'), function (n) { n.style.top = n.dataset.nyTop; delete n.dataset.nyTop; }); }, 720); };
 
