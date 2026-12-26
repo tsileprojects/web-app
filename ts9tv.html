@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <title>TS9 · Cutting TV</title>
 <!-- TS9 factory TV (Mr. Basan, 26-Dec-2026): display only, no login, never logs out, cycles through cutting screens.
      Data: public e-Cutmax feed (ecm_day) + public FSR report (fsr_report). Nothing is written anywhere. -->
@@ -248,6 +249,9 @@
   setInterval(function () { if (ymd(new Date()) !== bootDay) location.reload(); }, 60000);   // new day: start fresh
   setTimeout(function () { location.reload(); }, 6 * 36e5);                                   // full refresh every 6 hours keeps the TV browser healthy
   setInterval(load, 120000);
+  // self-update: when a new version of this page is published, the TV reloads itself (no one has to touch it)
+  var BUILD = 'tv-2026-12-26c';
+  setInterval(function () { try { fetch(location.pathname + '?chk=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/var BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.replace(location.pathname + location.search.replace(/([?&])v=[^&]*/, '$1').replace(/[?&]$/, '') + (location.search ? '&' : '?') + 'v=' + m[1]); }).catch(function () {}); } catch (e) {} }, 300000);
   if (D.at) build();   // show last data at once, then refresh
   load();
 })();
