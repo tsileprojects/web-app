@@ -41,6 +41,9 @@
     '#tsplNY .ny-x{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1px solid rgba(245,183,49,.6);background:rgba(0,0,0,.4);color:#f7dc94;font-size:17px;cursor:pointer;pointer-events:auto;line-height:28px;text-align:center;z-index:2}',
     '#tsplNY .ny-x:hover{background:#f5b731;color:#111}',
     'html.ny-on body{padding-top:' + H + 'px!important}',
+    // full-screen portal layouts (.app = 100vh grid) must shrink by the strip height, or their bottom is cut off (28-Dec-2026)
+    'html.ny-on .app{height:calc(100vh - ' + H + 'px)!important}',
+    'html.ny-on main.app-main{height:calc(100vh - var(--header-h) - var(--footer-h) - ' + H + 'px)!important}',
     '@media(max-width:760px){#tsplNY .ny-s,#tsplNY .ny-cd{display:none}#tsplNY .ny-c{gap:6px;padding-right:30px}}',
     '@media(prefers-reduced-motion:reduce){#tsplNY{animation:none!important;clip-path:none!important}#tsplNY *,#tsplNY:before{animation:none!important;opacity:1!important;transform:none!important}}'
   ].join('');
@@ -55,12 +58,15 @@
     document.body.appendChild(el); document.documentElement.classList.add('ny-on');
     [].forEach.call(document.querySelectorAll('body *'), function (n) { if (n === el || el.contains(n)) return; var s = getComputedStyle(n);
       if ((s.position === 'fixed' || s.position === 'sticky') && parseInt(s.top) === 0 && n.offsetHeight < 160) { n.dataset.nyTop = n.style.top || ''; n.style.top = H + 'px'; } });
+    // any other page block that fills the whole screen height: shrink it by the strip so nothing at the bottom is hidden
+    [].forEach.call(document.querySelectorAll('body > *, body > * > *'), function (n) { if (n === el || el.contains(n)) return; var s = getComputedStyle(n);
+      if (s.position !== 'fixed' && Math.abs(n.getBoundingClientRect().height - innerHeight) < 3 && !n.matches('.app,main.app-main')) { n.dataset.nyH = n.style.height || ''; n.style.height = 'calc(100vh - ' + H + 'px)'; } });
     cd(); setInterval(cd, 1000); vfx();
     setTimeout(function () { el.style.clipPath = 'none'; [].forEach.call(el.querySelectorAll('.ny-t,.ny-s,.ny-cd'), function (n) { n.style.opacity = 1; n.style.transform = 'none'; }); }, 3200);
   }
   el.querySelector('.ny-x').onclick = function () { try { sessionStorage.setItem('tsplNYhide', '1'); } catch (e) {}
     el.style.transition = 'transform .7s cubic-bezier(.7,0,.2,1)'; el.style.transform = 'translateY(-110%)';
-    setTimeout(function () { el.remove(); document.documentElement.classList.remove('ny-on'); [].forEach.call(document.querySelectorAll('[data-ny-top]'), function (n) { n.style.top = n.dataset.nyTop; delete n.dataset.nyTop; }); }, 720); };
+    setTimeout(function () { el.remove(); document.documentElement.classList.remove('ny-on'); [].forEach.call(document.querySelectorAll('[data-ny-top]'), function (n) { n.style.top = n.dataset.nyTop; delete n.dataset.nyTop; }); [].forEach.call(document.querySelectorAll('[data-ny-h]'), function (n) { n.style.height = n.dataset.nyH; delete n.dataset.nyH; }); }, 720); };
 
   function cd() { var c = document.getElementById('nyCd'); if (!c) return; var ms = FORCE === 'after' ? -1 : NY - Date.now();
     if (ms <= 0) { c.innerHTML = '<div style="padding:8px 14px"><b style="font-size:15px;letter-spacing:.18em;color:#ffe39a">CHEERS TO 2027 ✦</b></div>'; return; }
