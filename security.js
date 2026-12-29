@@ -1,3 +1,16 @@
+// 29-Dec-2026 (Basan Sir via Rahul): HO dashboard + CEO logins stay signed in until they press Logout -
+// no 30-minute idle logout, and closing/reopening the browser keeps the login ("tsplKeep", removed by Logout).
+var TSPL_KEEP = ['main_ho.html', 'ceo.html'];
+(function () {
+    try {
+        if (sessionStorage.getItem('userLoggedIn')) return;
+        var k = JSON.parse(localStorage.getItem('tsplKeep') || 'null');
+        if (!k || TSPL_KEEP.indexOf(k.redirect) < 0) return;
+        sessionStorage.setItem('userLoggedIn', JSON.stringify({ username: k.username, redirect: k.redirect, keep: true }));
+        var pg = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+        if (pg === 'index.html' && self === top) location.replace(k.redirect);
+    } catch (e) {}
+})();
 // Phone-app sign-in (22-Dec-2026, approved by Rahul): pages opened from the TSPL App (?from=app) by a signed-in app user
 // get a portal session, locked to the user's unit like the unit portals; HO app users get "m.html" (no Excel downloads).
 (function () {
@@ -108,6 +121,7 @@ function logout() {
 let sessionTimeout;
 function resetSessionTimer() {
     clearTimeout(sessionTimeout);
+    try { var su = JSON.parse(sessionStorage.getItem('userLoggedIn') || 'null'); if (su && TSPL_KEEP.indexOf(su.redirect) > -1) return; } catch (e) {}   /* HO / CEO: never expire */
     sessionTimeout = setTimeout(function() {
         if (sessionStorage.getItem('userLoggedIn')) {
             alert('Session expired due to inactivity');

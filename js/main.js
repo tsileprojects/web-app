@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // Add logout button functionality
 function logout() {
     sessionStorage.removeItem('userLoggedIn');
+    try { localStorage.removeItem('tsplKeep'); } catch (e) {}
     window.location.href = "index.html";
 }
 

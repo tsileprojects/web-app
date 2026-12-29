@@ -154,6 +154,10 @@ function handleLogin() {
                         username,
                         redirect: userGroups[group].redirect
                     }));
+                    try {   /* HO dashboard / CEO: stay signed in until Logout (29-Dec-2026) */
+                        if (['main_ho.html', 'ceo.html'].indexOf(userGroups[group].redirect) > -1) localStorage.setItem('tsplKeep', JSON.stringify({ username, redirect: userGroups[group].redirect, t: Date.now() }));
+                        else localStorage.removeItem('tsplKeep');
+                    } catch (e) {}
 
                     if (userGroups[group].target === "_blank") {
                         window.open(userGroups[group].redirect, "_blank");
