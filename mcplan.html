@@ -172,16 +172,20 @@ tr.fail td{background:#FEF2F2}
   function load(fresh, tries) {
     tries = tries || 0; var u = F.unit;
     if (D[u] && !fresh) { CUR = D[u]; render(); sub(); return; }
-    CUR = null; bar(); document.getElementById('app').innerHTML = '<div class="load"><div class="spin"></div>Loading ' + u + ' machine plan…</div>';
+    /* 29-Dec-2026: show the last loaded plan at once (saved on this PC) while the live one loads */
+    var kept = null; try { kept = JSON.parse(localStorage.getItem('mcp_' + u) || 'null'); } catch (e) {}
+    if (kept && kept.ok && kept.rows && !tries) { CUR = kept; render(); document.getElementById('sub').textContent = 'Showing plan of ' + kept.generated + ' · updating…'; }
+    else if (!CUR || CUR.unit !== u) { CUR = null; bar(); document.getElementById('app').innerHTML = '<div class="load"><div class="spin"></div>Loading ' + u + ' machine plan…' + (tries ? ' (try ' + (tries + 1) + ' of 4)' : '') + '</div>'; }
     var p = { action: 'mcp_dash', unit: u }; if (fresh) p.fresh = 1;
     jsonp(p, function (r) {
       if (u !== F.unit) return;
       if (!r || !r.ok) {
-        if (tries < 2) return setTimeout(function () { load(fresh, tries + 1); }, 2500);
+        if (tries < 3) return setTimeout(function () { load(fresh, tries + 1); }, 2000);
+        if (CUR && CUR.unit === u) { document.getElementById('sub').textContent = 'Could not update - showing plan of ' + CUR.generated + '. Press Refresh in a minute.'; return; }
         document.getElementById('app').innerHTML = '<div class="load">Could not load the machine plan' + (r && r.error ? ': ' + esc(r.error) : '') + '. Please press Refresh in a minute.</div>'; return;
       }
-      D[u] = CUR = r; render(); sub();
-    });
+      D[u] = CUR = r; render(); sub(); try { localStorage.setItem('mcp_' + u, JSON.stringify(r)); } catch (e) {}
+    }, 40000);
   }
   document.getElementById('fac').addEventListener('click', function (e) { var b = e.target.closest('[data-u]'); if (!b) return; F.unit = b.getAttribute('data-u'); load(false); });
   document.getElementById('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b) return; F.view = b.getAttribute('data-v'); render(); });
