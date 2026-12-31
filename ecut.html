@@ -127,6 +127,7 @@ canvas{width:100%;height:230px;display:block}
   <button class="tab" data-v="issue" type="button">&#10133; Issue Lay Slip</button>
   <button class="tab" data-v="ret" type="button">&#8617; Return Lay Slip <span class="bd" id="bdOpen" hidden></span></button>
   <button class="tab" data-v="list" type="button">&#128203; Lay Slips</button>
+  <button class="tab" data-v="apr" type="button">&#9989; Approvals <span class="bd" id="bdReq" hidden></span></button>
   <button class="tab" data-v="fcr" type="button">&#128202; FCR / Consumption</button>
   <button class="tab" data-v="sty" type="button">&#128085; Style Master</button>
 </nav>
@@ -183,7 +184,7 @@ canvas{width:100%;height:230px;display:block}
       <div class="rsn" id="rIssW"><label class="f">Reason · fabric issued above plan</label><input class="in" id="rIss"></div>
       <div class="rsn" id="rGsmW"><label class="f">Reason / approval · GSM outside tolerance</label><input class="in" id="rGsm"></div>
       <div class="rsn" id="rWidW"><label class="f">Reason · width narrower than marker</label><input class="in" id="rWid"></div>
-      <div class="rsn" id="rOvrW"><label class="f">HO approval reason · cut above order + allowance</label><input class="in" id="rOvr"></div>
+      <input type="hidden" id="rOvr"><div id="rOvrW" hidden></div>
       <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="go" id="iGo" type="button">ISSUE & PRINT LAY SLIP</button><span class="mu" id="iNote"></span></div>
     </div>
   </section>
@@ -204,6 +205,14 @@ canvas{width:100%;height:230px;display:block}
     <div class="fg"><div><label class="f">Category</label><select class="in" id="fCat"><option value="">All</option><option>After Wash</option><option>Direct Cut</option><option>Bitting</option></select></div><div><label class="f">Search</label><input class="in" id="fQ" placeholder="buyer, style, colour"></div></div>
     <div class="tw" style="margin-top:12px" id="fT"></div></div></section>
   <!-- STYLES -->
+  <!-- APPROVALS -->
+  <section class="view" id="v-apr">
+    <div class="card" id="cForm" hidden></div>
+    <div class="card"><h3 id="aHd">Requests to HO · corrections and over-cut</h3>
+      <div class="fg"><div><label class="f">Status</label><select class="in" id="aSt"><option value="PENDING">Waiting for HO</option><option value="">All</option><option>APPROVED</option><option>REJECTED</option></select></div><div><label class="f">Search</label><input class="in" id="aQ" placeholder="slip, style, section, user"></div></div>
+      <div class="tw" style="margin-top:12px" id="aT"></div></div>
+    <div class="card"><h3>Lay slips waiting for FM / HO sign-off</h3><div class="tw" id="aS"></div></div>
+  </section>
   <section class="view" id="v-sty">
     <div class="card"><h3>Add / edit a style line</h3>
       <div class="fg">
@@ -243,7 +252,7 @@ canvas{width:100%;height:230px;display:block}
 (function () {
   'use strict';
   var A = window.TSPL_APP, esc = A.esc, $ = function (id) { return document.getElementById(id); };
-  var SEC = '', D = null, CAT = 'After Wash', SZ = {}, VIEW = 'dash', SOUND = false, LAST_ALARM = 0, mailSignIn = A.signIn;
+  var OP = false, SEC = '', D = null, CAT = 'After Wash', SZ = {}, VIEW = 'dash', SOUND = false, LAST_ALARM = 0, mailSignIn = A.signIn;
   var CATC = { 'After Wash': 'aw', 'Direct Cut': 'dc', 'Bitting': 'bt' }, SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '2-3Y', '3-4Y', '4-5Y', '5-6Y', '6-7Y', '7-8Y', '9-10Y', '11-12Y', '13-14Y'];
   function n0(v) { return v == null || v === '' || isNaN(v) ? '-' : Math.round(v).toLocaleString('en-IN'); }
   function n2(v, d) { return v == null || v === '' || isNaN(v) ? '-' : (+v).toLocaleString('en-IN', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 }); }
@@ -306,7 +315,7 @@ canvas{width:100%;height:230px;display:block}
     el.value = SEC; el.disabled = !!fixed;
   }
   $('sec').onchange = function () { SEC = this.value; try { localStorage.setItem('ecwSec', SEC); } catch (e) {} render(); };
-  function render() { setupSec(); D.slips = SEC === 'ALL' ? D.ALL : D.ALL.filter(function (x) { return x.unit === SEC; }); $('iGo').disabled = SEC === 'ALL'; $('iNote').textContent = SEC === 'ALL' ? 'Choose section TS9A or TS9B (top right) to issue a lay slip' : 'Issuing for ' + SEC; drawDash(); fillIssue(); drawBoard(); drawList(); drawFcr(); drawStyles(); alarm(); var hs = location.hash.match(/r=([\w-]+)/); if (hs) { location.hash = ''; go('ret'); openRet(hs[1].toUpperCase()); } }
+  function render() { setupSec(); D.slips = SEC === 'ALL' ? D.ALL : D.ALL.filter(function (x) { return x.unit === SEC; }); $('iGo').disabled = SEC === 'ALL'; $('iNote').textContent = SEC === 'ALL' ? 'Choose section TS9A or TS9B (top right) to issue a lay slip' : 'Issuing for ' + SEC; OP = !!D.user.op; [].forEach.call(document.querySelectorAll('.tab[data-v="issue"],.tab[data-v="ret"]'), function (t) { t.style.display = OP ? '' : 'none'; }); if (!OP && (VIEW === 'issue' || VIEW === 'ret')) go('dash'); drawDash(); fillIssue(); drawBoard(); drawList(); drawFcr(); drawStyles(); drawApr(); alarm(); var hs = location.hash.match(/r=([\w-]+)/); if (hs) { location.hash = ''; if (OP) { go('ret'); openRet(hs[1].toUpperCase()); } else { go('list'); $('lQ').value = hs[1].toUpperCase(); drawList(); } } }
 
   /* ---------- tabs ---------- */
   function go(v) { VIEW = v; [].forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('on', t.dataset.v === v); }); [].forEach.call(document.querySelectorAll('.view'), function (x) { x.classList.toggle('on', x.id === 'v-' + v); }); if (v === 'dash') drawDash(); }
@@ -373,7 +382,7 @@ canvas{width:100%;height:230px;display:block}
     }).join('');
   }
   function drawBoard() { board($('rBoard')); var o = D.slips.filter(function (s) { return s.status === 'ISSUED'; }).length, b = $('bdOpen'); b.hidden = !o; b.textContent = o; }
-  document.addEventListener('click', function (e) { var t = e.target.closest('.tb[data-no]'); if (t) { go('ret'); openRet(t.dataset.no); } });
+  document.addEventListener('click', function (e) { var t = e.target.closest('.tb[data-no]'); if (!t) return; if (OP) { go('ret'); openRet(t.dataset.no); } else { go('list'); $('lSt').value = ''; $('lQ').value = t.dataset.no; drawList(); } });
 
   /* ---------- ISSUE ---------- */
   function lines() { return D.styles.filter(function (s) { return s.active && s.category === CAT; }); }
@@ -394,7 +403,7 @@ canvas{width:100%;height:230px;display:block}
   function cur() { return D && D.SK[$('iLine').value]; }
   function info() {
     var m = cur(); if (!m) { $('iInfo').innerHTML = '<div class="mu">No active style line in this category. Add it in Style Master.</div>'; return; }
-    var u = D.used[m.key] || { cut: 0, open: 0 }, cap = Math.floor(m.oq * (1 + m.al / 100)), done = m.open + u.cut, bal = cap - done - u.open;
+    var u = D.used[m.key] || { cut: 0, open: 0 }, cap = Math.floor(m.oq * (1 + m.al / 100)) + (m.extra || 0), done = m.open + u.cut, bal = cap - done - u.open;
     $('iInfo').innerHTML = '<div><span>Order qty</span><b>' + n0(m.oq) + '</b></div><div><span>Allowance</span><b>' + n2(m.al, 1) + '% → ' + n0(cap) + '</b></div><div><span>Already cut</span><b>' + n0(done) + '</b></div>' +
       '<div><span>On tables now</span><b>' + n0(u.open) + '</b></div><div><span>Balance to cut</span><b style="color:' + (bal <= 0 ? 'var(--rd)' : 'var(--ok)') + '">' + n0(bal) + '</b></div>' +
       '<div><span>Approved cons / pc</span><b style="color:' + (m.cons ? 'inherit' : 'var(--rd)') + '">' + (m.cons ? n2(m.cons, 4) + ' ' + m.uom : 'MISSING') + '</b></div>' + (m.gsm ? '<div><span>GSM</span><b>' + m.gsm + '</b></div>' : '') + (m.width ? '<div><span>Width</span><b>' + m.width + ' cm</b></div>' : '');
@@ -424,7 +433,7 @@ canvas{width:100%;height:230px;display:block}
   $('iCat').onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; CAT = b.dataset.c; [].forEach.call($('iCat').children, function (c) { c.classList.toggle('on', c === b); }); fillIssue(); };
   $('iBuyer').onchange = $('iStyle').onchange = function () { fillIssue(); };
   $('iLine').onchange = function () { info(); prev(); };
-  $('sugBal').onclick = function () { var m = cur(), rs = rsum(); if (!m || !rs) return msg('err', 'Choose the style line and enter the size ratio first'); var u = D.used[m.key] || { cut: 0, open: 0 }, bal = Math.floor(m.oq * (1 + m.al / 100)) - m.open - u.cut - u.open; $('iPlies').value = Math.max(0, Math.min(400, Math.floor(bal / rs))); prev(); };
+  $('sugBal').onclick = function () { var m = cur(), rs = rsum(); if (!m || !rs) return msg('err', 'Choose the style line and enter the size ratio first'); var u = D.used[m.key] || { cut: 0, open: 0 }, bal = Math.floor(m.oq * (1 + m.al / 100)) + (m.extra || 0) - m.open - u.cut - u.open; $('iPlies').value = Math.max(0, Math.min(400, Math.floor(bal / rs))); prev(); };
   $('sugFab').onclick = function () { var m = cur(), fi = +$('iFiss').value, ml = +$('iMl').value, alw = $('iAlw').value === '' ? D.cfg.allowCm : +$('iAlw').value; if (!m || !fi || !ml) return msg('err', 'Enter marker length and fabric issued first'); if (m.uom === 'kg' && !(m.gsm && m.width)) return msg('err', 'For kg fabric add GSM and width in Style Master to calculate plies'); var per = (ml + alw / 100) * (m.uom === 'kg' ? m.width / 100 * m.gsm / 1000 : 1); $('iPlies').value = Math.max(0, Math.min(400, Math.floor(fi / per))); prev(); };
   function showR(code) { var map = { ISSUE: 'rIssW', GSM: 'rGsmW', WIDTH: 'rWidW', OVERCUT: 'rOvrW' }; if (map[code]) { $(map[code]).classList.add('on'); var i = $(map[code]).querySelector('input'); i.classList.add('need'); i.focus(); } }
   $('iGo').onclick = function () {
@@ -436,7 +445,7 @@ canvas{width:100%;height:230px;display:block}
       x: JSON.stringify({ cutNo: $('xCut').value, layType: $('xType').value, sdesc: $('xSd').value, subDesc: $('xSub').value, fdesc: $('xFd').value, mWidth: $('xMw').value, fWidth: $('xFw').value, gsm: $('iGsm').value, bitWt: $('xBw').value, reqKg: $('xKg').value, reqM: plan().fab && cur() && cur().uom === 'm' ? plan().fab.toFixed(2) : (plan().pp ? (plan().pp * (plan().ml + plan().alw / 100)).toFixed(2) : ''), shrink: $('xSh').value, tob: $('xTob').value, layLen: (plan().ml + plan().alw / 100).toFixed(2) }), rem: $('iRem').value, rIss: $('rIss').value, rGsm: $('rGsm').value, rWid: $('rWid').value, ovr: $('rOvr').value, cid: cid() }, function (r) {
       b.disabled = false; b.textContent = 'ISSUE & PRINT LAY SLIP';
       if (!r) return msg('err', 'No connection - the slip was not issued. Try again.');
-      if (!r.ok) { msg('err', '&#9888; ' + esc(r.error)); showR(r.code); if (r.code === 'OVERCUT' && !(D.user.ho)) $('rOvrW').classList.remove('on'); return; }
+      if (!r.ok) { if (r.code === 'OVERCUT') { msg('err', '&#9888; ' + esc(r.error) + '<div style="margin-top:8px"><button class="gh" type="button" id="ovReq">Send over-cut request to HO (' + n0(r.need) + ' pcs)</button></div>'); $('ovReq').onclick = function () { ovReq(r); }; return; } msg('err', '&#9888; ' + esc(r.error)); showR(r.code); return; }
       ['rIss', 'rGsm', 'rWid', 'rOvr', 'iRolls', 'iGsm', 'iWid', 'iRem', 'iFiss', 'xCut', 'xKg'].forEach(function (id) { $(id).value = ''; $(id).classList.remove('need'); });
       [].forEach.call(document.querySelectorAll('#v-issue .rsn'), function (x) { x.classList.remove('on'); });
       msg('ok', '&#10003; Lay slip <b>' + esc(r.slip.no) + '</b> issued on ' + esc(r.slip.table) + ' · return by <b>' + hm(T(r.slip.due)) + '</b>');
@@ -536,6 +545,65 @@ canvas{width:100%;height:230px;display:block}
     }, 60000);
   }
 
+  /* ---------- APPROVALS (cutting login requests, HO approves) ---------- */
+  function pendReq(no) { return (D.reqs || []).some(function (q) { return q.ref === no && q.status === 'PENDING'; }); }
+  function ovReq(r) {
+    var pcs = prompt('Extra pieces needed above order + allowance', r.need); if (!pcs) return;
+    var why = prompt('Reason for HO (e.g. buyer asked extra, re-cut for damages)'); if (!why) return;
+    A.call({ action: 'ecw_req', type: 'OVERCUT', key: r.key, pcs: pcs, reason: why, cid: cid() }, function (x) { if (x && x.ok) { msg('ok', '&#10003; Over-cut request ' + esc(x.no) + ' sent to HO. Issue the slip after HO approves.'); load(); } else msg('err', esc((x && x.error) || 'Not sent')); });
+  }
+  function openCorr(no) {
+    var s = D.slips.find(function (x) { return x.no === no; }), f = $('cForm'); if (!s) return;
+    var sz = Object.keys(s.ratio), iv = function (id, v, st) { return '<input class="in" id="' + id + '" type="number" ' + (st ? 'step="' + st + '" ' : '') + 'value="' + esc(v) + '">'; };
+    f.hidden = false;
+    f.innerHTML = '<h3>Correction request · ' + esc(s.no) + ' <span class="mu" style="font-size:12px;letter-spacing:0">' + esc(s.style) + ' · ' + esc(s.colour) + ' · ' + esc(s.table) + '</span></h3>' +
+      '<div class="mu" style="margin:-4px 0 10px">Change only the wrong values. HO approves before the lay slip and FCR change. Old values stay in the log.</div>' +
+      '<div class="fg"><div><label class="f">Plies laid (slip ' + s.pp + ')</label>' + iv('cP', s.pa) + '</div><div><label class="f">Lay length (m)</label>' + iv('cL', s.ll, '0.01') + '</div>' +
+      '<div><label class="f">Fabric issued (' + esc(s.uom) + ')</label>' + iv('cI', s.fIss, '0.01') + '</div><div><label class="f">Fabric returned</label>' + iv('cR', s.fRet, '0.01') + '</div>' +
+      '<div><label class="f">End bits</label>' + iv('cE', s.eb, '0.01') + '</div><div><label class="f">Damage pcs</label>' + iv('cD', s.dmg) + '</div><div><label class="f">Damage reason</label><input class="in" id="cDr" value="' + esc(s.dmgR) + '"></div></div>' +
+      '<label class="f" style="margin-top:12px">Pieces cut per size</label><div class="sz" id="cS">' + sz.map(function (k) { return '<div class="b"><label class="f">' + esc(k) + '</label><input class="in" data-k="' + esc(k) + '" type="number" min="0" value="' + (s.cutS[k] || 0) + '"></div>'; }).join('') + '</div>' +
+      '<div style="margin-top:10px"><label class="f">Reason for the correction (required)</label><input class="in" id="cWhy" placeholder="e.g. end bits weighed wrong, size M count typed wrong"></div>' +
+      '<div style="margin-top:14px;display:flex;gap:10px"><button class="go" id="cGo" type="button">SEND TO HO FOR APPROVAL</button><button class="gh" id="cX" type="button">Close</button></div>';
+    $('cX').onclick = function () { f.hidden = true; };
+    $('cGo').onclick = function () {
+      var c = {}; [].forEach.call(f.querySelectorAll('#cS input'), function (i) { c[i.dataset.k] = +i.value || 0; });
+      var d = { plies: $('cP').value, ll: $('cL').value, fiss: $('cI').value, fret: $('cR').value, eb: $('cE').value, dmg: $('cD').value, dmgR: $('cDr').value, cut: c };
+      var b = this; b.disabled = true;
+      A.call({ action: 'ecw_req', type: 'CORR', no: s.no, d: JSON.stringify(d), reason: $('cWhy').value, cid: cid() }, function (x) { b.disabled = false; if (x && x.ok) { msg('ok', '&#10003; Correction ' + esc(x.no) + ' sent to HO'); f.hidden = true; load(); } else msg('err', '&#9888; ' + esc((x && x.error) || 'Not sent')); });
+    };
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function chg(q) {
+    var d = q.d || {}, o = d.old || {}, L = [];
+    if (q.type === 'OVERCUT') return '<b>+' + n0(d.pcs) + ' pcs</b> above order ' + n0(d.oq) + ' + ' + esc(d.al) + '%<br><span class="mu">' + esc(d.buyer) + ' · ' + esc(d.style) + ' · ' + esc(d.colour) + ' · ' + esc(d.cat) + '</span>';
+    [['plies', 'Plies'], ['ll', 'Lay length'], ['pcs', 'Pcs cut'], ['fiss', 'Fabric issued'], ['fret', 'Returned'], ['eb', 'End bits'], ['dmg', 'Damage']].forEach(function (k) { if (String(d[k[0]]) !== String(o[k[0]])) L.push(k[1] + ': <s class="mu">' + esc(o[k[0]]) + '</s> &rarr; <b>' + esc(d[k[0]]) + '</b>'); });
+    Object.keys(d.cut || {}).forEach(function (k) { if (+d.cut[k] !== +((o.cut || {})[k] || 0)) L.push('Size ' + esc(k) + ': <s class="mu">' + esc((o.cut || {})[k] || 0) + '</s> &rarr; <b>' + esc(d.cut[k]) + '</b>'); });
+    if (d.fiss && d.pcs) { var na = (d.fiss - d.fret) / d.pcs; L.push('Cons / pc: <s class="mu">' + n2(o.act, 4) + '</s> &rarr; <b>' + n2(na, 4) + '</b>'); }
+    return L.join('<br>') || '-';
+  }
+  ['aSt', 'aQ'].forEach(function (id) { $(id).addEventListener('input', drawApr); });
+  function drawApr() {
+    if (!D) return; var R = D.reqs || [], st = $('aSt').value, q = $('aQ').value.trim().toLowerCase(), HO = D.user.ho && !OP;
+    var pend = R.filter(function (x) { return x.status === 'PENDING'; }).length, so = D.slips.filter(function (s) { return /PENDING/.test(s.so); });
+    var bd = $('bdReq'); bd.hidden = !(pend + so.length); bd.textContent = pend + so.length;
+    $('aHd').textContent = HO ? 'Requests from TS9A / TS9B · approve or reject' : 'My requests to HO · corrections and over-cut';
+    var r = R.filter(function (x) { if (SEC !== 'ALL' && x.sec !== SEC) return false; if (st && x.status !== st) return false; return !q || [x.no, x.ref, x.sec, x.by, x.reason, (x.d || {}).style].join(' ').toLowerCase().indexOf(q) > -1; }).slice().reverse();
+    $('aT').innerHTML = r.length ? '<table><tr><th>Request</th><th>Section</th><th>Type</th><th>Slip / style</th><th>Change asked</th><th>Reason</th><th>Asked by</th><th>Status</th><th></th></tr>' + r.map(function (x) {
+      return '<tr><td><b>' + esc(x.no) + '</b><br><span class="mu">' + dd(T(x.at)) + '</span></td><td>' + esc(x.sec) + '</td><td>' + (x.type === 'CORR' ? 'Correction' : 'Over-cut') + '</td><td>' + esc(x.type === 'CORR' ? x.ref : ((x.d || {}).style || '')) + '</td><td style="font-size:12px">' + chg(x) + '</td><td style="max-width:220px">' + esc(x.reason) + '</td><td>' + esc(x.by) + '</td>' +
+        '<td>' + (x.status === 'PENDING' ? '<span class="pill p-am">WAITING</span>' : x.status === 'APPROVED' ? '<span class="pill p-ok">APPROVED</span>' : '<span class="pill p-rd">REJECTED</span>') + (x.dBy ? '<br><span class="mu" style="font-size:11px">' + esc(x.dBy) + ' ' + dd(T(x.dAt)) + (x.note ? '<br>' + esc(x.note) : '') + '</span>' : '') + '</td>' +
+        '<td style="white-space:nowrap">' + (HO && x.status === 'PENDING' ? '<button class="go" style="padding:8px 12px" data-ok="' + esc(x.no) + '">Approve</button> <button class="gh" data-no="' + esc(x.no) + '">Reject</button>' : '') + '</td></tr>'; }).join('') + '</table>' : '<div class="empty">' + (st === 'PENDING' ? 'Nothing waiting for HO.' : 'No requests.') + '</div>';
+    $('aS').innerHTML = so.length ? '<table><tr><th>Slip</th><th>Style · colour</th><th class="r">Cut pcs</th><th class="r">Cons var</th><th>Flags / reasons</th><th>Returned by</th><th></th></tr>' + so.map(function (s) {
+      return '<tr><td><b>' + esc(s.no) + '</b></td><td>' + esc(s.style) + '<br><span class="mu">' + esc(s.colour) + '</span></td><td class="r">' + n0(s.cut) + '</td><td class="r" style="color:var(--rd)">' + (s.var == null ? '-' : '+' + n2(s.var, 1) + '%') + '</td><td>' + flags(s) + '<div class="mu" style="font-size:11px;max-width:300px">' + esc(s.reasons) + '</div></td><td>' + esc(s.cBy) + '<br><span class="mu">' + dd(T(s.cAt)) + '</span></td>' +
+        '<td>' + (HO ? '<button class="go" style="padding:8px 12px" data-sok="' + esc(s.no) + '">Approve</button> <button class="gh" data-sno="' + esc(s.no) + '">Reject</button>' : '<span class="mu">with HO</span>') + '</td></tr>'; }).join('') + '</table>' : '<div class="empty">No lay slips waiting for sign-off.</div>';
+  }
+  $('v-apr').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-ok],button[data-no],button[data-sok],button[data-sno]'); if (!b) return;
+    var rej = b.dataset.no || b.dataset.sno, id = b.dataset.ok || b.dataset.no || b.dataset.sok || b.dataset.sno, isSo = !!(b.dataset.sok || b.dataset.sno);
+    var note = prompt(rej ? 'Reason for rejecting ' + id + ' (required)' : 'Approve ' + id + ' - note (optional)', '') ; if (note === null) return; if (rej && note.trim().length < 3) return msg('err', 'Write why it is rejected');
+    b.disabled = true;
+    A.call(isSo ? { action: 'ecw_signoff', no: id, ok: rej ? '0' : '1', note: note } : { action: 'ecw_reqdo', no: id, ok: rej ? '0' : '1', note: note }, function (r) { b.disabled = false; if (r && r.ok) { msg('ok', '&#10003; ' + esc(id) + (rej ? ' rejected' : ' approved')); load(); } else msg('err', '&#9888; ' + esc((r && r.error) || 'Not saved')); });
+  });
+
   /* ---------- LIST ---------- */
   ['lSt', 'lCat', 'lQ'].forEach(function (id) { $(id).addEventListener('input', drawList); });
   function drawList() {
@@ -546,11 +614,11 @@ canvas{width:100%;height:230px;display:block}
       r.map(function (s) { return '<tr><td><b>' + esc(s.no) + '</b></td><td>' + stPill(s) + '</td><td>' + catPill(s.category) + '</td><td>' + esc(s.style) + '<br><span class="mu">' + esc(s.colour) + '</span></td><td>' + esc(s.table) + '</td><td class="r">' + (s.pa || s.pp) + '</td><td class="r">' + n0(s.pcsPlan) + '</td><td class="r">' + (s.cut ? n0(s.cut) : '-') + '</td><td class="r">' + n2(s.fIss) + '</td>' +
         '<td class="r" style="color:' + (s.var > D.cfg.consAmber ? 'var(--rd)' : 'inherit') + '">' + (s.var == null ? '-' : (s.var > 0 ? '+' : '') + n2(s.var, 1) + '%') + '</td><td class="r">' + (s.status === 'CLOSED' && s.fIss ? n2(s.eb / s.fIss * 100, 1) + '%' : '-') + '</td>' +
         '<td class="mu" style="font-size:11.5px">' + esc(s.by) + ' ' + dd(T(s.at)) + (s.cAt ? '<br>' + esc(s.cBy) + ' ' + dd(T(s.cAt)) : '') + '</td><td>' + flags(s) + (s.reasons ? '<div class="mu" style="font-size:11px;max-width:260px">' + esc(s.reasons) + '</div>' : '') + '</td>' +
-        '<td style="white-space:nowrap">' + (s.status === 'ISSUED' ? '<button class="gh" data-ret="' + esc(s.no) + '">Return</button> ' : '') + '<button class="gh" data-pr="' + esc(s.no) + '">Print</button>' + (/PENDING/.test(s.so) && D.user.ho ? ' <button class="gh" data-so="' + esc(s.no) + '">Sign off</button>' : '') + '</td></tr>'; }).join('') + '</table>' : '<div class="empty">No lay slips yet.</div>';
+        '<td style="white-space:nowrap">' + (OP && s.status === 'ISSUED' ? '<button class="gh" data-ret="' + esc(s.no) + '">Return</button> ' : '') + (OP && s.status === 'CLOSED' ? (pendReq(s.no) ? '<span class="pill p-am">Correction with HO</span> ' : '<button class="gh" data-cor="' + esc(s.no) + '">Correction</button> ') : '') + '<button class="gh" data-pr="' + esc(s.no) + '">Print</button>' + (/PENDING/.test(s.so) && D.user.ho && !OP ? ' <button class="gh" data-so="' + esc(s.no) + '">Sign off</button>' : '') + '</td></tr>'; }).join('') + '</table>' : '<div class="empty">No lay slips yet.</div>';
   }
   $('lT').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.ret) { go('ret'); openRet(b.dataset.ret); } else if (b.dataset.pr) printSlip(b.dataset.pr);
+    if (b.dataset.ret) { go('ret'); openRet(b.dataset.ret); } else if (b.dataset.cor) { go('apr'); openCorr(b.dataset.cor); } else if (b.dataset.pr) printSlip(b.dataset.pr);
     else if (b.dataset.so) { var ok = confirm('Approve the consumption / quantity of ' + b.dataset.so + '?\nOK = approve, Cancel = reject'); var note = prompt('Note (optional)') || ''; A.call({ action: 'ecw_signoff', no: b.dataset.so, ok: ok ? '1' : '0', note: note }, function (r) { if (r && r.ok) { msg('ok', 'Signed off ' + esc(b.dataset.so)); load(); } else msg('err', esc((r && r.error) || 'Could not sign off')); }); }
   });
 
