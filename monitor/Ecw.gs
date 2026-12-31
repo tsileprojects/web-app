@@ -15,7 +15,7 @@ const ECW = {
   SL_HDR: ['Slip No', 'Unit', 'Status', 'Table', 'Category', 'Buyer', 'Style', 'Colour', 'Fabric', 'UOM', 'Style Key', 'Marker No', 'Marker Length (m)', 'Allowance (cm/ply)',
            'Ratio (JSON)', 'Ratio Sum', 'Plies Plan', 'Pcs Plan', 'Fabric Plan', 'Fabric Issued', 'Rolls', 'GSM Actual', 'Width Actual (cm)', 'Issued By', 'Issued At', 'Due At',
            'Plies Actual', 'Lay Length Actual (m)', 'Pcs Cut (JSON)', 'Pcs Cut', 'Fabric Returned', 'End Bits', 'Damage Pcs', 'Damage Reason', 'Actual Cons / pc',
-           'Approved Cons / pc', 'Cons Var %', 'Flags', 'Reasons', 'Closed By', 'Closed At', 'Sign-off', 'Sign-off By', 'Sign-off At', 'Cancel Reason', 'Remarks', 'Prints'],
+           'Approved Cons / pc', 'Cons Var %', 'Flags', 'Reasons', 'Closed By', 'Closed At', 'Sign-off', 'Sign-off By', 'Sign-off At', 'Cancel Reason', 'Remarks', 'Prints', 'Lay Sheet (JSON)'],
   LOG_HDR: ['Time', 'User', 'Action', 'Slip / Key', 'Details'],
   DEF: { minPerPly: 1, cutMin: 40, allowCm: 2, consAmber: 2, consRed: 3, endBitMax: 2.5, dmgMax: 0.5, gsmTol: 5, layTolCm: 3, issueTol: 3, tables: 'T1,T2,T3,T4,T5,T6,T7,T8,T9,T10', tables_TS9A: 'T1,T2,T3,T4,T5,T6,T7,T8,T9,T10', tables_TS9B: 'T1,T2,T3,T4,T5,T6,T7,T8,T9,T10' }
 };
@@ -80,7 +80,7 @@ function ecwSlipObj_(r, i) {
     by: String(o['Issued By']), at: ecwIso_(o['Issued At']), due: ecwIso_(o['Due At']), pa: ecwN_(o['Plies Actual']), ll: ecwN_(o['Lay Length Actual (m)']), cutS: js(o['Pcs Cut (JSON)']),
     cut: ecwN_(o['Pcs Cut']), fRet: ecwN_(o['Fabric Returned']), eb: ecwN_(o['End Bits']), dmg: ecwN_(o['Damage Pcs']), dmgR: String(o['Damage Reason']), act: ecwN_(o['Actual Cons / pc']),
     appr: ecwN_(o['Approved Cons / pc']), var: o['Cons Var %'] === '' ? null : ecwN_(o['Cons Var %']), flags: String(o['Flags']), reasons: String(o['Reasons']), cBy: String(o['Closed By']),
-    cAt: ecwIso_(o['Closed At']), so: String(o['Sign-off']), soBy: String(o['Sign-off By']), soAt: ecwIso_(o['Sign-off At']), cancel: String(o['Cancel Reason']), rem: String(o['Remarks']), prints: ecwN_(o['Prints']) };
+    cAt: ecwIso_(o['Closed At']), so: String(o['Sign-off']), soBy: String(o['Sign-off By']), soAt: ecwIso_(o['Sign-off At']), cancel: String(o['Cancel Reason']), rem: String(o['Remarks']), prints: ecwN_(o['Prints']), x: js(o['Lay Sheet (JSON)']) };
 }
 function ecwSlips_(ss, sinceDays) {
   const sh = ss.getSheetByName('Slips'), n = sh.getLastRow() - 1; if (n < 1) return [];
@@ -196,12 +196,20 @@ function ecwIssue_(p) {
     const seq = Math.round(ecwN_(cv[seqRow] ? cv[seqRow][1] : 0)) + 1; cf.getRange(seqRow + 2, 2).setValue(seq);
     const no = sec + '-LS-' + ('00000' + seq).slice(-5), now = new Date(), due = new Date(now.getTime() + (pp * cfg.minPerPly + cfg.cutMin) * 60000);
     const row = [no, sec, 'ISSUED', table, m.category, m.buyer, m.style, m.colour, m.fabric, m.uom, m.key, String(p.marker || '').trim(), ml, alw, JSON.stringify(R), rs, pp, pcs, fPlan, fIss,
-      String(p.rolls || '').trim().slice(0, 300), gA || '', wA || '', u.name || u.email, now, due, '', '', '', '', '', '', '', '', '', m.cons, '', flags.join(' '), reasons.join(' | '), '', '', '', '', '', '', String(p.rem || '').trim().slice(0, 300), 0];
+      String(p.rolls || '').trim().slice(0, 300), gA || '', wA || '', u.name || u.email, now, due, '', '', '', '', '', '', '', '', '', m.cons, '', flags.join(' '), reasons.join(' | '), '', '', '', '', '', '', String(p.rem || '').trim().slice(0, 300), 0, ecwExtra_(p.x)];
     ss.getSheetByName('Slips').appendRow(row);
     ecwLog_(ss, u, 'issue', no, JSON.stringify({ table: table, key: m.key, plies: pp, pcs: pcs, fIss: fIss, flags: flags }));
     CacheService.getScriptCache().remove('ecw_alarm');
     return { ok: true, slip: ecwSlipObj_(row, ss.getSheetByName('Slips').getLastRow() - 2) };
   } finally { lock.releaseLock(); }
+}
+
+/* lay sheet header fields (same as the e-Cutmax lay sheet): cut no, lay type, style / sub description, widths, GSM, fabric req, shrinkage, TOB code */
+function ecwExtra_(raw) {
+  let x = {}; try { x = JSON.parse(raw || '{}'); } catch (e) { x = {}; }
+  const keep = ['cutNo', 'layType', 'sdesc', 'subDesc', 'fdesc', 'mWidth', 'fWidth', 'gsm', 'bitWt', 'reqKg', 'reqM', 'shrink', 'tob', 'layLen'], o = {};
+  keep.forEach(k => { if (x[k] != null && String(x[k]).trim() !== '') o[k] = String(x[k]).trim().slice(0, 120); });
+  return JSON.stringify(o);
 }
 
 /* ---------- return / close a lay slip ---------- */
