@@ -1,8 +1,16 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>TSPL</title>
 <script>
-// a TV / bookmark link that got broken (e.g. "ts9tv.html&v=…") goes back to the right page by itself
-(function () { var p = location.pathname, i = p.indexOf('.html');
-  if (i > -1 && i + 5 < p.length) { location.replace(p.slice(0, i + 5) + '?' + p.slice(i + 5).replace(/^[&?]+/, '')); return; }
-  document.addEventListener('DOMContentLoaded', function () { document.body.innerHTML = '<p style="font:16px system-ui;text-align:center;margin-top:20vh">Page not found. <a href="/web-app/">Go to TSPL</a></p>'; }); })();
+// a TV / bookmark link that got broken goes back to the right page by itself:
+//  "ts9tv.html&v=…" -> "ts9tv.html?v=…" · "TS9tv.html" / "TS9TV.HTML" -> "ts9tv.html" · "ts9tv" / "ts9tv.htm" / "ts9tv.html%20" -> "ts9tv.html"
+(function () {
+  var p = decodeURIComponent(location.pathname), q = location.search, h = location.hash, base = '/web-app/';
+  var low = p.toLowerCase(), j = low.indexOf(base), rest = j > -1 ? p.slice(j + base.length) : p.replace(/^\/+/, '');
+  var m = rest.match(/^([^&?]*?)(\.html?|)([&?].*)?$/i), name = m ? m[1].trim() : '', extra = m && m[3] ? m[3].replace(/^[&?]+/, '') : '';
+  if (name && !/\//.test(name)) {
+    var to = base + name.toLowerCase().replace(/\s+/g, '') + '.html' + (extra ? '?' + extra + (q ? '&' + q.slice(1) : '') : q) + h;
+    if (to.split('?')[0] !== location.pathname && !sessionStorage.getItem('tspl404:' + to)) { try { sessionStorage.setItem('tspl404:' + to, '1'); } catch (e) {} location.replace(to); return; }
+  }
+  document.addEventListener('DOMContentLoaded', function () { document.body.innerHTML = '<p style="font:16px system-ui;text-align:center;margin-top:20vh">Page not found. <a href="/web-app/">Go to TSPL</a> · TS9 TV: <a href="/web-app/ts9tv.html">ts9tv.html</a></p>'; });
+})();
 </script></head><body></body></html>
