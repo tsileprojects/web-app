@@ -159,6 +159,7 @@ function ecwIssue_(p) {
     const ml = ecwN_(p.ml); if (!(ml > 0.2 && ml < 30)) return { ok: false, error: 'Marker length in metres is needed (0.2 to 30 m)' };
     const alw = p.alw === '' || p.alw == null ? cfg.allowCm : ecwN_(p.alw); if (alw < 0 || alw > 10) return { ok: false, error: 'Allowance must be 0 to 10 cm per ply' };
     const pcs = pp * rs, flags = [], reasons = [];
+    if (!(m.cons > 0)) flags.push('NO-CONS');   // no approved consumption in the master yet: allowed, but shown to HO
     // order qty + allowance
     const q = ecwUsed_(sl, m.key, ''), cap = Math.floor(m.oq * (1 + m.al / 100)), after = m.open + q.cut + q.open + pcs;
     if (after > cap) {
