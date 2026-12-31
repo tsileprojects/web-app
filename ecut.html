@@ -82,11 +82,24 @@ canvas{width:100%;height:230px;display:block}
 .empty{padding:26px;text-align:center;color:var(--mu)}
 .ld{padding:40px;text-align:center;color:var(--mu)}.spn{width:34px;height:34px;border-radius:50%;border:3px solid rgba(246,215,122,.2);border-top-color:var(--g1);animation:spin 1s linear infinite;margin:0 auto 10px}@keyframes spin{to{transform:rotate(360deg)}}
 .flag{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:rgba(244,63,94,.2);color:#fecdd3;margin:1px 2px 1px 0}
-/* print slip */
+/* print lay sheet (A4) */
+.ls{-webkit-print-color-adjust:exact;print-color-adjust:exact;font:9px/1.25 Arial,sans-serif;color:#000;width:196mm}
+.ls .lh{display:flex;align-items:center;gap:10px;background:#0b1f3a;color:#fff;padding:7px 10px;border-bottom:3px solid #c9a13b}
+.ls .lh>div:first-child{flex:1}.ls .lk{font:700 7.5px Arial;letter-spacing:.2em;color:#e7c873}.ls .lt{font:800 17px Georgia,serif;letter-spacing:.04em}.ls .lsub{font-size:9.5px;color:#cbd5e1;margin-top:1px}
+.ls .lno{text-align:center;border:1.5px solid #c9a13b;padding:3px 9px;border-radius:4px}.ls .lno span{display:block;font:700 7px Arial;letter-spacing:.16em;color:#e7c873}.ls .lno b{font:900 17px 'Courier New',monospace;color:#fff}.ls .lno i{display:block;font:900 9px Arial;color:#fecaca;font-style:normal}
+.ls .lqr{background:#fff;padding:3px;border-radius:3px;width:90px;height:90px}
+.ls .ltr{display:flex;border:1.5px solid #000;border-top:0}.ls .ltr div{flex:1;padding:3px 6px;border-right:1px solid #000}.ls .ltr div:last-child{border-right:0}
+.ls .ltr span{display:block;font:700 7px Arial;letter-spacing:.1em}.ls .ltr b{font:900 11px 'Courier New',monospace;white-space:nowrap}.ls .ltr .rb{background:#000;color:#fff}.ls .ltr b.w{display:block;height:13px}
+.ls table.g{width:100%;border-collapse:collapse;margin-top:3px}.ls table.g td,.ls table.g th{border:1px solid #000;padding:2px 3px;color:#000;background:#fff;position:static;font-size:8.6px;text-align:left;letter-spacing:0;text-transform:none;vertical-align:middle}
+.ls table.g th{background:#eef1f6;font-weight:700}.ls .c{text-align:center!important}.ls .wb{height:15px}.ls .nm{width:28%}.ls .sg td.wb{height:20px}.ls .sw{width:16%}
+.ls .rl td{height:19px}.ls .szt th,.ls .szt td{min-width:34px}.ls .rl th{font-size:7.6px;text-align:center}.ls .pt td{height:12px}.ls .ck td{font-size:8.4px}
+.ls .qt{margin-top:4px;font:800 9px Arial;letter-spacing:.06em;display:flex;justify-content:space-between;border-bottom:2px solid #c9a13b;padding-bottom:1px}.ls .qt span{font-weight:700}
+.ls .lf{margin-top:3px;font-size:7.5px;color:#333}
+
 #printArea{display:none}
 @media print{
   body{background:#fff!important;color:#000}.hd,.tabs,main,#alm,.ov{display:none!important}
-  #printArea{display:block}@page{size:A5 portrait;margin:8mm}
+  #printArea{display:block}@page{size:A4 portrait;margin:7mm}
 }
 .slip{-webkit-print-color-adjust:exact;print-color-adjust:exact;font:12px/1.35 Arial,sans-serif;color:#000;border:2px solid #000;padding:8px 10px}
 .slip h1{font:800 16px Arial;margin:0;letter-spacing:.06em}.slip .no{font:900 22px 'Courier New',monospace;letter-spacing:.04em}
@@ -102,6 +115,7 @@ canvas{width:100%;height:230px;display:block}
   <div class="lg">T</div>
   <div class="tt"><h1>TS9 e-CUTMAX WEB</h1><small>Lay slip control · cutting room</small></div>
   <div class="sp"></div>
+  <select class="ib" id="sec" title="Cutting section" style="height:34px"></select>
   <button class="ib" id="snd" type="button" title="Alarm sound on this screen">&#128276; Alarm sound: OFF</button>
   <div class="clk" id="clk">--:--:--</div>
   <div class="who" id="who"></div>
@@ -149,6 +163,20 @@ canvas{width:100%;height:230px;display:block}
         <div><label class="f">GSM checked (optional)</label><input class="in" id="iGsm" type="number" step="1" inputmode="numeric"></div>
         <div><label class="f">Width checked cm (optional)</label><input class="in" id="iWid" type="number" step="0.5" inputmode="decimal"></div>
         <div><label class="f">Remarks</label><input class="in" id="iRem"></div>
+      </div>
+      <label class="f" style="margin-top:14px;color:var(--g1)">Lay sheet details (printed on the lay sheet)</label>
+      <div class="fg">
+        <div><label class="f">Cut no.</label><input class="in" id="xCut" placeholder="e.g. M2"></div>
+        <div><label class="f">Lay type</label><select class="in" id="xType"><option>Bulk</option><option>Sample</option><option>Re-cut</option><option>Shortage</option></select></div>
+        <div><label class="f">Style description</label><input class="in" id="xSd" placeholder="e.g. CTN RIB JP TOP"></div>
+        <div><label class="f">Sub description</label><input class="in" id="xSub" placeholder="NA"></div>
+        <div><label class="f">Fabric description</label><input class="in" id="xFd"></div>
+        <div><label class="f">Marker width (in)</label><input class="in" id="xMw" type="number" step="0.01"></div>
+        <div><label class="f">Fabric width (in)</label><input class="in" id="xFw" type="number" step="0.01"></div>
+        <div><label class="f">Bit weight</label><input class="in" id="xBw" type="number" step="0.001"></div>
+        <div><label class="f">Fabric req (kg)</label><input class="in" id="xKg" type="number" step="0.01"></div>
+        <div><label class="f">Shrinkage %</label><input class="in" id="xSh" type="number" step="0.01"></div>
+        <div><label class="f">TOB code</label><input class="in" id="xTob"></div>
       </div>
       <div class="chips" style="margin-top:10px"><button class="gh" type="button" id="sugBal">Suggest plies · order balance</button><button class="gh" type="button" id="sugFab">Suggest plies · fabric issued</button></div>
       <div class="info" id="iPrev"></div>
@@ -215,7 +243,7 @@ canvas{width:100%;height:230px;display:block}
 (function () {
   'use strict';
   var A = window.TSPL_APP, esc = A.esc, $ = function (id) { return document.getElementById(id); };
-  var D = null, CAT = 'After Wash', SZ = {}, VIEW = 'dash', SOUND = false, LAST_ALARM = 0, mailSignIn = A.signIn;
+  var SEC = '', D = null, CAT = 'After Wash', SZ = {}, VIEW = 'dash', SOUND = false, LAST_ALARM = 0, mailSignIn = A.signIn;
   var CATC = { 'After Wash': 'aw', 'Direct Cut': 'dc', 'Bitting': 'bt' }, SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '2-3Y', '3-4Y', '4-5Y', '5-6Y', '6-7Y', '7-8Y', '9-10Y', '11-12Y', '13-14Y'];
   function n0(v) { return v == null || v === '' || isNaN(v) ? '-' : Math.round(v).toLocaleString('en-IN'); }
   function n2(v, d) { return v == null || v === '' || isNaN(v) ? '-' : (+v).toLocaleString('en-IN', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 }); }
@@ -264,12 +292,21 @@ canvas{width:100%;height:230px;display:block}
     A.call({ action: 'ecw_meta', days: 45 }, function (r) {
       if (!r) { msg('err', 'No connection to the server. Retrying…'); setTimeout(load, 8000); return; }
       if (!r.ok) { if (r.error === 'signin') return; msg('err', esc(r.error || 'Could not load')); return; }
-      D = r; D.SK = {}; D.styles.forEach(function (s) { D.SK[s.key] = s; });
+      D = r; D.ALL = r.slips; D.SK = {}; D.styles.forEach(function (s) { D.SK[s.key] = s; });
       $('who').innerHTML = '<b>' + esc(r.user.name) + '</b>' + esc(r.user.unit || 'HO') + (r.user.ho ? ' · HO / FM' : '');
       render(); if (cb) cb();
     }, 60000);
   }
-  function render() { drawDash(); fillIssue(); drawBoard(); drawList(); drawFcr(); drawStyles(); alarm(); var hs = location.hash.match(/r=([\w-]+)/); if (hs) { location.hash = ''; go('ret'); openRet(hs[1].toUpperCase()); } }
+  function secSlips() { return SEC === 'ALL' ? D.slips : D.slips.filter(function (x) { return x.unit === SEC; }); }
+  function secTables(sec) { sec = sec || SEC; return String(D.cfg['tables_' + sec] || D.cfg.tables || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean); }
+  function setupSec() {
+    var el = $('sec'), fixed = D.user.sec; var saved = ''; try { saved = localStorage.getItem('ecwSec') || ''; } catch (e) {}
+    SEC = fixed || (['TS9A', 'TS9B', 'ALL'].indexOf(SEC) > -1 ? SEC : (saved || 'TS9A'));
+    el.innerHTML = fixed ? '<option>' + esc(fixed) + '</option>' : '<option value="TS9A">Section TS9A</option><option value="TS9B">Section TS9B</option><option value="ALL">Both sections</option>';
+    el.value = SEC; el.disabled = !!fixed;
+  }
+  $('sec').onchange = function () { SEC = this.value; try { localStorage.setItem('ecwSec', SEC); } catch (e) {} render(); };
+  function render() { setupSec(); D.slips = SEC === 'ALL' ? D.ALL : D.ALL.filter(function (x) { return x.unit === SEC; }); $('iGo').disabled = SEC === 'ALL'; $('iNote').textContent = SEC === 'ALL' ? 'Choose section TS9A or TS9B (top right) to issue a lay slip' : 'Issuing for ' + SEC; drawDash(); fillIssue(); drawBoard(); drawList(); drawFcr(); drawStyles(); alarm(); var hs = location.hash.match(/r=([\w-]+)/); if (hs) { location.hash = ''; go('ret'); openRet(hs[1].toUpperCase()); } }
 
   /* ---------- tabs ---------- */
   function go(v) { VIEW = v; [].forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('on', t.dataset.v === v); }); [].forEach.call(document.querySelectorAll('.view'), function (x) { x.classList.toggle('on', x.id === 'v-' + v); }); if (v === 'dash') drawDash(); }
@@ -322,8 +359,8 @@ canvas{width:100%;height:230px;display:block}
   /* ---------- table board (dashboard + return) ---------- */
   function board(el, clickRet) {
     if (!el || !D) return;
-    var tabs = String(D.cfg.tables || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean), open = {};
-    D.slips.forEach(function (s) { if (s.status === 'ISSUED') open[s.table] = s; });
+    var tabs = SEC === 'ALL' ? [] : secTables(), open = {};
+    D.slips.forEach(function (s) { if (s.status === 'ISSUED') open[(SEC === 'ALL' ? s.unit + ' ' : '') + s.table] = s; });
     Object.keys(open).forEach(function (t) { if (tabs.indexOf(t) < 0) tabs.push(t); });
     el.innerHTML = tabs.map(function (t) {
       var s = open[t];
@@ -348,7 +385,7 @@ canvas{width:100%;height:230px;display:block}
     var st = $('iStyle').value, ss = uniq(L.filter(function (s) { return s.buyer === b; }).map(function (s) { return s.style; })); if (ss.indexOf(st) < 0) st = ss[0] || ''; $('iStyle').innerHTML = opt(ss, st);
     var lk = $('iLine').value, ls = L.filter(function (s) { return s.buyer === b && s.style === st; });
     $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === lk ? ' selected' : '') + '>' + esc(s.colour + ' · ' + s.fabric) + '</option>'; }).join('');
-    var tabs = String(D.cfg.tables || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean), busy = {}; D.slips.forEach(function (s) { if (s.status === 'ISSUED') busy[s.table] = s.no; });
+    var tabs = SEC === 'ALL' ? [] : secTables(), busy = {}; D.slips.forEach(function (s) { if (s.status === 'ISSUED') busy[s.table] = s.no; });
     var tv = $('iTable').value; $('iTable').innerHTML = tabs.map(function (t) { return '<option value="' + esc(t) + '"' + (busy[t] ? ' disabled' : '') + (t === tv && !busy[t] ? ' selected' : '') + '>' + esc(t) + (busy[t] ? ' — busy (' + busy[t] + ')' : '') + '</option>'; }).join('');
     if (!$('iAlw').value) $('iAlw').value = D.cfg.allowCm;
     if (!Object.keys(SZ).length) { ['S', 'M', 'L', 'XL'].forEach(function (k) { SZ[k] = ''; }); }
@@ -395,11 +432,12 @@ canvas{width:100%;height:230px;display:block}
     var p = plan(); if (!p.rs) return msg('err', 'Enter the size ratio');
     var b = $('iGo'); b.disabled = true; b.textContent = 'ISSUING…';
     A.call({ action: 'ecw_issue', key: m.key, table: $('iTable').value, marker: $('iMarker').value, ml: $('iMl').value, alw: $('iAlw').value, ratio: JSON.stringify(ratio()), plies: $('iPlies').value,
-      fiss: $('iFiss').value, rolls: $('iRolls').value, gsm: $('iGsm').value, width: $('iWid').value, rem: $('iRem').value, rIss: $('rIss').value, rGsm: $('rGsm').value, rWid: $('rWid').value, ovr: $('rOvr').value, cid: cid() }, function (r) {
+      fiss: $('iFiss').value, rolls: $('iRolls').value, gsm: $('iGsm').value, width: $('iWid').value || ($('xFw').value ? (+$('xFw').value * 2.54).toFixed(1) : ''), sec: SEC,
+      x: JSON.stringify({ cutNo: $('xCut').value, layType: $('xType').value, sdesc: $('xSd').value, subDesc: $('xSub').value, fdesc: $('xFd').value, mWidth: $('xMw').value, fWidth: $('xFw').value, gsm: $('iGsm').value, bitWt: $('xBw').value, reqKg: $('xKg').value, reqM: plan().fab && cur() && cur().uom === 'm' ? plan().fab.toFixed(2) : (plan().pp ? (plan().pp * (plan().ml + plan().alw / 100)).toFixed(2) : ''), shrink: $('xSh').value, tob: $('xTob').value, layLen: (plan().ml + plan().alw / 100).toFixed(2) }), rem: $('iRem').value, rIss: $('rIss').value, rGsm: $('rGsm').value, rWid: $('rWid').value, ovr: $('rOvr').value, cid: cid() }, function (r) {
       b.disabled = false; b.textContent = 'ISSUE & PRINT LAY SLIP';
       if (!r) return msg('err', 'No connection - the slip was not issued. Try again.');
       if (!r.ok) { msg('err', '&#9888; ' + esc(r.error)); showR(r.code); if (r.code === 'OVERCUT' && !(D.user.ho)) $('rOvrW').classList.remove('on'); return; }
-      ['rIss', 'rGsm', 'rWid', 'rOvr', 'iRolls', 'iGsm', 'iWid', 'iRem', 'iFiss'].forEach(function (id) { $(id).value = ''; $(id).classList.remove('need'); });
+      ['rIss', 'rGsm', 'rWid', 'rOvr', 'iRolls', 'iGsm', 'iWid', 'iRem', 'iFiss', 'xCut', 'xKg'].forEach(function (id) { $(id).value = ''; $(id).classList.remove('need'); });
       [].forEach.call(document.querySelectorAll('#v-issue .rsn'), function (x) { x.classList.remove('on'); });
       msg('ok', '&#10003; Lay slip <b>' + esc(r.slip.no) + '</b> issued on ' + esc(r.slip.table) + ' · return by <b>' + hm(T(r.slip.due)) + '</b>');
       load(function () { printSlip(r.slip.no); });
@@ -411,23 +449,40 @@ canvas{width:100%;height:230px;display:block}
     var s = D.slips.find(function (x) { return x.no === no; }); if (!s) return;
     A.call({ action: 'ecw_print', no: no }, function () {});
     var printedBefore = s.prints; s.prints = (s.prints || 0) + 1;
-    var sz = Object.keys(s.ratio), url = location.origin + location.pathname + '#r=' + s.no;
-    var h = '<div class="slip"><div class="top"><div><h1>TEXPORT · TS9 LAY SLIP</h1><div class="no">' + esc(s.no) + '</div>' + (printedBefore >= 1 ? '<div class="rp">REPRINT ' + (printedBefore + 1) + '</div>' : '') +
-      '<div class="tm"><div><span>ISSUED ON</span><b>' + dfull(T(s.at)) + '</b></div><div class="rb"><span>RETURN BY</span><b>' + dfull(T(s.due)) + '</b></div></div>' +
-      '<div style="font-size:10px;margin-top:3px">Lay time ' + s.pp + ' plies × ' + D.cfg.minPerPly + ' min + cutting ' + D.cfg.cutMin + ' min = ' + (s.pp * D.cfg.minPerPly + D.cfg.cutMin) + ' min · printed ' + dfull(new Date()) + '</div></div><div id="qr"></div></div>' +
-      '<table><tr><th>Table</th><td>' + esc(s.table) + '</td><th>Category</th><td><b>' + esc(s.category) + '</b></td></tr><tr><th>Buyer</th><td>' + esc(s.buyer) + '</td><th>Style</th><td><b>' + esc(s.style) + '</b></td></tr>' +
-      '<tr><th>Colour</th><td>' + esc(s.colour) + '</td><th>Fabric</th><td>' + esc(s.fabric) + ' (' + esc(s.uom) + ')</td></tr><tr><th>Marker</th><td>' + esc(s.marker || '-') + '</td><th>Marker length</th><td>' + n2(s.ml) + ' m + ' + n2(s.alw, 1) + ' cm</td></tr>' +
-      '<tr><th>Plies</th><td><b>' + s.pp + '</b></td><th>Fabric issued</th><td><b>' + n2(s.fIss) + ' ' + esc(s.uom) + '</b> (plan ' + n2(s.fPlan) + ')</td></tr><tr><th>Rolls</th><td colspan="3">' + esc(s.rolls || '-') + '</td></tr>' +
-      '<tr><th>Issued by</th><td>' + esc(s.by) + '</td><th>Issued date / time</th><td><b>' + dfull(T(s.at)) + '</b></td></tr><tr><th>Returned date / time</th><td class="bx"></td><th>Received by (e-Cutmax)</th><td class="bx"></td></tr></table>' +
-      '<table><tr><th>Size</th>' + sz.map(function (k) { return '<th style="text-align:center">' + esc(k) + '</th>'; }).join('') + '<th>Total</th></tr>' +
-      '<tr><th>Ratio</th>' + sz.map(function (k) { return '<td style="text-align:center">' + s.ratio[k] + '</td>'; }).join('') + '<td>' + s.rs + '</td></tr>' +
-      '<tr><th>Plan pcs</th>' + sz.map(function (k) { return '<td style="text-align:center"><b>' + s.ratio[k] * s.pp + '</b></td>'; }).join('') + '<td><b>' + s.pcsPlan + '</b></td></tr>' +
-      '<tr><th>Actual cut</th>' + sz.map(function () { return '<td class="bx"></td>'; }).join('') + '<td class="bx"></td></tr></table>' +
-      '<table class="wr"><colgroup><col style="width:24%"><col style="width:26%"><col style="width:24%"><col style="width:26%"></colgroup><tr><th>Actual plies</th><td class="bx"></td><th>Actual lay length (m)</th><td class="bx"></td></tr><tr><th>Fabric returned</th><td class="bx"></td><th>End bits (weigh)</th><td class="bx"></td></tr>' +
-      '<tr><th>Damage pcs</th><td class="bx"></td><th>Damage reason</th><td class="bx"></td></tr><tr><th>Layer sign</th><td class="bx"></td><th>Cutter sign</th><td class="bx"></td></tr></table>' +
-      '<div style="font-size:10px;margin-top:5px">Return this slip to the e-Cutmax desk by the time above. Late slips raise an alarm on the HO dashboard. Scan the QR to open the return form.</div></div>';
+    var x = s.x || {}, sz = Object.keys(s.ratio), url = location.origin + location.pathname + '#r=' + s.no, e = function (v) { return v == null || v === '' ? '' : esc(v); };
+    var reqM = x.reqM || (s.uom === 'm' ? n2(s.fPlan) : (s.pp && (x.layLen || s.ml) ? n2(s.pp * (+(x.layLen || (s.ml + s.alw / 100)))) : '')), reqKg = x.reqKg || (s.uom === 'kg' ? n2(s.fPlan) : '');
+    var rolls = String(s.rolls || '').split(/[,;\s]+/).filter(Boolean);
+    var roll = ''; for (var i = 1; i <= 15; i++) roll += '<tr><td class="c">' + i + '</td><td>' + e(rolls[i - 1]) + '</td>' + '<td></td>'.repeat(13) + '</tr>';
+    var parts = ['Top', 'Middle', 'Bottom', 'Shape', 'Notch', 'Ragged', 'Drill'].map(function (p) { return '<tr><th>' + p + '</th>' + '<td></td>'.repeat(9) + '</tr>'; }).join('');
+    var h = '<div class="ls">' +
+      '<div class="lh"><div><div class="lk">TEXPORT SYNDICATE · e-CUTMAX WEB</div><div class="lt">e-Cutmax | ' + esc(s.unit) + ' | Lay Sheet</div><div class="lsub">' + esc(s.buyer) + ' # ' + esc(s.style) + ' · ' + esc(s.category) + '</div></div>' +
+      '<div class="lno"><span>LAY SLIP NO.</span><b>' + esc(s.no) + '</b>' + (printedBefore >= 1 ? '<i>REPRINT ' + (printedBefore + 1) + '</i>' : '') + '</div><div id="qr" class="lqr"></div></div>' +
+      '<div class="ltr"><div><span>ISSUED ON</span><b>' + dfull(T(s.at)) + '</b></div><div class="rb"><span>RETURN BY</span><b>' + dfull(T(s.due)) + '</b></div>' +
+      '<div><span>LAY + CUT TIME</span><b>' + s.pp + ' × ' + D.cfg.minPerPly + ' + ' + D.cfg.cutMin + ' = ' + (s.pp * D.cfg.minPerPly + D.cfg.cutMin) + ' min</b></div><div><span>RETURNED ON</span><b class="w">&nbsp;</b></div><div><span>RECEIVED BY (e-CUTMAX)</span><b class="w">&nbsp;</b></div></div>' +
+      '<table class="g"><tr><th>Buyer</th><td>' + e(s.buyer) + '</td><th>Cut Nº.</th><td><b>' + e(x.cutNo) + '</b></td><th>Lay Length</th><td>' + (x.layLen ? e(x.layLen) : n2(s.ml + s.alw / 100)) + ' Mtr</td><th>Cut Date</th><td>' + dfull(T(s.at)).slice(0, 11) + '</td></tr>' +
+      '<tr><th>Style Nº.</th><td><b>' + e(s.style) + '</b></td><th>Nº. of Lay</th><td><b>' + s.pp + '</b></td><th>Marker Length</th><td>' + n2(s.ml) + ' Mtr</td><th>GSM / Bit Wt</th><td>' + e(x.gsm || s.gsmA || '') + (x.bitWt ? ' / ' + e(x.bitWt) : '') + '</td></tr>' +
+      '<tr><th>Style Dec</th><td>' + e(x.sdesc) + '</td><th>Category</th><td>' + e(s.fabric) + ' (' + e(s.category) + ')</td><th>Marker Width</th><td>' + (x.mWidth ? e(x.mWidth) + ' In' : '') + '</td><th>Fabric Req</th><td>' + (reqKg ? reqKg + ' Kgs' : '') + '</td></tr>' +
+      '<tr><th>Sub Dec</th><td>' + e(x.subDesc || 'NA') + '</td><th>Fabric Color</th><td><b>' + e(s.colour) + '</b></td><th>Fabric Width</th><td>' + (x.fWidth ? e(x.fWidth) + ' In' : (s.widA ? e(s.widA) + ' cm' : '')) + '</td><th>Fabric Req</th><td>' + (reqM ? reqM + ' Mtr' : '') + '</td></tr>' +
+      '<tr><th>Lay Type</th><td>' + e(x.layType || 'Bulk') + '</td><th>Fabric Dec</th><td>' + e(x.fdesc) + '</td><th>Fabric Issued</th><td><b>' + n2(s.fIss) + ' ' + e(s.uom) + '</b> (plan ' + n2(s.fPlan) + ')</td><th>Cut Qty</th><td><b>' + n0(s.pcsPlan) + ' Pcs</b></td></tr>' +
+      '<tr><th>Section · Table</th><td>' + e(s.unit) + ' · ' + e(s.table) + '</td><th>Marker Nº.</th><td>' + e(s.marker) + '</td><th>Shrinkage</th><td>' + (x.shrink ? e(x.shrink) + '%' : '0.00%') + '</td><th>TOB Code</th><td>' + e(x.tob) + '</td></tr></table>' +
+      '<table class="g szt"><tr><th>Size</th>' + sz.map(function (k) { return '<th class="c">' + esc(k) + '</th>'; }).join('') + '<th class="c">Total</th><th class="c">Nº. of Way</th></tr>' +
+      '<tr><th>Ratio</th>' + sz.map(function (k) { return '<td class="c">' + s.ratio[k] + '</td>'; }).join('') + '<td class="c">' + s.rs + '</td><td class="c" rowspan="3"><b>' + s.rs + '</b></td></tr>' +
+      '<tr><th>Plan Pcs</th>' + sz.map(function (k) { return '<td class="c"><b>' + s.ratio[k] * s.pp + '</b></td>'; }).join('') + '<td class="c"><b>' + s.pcsPlan + '</b></td></tr>' +
+      '<tr><th>Actual Cut</th>' + sz.map(function () { return '<td class="wb"></td>'; }).join('') + '<td class="wb"></td></tr></table>' +
+      '<table class="g sg"><tr><th>Prepared & Issued By</th><th>Cutting IC / Manager</th><th>CAD Marker By</th><th>Lay Sheet Calc By</th><th rowspan="2" class="sw">Fabric Swatch</th></tr><tr><td class="wb">' + e(s.by) + '</td><td class="wb"></td><td class="wb"></td><td class="wb"></td></tr></table>' +
+      '<table class="g"><tr><th rowspan="2">Layer Name</th><td>1</td><td class="nm"></td><th rowspan="2">Spreading Type</th><td>Auto ☐ &nbsp; Manual ☐</td><th>Start</th><th>End</th><th>Total Hr</th></tr><tr><td>2</td><td class="nm"></td><td></td><td class="wb"></td><td class="wb"></td><td class="wb"></td></tr>' +
+      '<tr><th rowspan="2">Cutter Name</th><td>1</td><td class="nm"></td><th rowspan="2">Cut Type</th><td>Auto ☐ &nbsp; Manual ☐</td><th>Start</th><th>End</th><th>Total Hr</th></tr><tr><td>2</td><td class="nm"></td><td></td><td class="wb"></td><td class="wb"></td><td class="wb"></td></tr></table>' +
+      '<table class="g rl"><tr><th>Sl Nº.</th><th>Roll Nº.</th><th>Width</th><th>Shade</th><th>Bit Weight</th><th>Fab Issued</th><th>Nº. of Lay</th><th>Lay Cum Total</th><th>Fabric Used</th><th>Fab Bit 1</th><th>Fab Bit 2</th><th>Fab Bit 3</th><th>Balance Roll</th><th>Total Fabric Used</th><th>Fabric +/-</th></tr>' + roll + '</table>' +
+      '<table class="g"><tr><th>Actual Plies</th><td class="wb"></td><th>Actual Lay Length (m)</th><td class="wb"></td><th>Fabric Returned</th><td class="wb"></td><th>Total End Bits</th><td class="wb"></td><th>Damage Pcs / Reason</th><td class="wb"></td></tr></table>' +
+      '<div class="qt">SPREADING LOT & CUT PART QUALITY CHECKING REPORT <span>TS/SQR/FMT/022</span></div>' +
+      '<table class="g ck"><tr><td>Fabric Face up ☐</td><td>Lay Lot Alignment ☐</td><td>Marker Length ☐</td><th rowspan="2">Cause of the Defect</th><th colspan="2">Defect Rate (Nº. of Pcs / Total) × 100</th></tr>' +
+      '<tr><td>Bowing ☐</td><td>Lay Height ☐</td><td>Grain Line ☐</td><th>Total</th><th>%</th></tr><tr><td>Narrow Goods ☐</td><td>Lay Length ☐</td><td>Hard Pattern Check ☐</td><td>Cutting Defect</td><td class="wb"></td><td class="wb"></td></tr>' +
+      '<tr><td>Leaning ☐</td><td>Nº. of Plies ☐</td><td>Marker Setting ☐</td><td>Total Nº. of Parts</td><td class="wb"></td><td class="wb"></td></tr></table>' +
+      '<table class="g pt"><tr><th>Parts Name</th><th>FRT</th><th>BK</th><th>SLV</th><th></th><th></th><th></th><th></th><th>Defected Area</th><th>Defect CA</th></tr>' + parts + '</table>' +
+      '<table class="g sg"><tr><th>Fabric Issued By</th><th>Cutting QC</th><th>QC IC / Manager</th><th>Returned to e-Cutmax (date · time · sign)</th></tr><tr><td class="wb"></td><td class="wb"></td><td class="wb"></td><td class="wb"></td></tr></table>' +
+      '<div class="lf">Printed ' + dfull(new Date()) + ' · ' + esc(s.no) + ' · Return this lay sheet to the e-Cutmax desk by the RETURN BY time. Late lay sheets raise an alarm on the HO dashboard. Scan the QR to open the return form.</div></div>';
     $('printArea').innerHTML = h;
-    try { new QRCode(document.getElementById('qr'), { text: url, width: 92, height: 92, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+    try { new QRCode(document.getElementById('qr'), { text: url, width: 84, height: 84, correctLevel: QRCode.CorrectLevel.M }); } catch (e2) {}
     setTimeout(function () { window.print(); }, 450);
   }
 
