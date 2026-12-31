@@ -8,6 +8,7 @@
    Nothing in the existing e-Cutmax Google Sheets is changed. */
 const ECW = {
   UNITS: ['TS9'],
+  SECS: ['TS9A', 'TS9B'],   // 31-Dec-2026: two TS9 cutting sections, each with its own login, tables and slip numbers
   CATS: ['After Wash', 'Direct Cut', 'Bitting'],
   ST_HDR: ['Key', 'Unit', 'Buyer', 'Style', 'Colour', 'Fabric', 'Category', 'UOM', 'Approved Cons / pc', 'Order Qty', 'Allowance %', 'GSM', 'Width (cm)',
            'Opening Cut (e-Cutmax)', 'Active', 'Updated By', 'Updated At', 'Source'],
@@ -16,7 +17,7 @@ const ECW = {
            'Plies Actual', 'Lay Length Actual (m)', 'Pcs Cut (JSON)', 'Pcs Cut', 'Fabric Returned', 'End Bits', 'Damage Pcs', 'Damage Reason', 'Actual Cons / pc',
            'Approved Cons / pc', 'Cons Var %', 'Flags', 'Reasons', 'Closed By', 'Closed At', 'Sign-off', 'Sign-off By', 'Sign-off At', 'Cancel Reason', 'Remarks', 'Prints'],
   LOG_HDR: ['Time', 'User', 'Action', 'Slip / Key', 'Details'],
-  DEF: { minPerPly: 1, cutMin: 40, allowCm: 2, consAmber: 2, consRed: 3, endBitMax: 2.5, dmgMax: 0.5, gsmTol: 5, layTolCm: 3, issueTol: 3, tables: 'T1,T2,T3,T4,T5,T6,T7,T8,T9,T10' }
+  DEF: { minPerPly: 1, cutMin: 40, allowCm: 2, consAmber: 2, consRed: 3, endBitMax: 2.5, dmgMax: 0.5, gsmTol: 5, layTolCm: 3, issueTol: 3, tables: 'T1,T2,T3,T4,T5,T6,T7,T8,T9,T10', tables_TS9A: 'T1,T2,T3,T4,T5,T6,T7,T8,T9,T10', tables_TS9B: 'T1,T2,T3,T4,T5,T6,T7,T8,T9,T10' }
 };
 
 function ecwSS_() {
@@ -36,7 +37,7 @@ function ecwSS_() {
   if (cf.getLastRow() < 2) {
     const notes = { minPerPly: 'laying minutes per ply', cutMin: 'cutting minutes per lay', allowCm: 'default lay length allowance cm per ply', consAmber: 'cons var % that needs a reason',
       consRed: 'cons var % that needs FM / HO sign-off', endBitMax: 'end bits % of issued that needs a reason', dmgMax: 'damage % of pieces that needs a reason', gsmTol: 'GSM tolerance % at issue',
-      layTolCm: 'lay length tolerance cm above marker + allowance', issueTol: 'fabric issued above plan % that needs a reason', tables: 'cutting tables (comma separated)' };
+      layTolCm: 'lay length tolerance cm above marker + allowance', issueTol: 'fabric issued above plan % that needs a reason', tables: 'cutting tables (comma separated)', tables_TS9A: 'TS9A cutting tables', tables_TS9B: 'TS9B cutting tables' };
     cf.getRange(2, 1, Object.keys(ECW.DEF).length, 3).setValues(Object.keys(ECW.DEF).map(k => [k, ECW.DEF[k], notes[k] || '']));
     cf.getRange(Object.keys(ECW.DEF).length + 2, 1, 1, 3).setValues([['seq', 0, 'last lay slip number - do not edit']]);
   }
@@ -44,15 +45,18 @@ function ecwSS_() {
 }
 function ecwCfg_(ss) {
   const o = Object.assign({}, ECW.DEF); const sh = (ss || ecwSS_()).getSheetByName('Config'), n = sh.getLastRow() - 1;
-  if (n > 0) sh.getRange(2, 1, n, 2).getValues().forEach(r => { const k = String(r[0]).trim(); if (k && k !== 'seq') o[k] = typeof ECW.DEF[k] === 'number' ? +r[1] || ECW.DEF[k] : String(r[1]); });
+  if (n > 0) sh.getRange(2, 1, n, 2).getValues().forEach(r => { const k = String(r[0]).trim(); if (k && !/^seq/.test(k)) o[k] = typeof ECW.DEF[k] === 'number' ? +r[1] || ECW.DEF[k] : String(r[1]); });
   return o;
 }
 function ecwUser_(p) {
   const u = axUser_(p.token); if (!u) return null;
   const unit = String(u.unit || '').toUpperCase();
-  if (u.role === 'Admin' || !unit || /^(HO|ALL)$/.test(unit) || ECW.UNITS.indexOf(unit) > -1) return u;
+  if (u.role === 'Admin' || !unit || /^(HO|ALL)$/.test(unit) || ECW.UNITS.indexOf(unit) > -1 || ECW.SECS.indexOf(unit) > -1) return u;
   return null;
 }
+/* section of the signed-in user: TS9A / TS9B logins are fixed to their section; TS9 and HO logins choose one (p.sec) */
+function ecwSec_(u, want) { const un = String(u.unit || '').toUpperCase(); if (ECW.SECS.indexOf(un) > -1) return un; want = String(want || '').toUpperCase(); return ECW.SECS.indexOf(want) > -1 ? want : ''; }
+function ecwCanSlip_(u, s) { const un = String(u.unit || '').toUpperCase(); return ECW.SECS.indexOf(un) < 0 || s.unit === un; }
 function ecwIsHo_(u) { return u && (u.role === 'Admin' || /^(HO|ALL)$/i.test(String(u.unit || '')) || /manager|fm|admin|head/i.test(String(u.role || ''))); }
 function ecwN_(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[,\s]/g, '')); return isNaN(n) ? 0 : n; }
 function ecwR_(n, d) { const f = Math.pow(10, d == null ? 2 : d); return Math.round(n * f) / f; }
@@ -99,7 +103,8 @@ function ecwMeta_(p) {
   const ss = ecwSS_(), cfg = ecwCfg_(ss), st = ecwStyles_(ss), sl = ecwSlips_(ss, +p.days || 45), now = Date.now();
   const used = {}; st.forEach(x => { const q = ecwUsed_(sl, x.key, ''); used[x.key] = q; });
   sl.forEach(s => { s.late = ecwLate_(s, now); });
-  return { ok: true, user: { name: u.name || u.email, unit: u.unit || '', ho: ecwIsHo_(u) }, cfg: cfg, styles: st, used: used, slips: sl, now: ecwIso_(new Date()) };
+  const mySec = ecwSec_(u, ''), slips = mySec ? sl.filter(s => s.unit === mySec) : sl;
+  return { ok: true, user: { name: u.name || u.email, unit: u.unit || '', ho: ecwIsHo_(u), sec: mySec }, secs: ECW.SECS, cfg: cfg, styles: st, used: used, slips: slips, now: ecwIso_(new Date()) };
 }
 
 /* ---------- public alarm feed for the HO dashboard (no figures beyond what the alarm needs) ---------- */
@@ -149,8 +154,9 @@ function ecwIssue_(p) {
   try {
     const ss = ecwSS_(), cfg = ecwCfg_(ss), st = ecwStyles_(ss), sl = ecwSlips_(ss, 0), m = st.find(x => x.key === String(p.key || ''));
     if (!m || !m.active) return { ok: false, error: 'Choose an active style line from the master' };
+    const sec = ecwSec_(u, p.sec); if (!sec) return { ok: false, error: 'Choose the section (TS9A or TS9B)' };
     const table = String(p.table || '').trim(); if (!table) return { ok: false, error: 'Choose the cutting table' };
-    const busy = sl.find(s => s.status === 'ISSUED' && s.unit === m.unit && s.table === table);
+    const busy = sl.find(s => s.status === 'ISSUED' && s.unit === sec && s.table === table);
     if (busy) return { ok: false, error: 'Table ' + table + ' still has lay slip ' + busy.no + ' (' + busy.style + ') not returned. Return it first - one open lay per table.', code: 'TABLE' };
     let ratio; try { ratio = JSON.parse(p.ratio || '{}'); } catch (e) { return { ok: false, error: 'Bad size ratio' }; }
     const R = {}; Object.keys(ratio).forEach(k => { const v = Math.round(ecwN_(ratio[k])); if (String(k).trim() && v > 0) R[String(k).trim().toUpperCase()] = v; });
@@ -185,11 +191,11 @@ function ecwIssue_(p) {
       if (!String(p.rWid || '').trim()) return { ok: false, error: 'Width ' + wA + ' cm is narrower than ' + m.width + ' cm. Re-marker or give the reason.', code: 'WIDTH' };
       flags.push('WIDTH'); reasons.push('Width ' + wA + ' vs ' + m.width + ': ' + String(p.rWid).trim());
     }
-    const cf = ss.getSheetByName('Config'), cv = cf.getRange(2, 1, cf.getLastRow() - 1, 2).getValues(); let seqRow = cv.findIndex(r => String(r[0]) === 'seq');
-    if (seqRow < 0) { cf.appendRow(['seq', 0, 'last lay slip number - do not edit']); seqRow = cf.getLastRow() - 2; }
+    const cf = ss.getSheetByName('Config'), cv = cf.getRange(2, 1, cf.getLastRow() - 1, 2).getValues(), sk = 'seq_' + sec; let seqRow = cv.findIndex(r => String(r[0]) === sk);
+    if (seqRow < 0) { cf.appendRow([sk, 0, 'last ' + sec + ' lay slip number - do not edit']); seqRow = cf.getLastRow() - 2; }
     const seq = Math.round(ecwN_(cv[seqRow] ? cv[seqRow][1] : 0)) + 1; cf.getRange(seqRow + 2, 2).setValue(seq);
-    const no = m.unit + '-LS-' + ('00000' + seq).slice(-5), now = new Date(), due = new Date(now.getTime() + (pp * cfg.minPerPly + cfg.cutMin) * 60000);
-    const row = [no, m.unit, 'ISSUED', table, m.category, m.buyer, m.style, m.colour, m.fabric, m.uom, m.key, String(p.marker || '').trim(), ml, alw, JSON.stringify(R), rs, pp, pcs, fPlan, fIss,
+    const no = sec + '-LS-' + ('00000' + seq).slice(-5), now = new Date(), due = new Date(now.getTime() + (pp * cfg.minPerPly + cfg.cutMin) * 60000);
+    const row = [no, sec, 'ISSUED', table, m.category, m.buyer, m.style, m.colour, m.fabric, m.uom, m.key, String(p.marker || '').trim(), ml, alw, JSON.stringify(R), rs, pp, pcs, fPlan, fIss,
       String(p.rolls || '').trim().slice(0, 300), gA || '', wA || '', u.name || u.email, now, due, '', '', '', '', '', '', '', '', '', m.cons, '', flags.join(' '), reasons.join(' | '), '', '', '', '', '', '', String(p.rem || '').trim().slice(0, 300), 0];
     ss.getSheetByName('Slips').appendRow(row);
     ecwLog_(ss, u, 'issue', no, JSON.stringify({ table: table, key: m.key, plies: pp, pcs: pcs, fIss: fIss, flags: flags }));
@@ -206,6 +212,7 @@ function ecwClose_(p) {
   try {
     const ss = ecwSS_(), cfg = ecwCfg_(ss), st = ecwStyles_(ss), sl = ecwSlips_(ss, 0), s = sl.find(x => x.no === String(p.no || '').trim().toUpperCase());
     if (!s) return { ok: false, error: 'Lay slip not found' };
+    if (!ecwCanSlip_(u, s)) return { ok: false, error: 'Lay slip ' + s.no + ' belongs to ' + s.unit + ' - return it from the ' + s.unit + ' login' };
     if (s.status !== 'ISSUED') return { ok: false, error: 'Lay slip ' + s.no + ' is already ' + s.status.toLowerCase() };
     const m = st.find(x => x.key === s.key) || { open: 0, oq: 0, al: 3, cons: s.appr };
     const pa = Math.round(ecwN_(p.plies)); if (!(pa >= 1)) return { ok: false, error: 'Enter the plies actually laid' };
@@ -259,6 +266,7 @@ function ecwCancel_(p) {
   try {
     const ss = ecwSS_(), sl = ecwSlips_(ss, 0), s = sl.find(x => x.no === String(p.no || '').trim().toUpperCase());
     if (!s || s.status !== 'ISSUED') return { ok: false, error: 'Only an issued (not returned) slip can be cancelled' };
+    if (!ecwCanSlip_(u, s)) return { ok: false, error: 'This slip belongs to ' + s.unit };
     const sh = ss.getSheetByName('Slips'), c = h => ECW.SL_HDR.indexOf(h) + 1;
     sh.getRange(s.row, c('Status')).setValue('CANCELLED'); sh.getRange(s.row, c('Cancel Reason')).setValue(r + ' - ' + (u.name || u.email) + ' ' + ecwIso_(new Date()));
     ecwLog_(ss, u, 'cancel', s.no, r); CacheService.getScriptCache().remove('ecw_alarm');
