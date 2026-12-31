@@ -110,7 +110,7 @@ function ecwAlarm_() {
     const id = PropertiesService.getScriptProperties().getProperty('ECW_SS');
     if (id) {
       const ss = SpreadsheetApp.openById(id), sl = ecwSlips_(ss, 3), now = Date.now();
-      sl.forEach(s => { if (s.status === 'ISSUED') { out.open++; const m = ecwLate_(s, now); if (m > 0) out.late.push({ no: s.no, unit: s.unit, table: s.table, style: s.style, colour: s.colour, cat: s.category, by: s.by, min: m }); }
+      sl.forEach(s => { if (s.status === 'ISSUED') { out.open++; const m = ecwLate_(s, now); if (m > 0) out.late.push({ no: s.no, unit: s.unit, table: s.table, style: s.style, colour: s.colour, cat: s.category, by: s.by, min: m, lvl: m > 60 ? 3 : m > 30 ? 2 : 1 }); }
         if (/PENDING/.test(s.so)) out.pend++; });
       out.late.sort((a, b) => b.min - a.min);
     }
