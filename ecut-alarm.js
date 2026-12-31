@@ -15,7 +15,7 @@
   (document.body || document.documentElement).appendChild(el);
   var hideUntil = 0, lastSnd = 0, ac = null;
   el.querySelector('.x').onclick = function (e) { e.stopPropagation(); hideUntil = Date.now() + 600000; el.classList.remove('on'); };
-  el.onclick = function () { window.open('ecut.html', '_blank'); };
+  el.onclick = function () { var m = document.querySelector('a.menu-link[data-embed="ecut.html"]'); if (m) m.click(); else window.open('ecut.html', '_blank'); };
   document.addEventListener('click', function () { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} }, { once: true });
   function beep() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); var t = ac.currentTime; for (var i = 0; i < 4; i++) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = i % 2 ? 660 : 990; g.gain.setValueAtTime(0.0001, t + i * .3); g.gain.exponentialRampToValueAtTime(0.2, t + i * .3 + .03); g.gain.exponentialRampToValueAtTime(0.0001, t + i * .3 + .28); o.connect(g); g.connect(ac.destination); o.start(t + i * .3); o.stop(t + i * .3 + .29); } } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
