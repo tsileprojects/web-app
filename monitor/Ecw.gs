@@ -17,6 +17,7 @@ const ECW = {
            'Plies Actual', 'Lay Length Actual (m)', 'Pcs Cut (JSON)', 'Pcs Cut', 'Fabric Returned', 'End Bits', 'Damage Pcs', 'Damage Reason', 'Actual Cons / pc',
            'Approved Cons / pc', 'Cons Var %', 'Flags', 'Reasons', 'Closed By', 'Closed At', 'Sign-off', 'Sign-off By', 'Sign-off At', 'Cancel Reason', 'Remarks', 'Prints', 'Lay Sheet (JSON)'],
   LOG_HDR: ['Time', 'User', 'Action', 'Slip / Key', 'Details'],
+  RQ_HDR: ['Req No', 'Requested At', 'Section', 'Type', 'Slip / Style Key', 'Details (JSON)', 'Reason', 'Requested By', 'Status', 'Decided By', 'Decided At', 'HO Note'],
   DEF: { minPerPly: 1, cutMin: 40, allowCm: 2, consAmber: 2, consRed: 3, endBitMax: 2.5, dmgMax: 0.5, gsmTol: 5, layTolCm: 3, issueTol: 3, tables: 'T1,T2,T3,T4,T5,T6,T7,T8,T9,T10', tables_TS9A: 'T1,T2,T3,T4,T5,T6,T7,T8,T9,T10', tables_TS9B: 'T1,T2,T3,T4,T5,T6,T7,T8,T9,T10' }
 };
 
@@ -27,7 +28,7 @@ function ecwSS_() {
     ss = SpreadsheetApp.create('TS9 e-Cutmax Web DB'); pr.setProperty('ECW_SS', ss.getId());
     const first = ss.getSheets()[0]; first.setName('Styles');
   }
-  [['Styles', ECW.ST_HDR], ['Slips', ECW.SL_HDR], ['Log', ECW.LOG_HDR], ['Config', ['Key', 'Value', 'Note']]].forEach(x => {
+  [['Styles', ECW.ST_HDR], ['Slips', ECW.SL_HDR], ['Log', ECW.LOG_HDR], ['Requests', ECW.RQ_HDR], ['Config', ['Key', 'Value', 'Note']]].forEach(x => {
     let sh = ss.getSheetByName(x[0]);
     if (!sh) sh = ss.insertSheet(x[0]);
     if (sh.getLastRow() < 1) { sh.getRange(1, 1, 1, x[1].length).setValues([x[1]]).setFontWeight('bold').setBackground('#0B1F3A').setFontColor('#ffffff'); sh.setFrozenRows(1); }
@@ -57,6 +58,17 @@ function ecwUser_(p) {
 /* section of the signed-in user: TS9A / TS9B logins are fixed to their section; TS9 and HO logins choose one (p.sec) */
 function ecwSec_(u, want) { const un = String(u.unit || '').toUpperCase(); if (ECW.SECS.indexOf(un) > -1) return un; want = String(want || '').toUpperCase(); return ECW.SECS.indexOf(want) > -1 ? want : ''; }
 function ecwCanSlip_(u, s) { const un = String(u.unit || '').toUpperCase(); return ECW.SECS.indexOf(un) < 0 || s.unit === un; }
+/* 31-Dec-2026: only the TS9A / TS9B cutting logins issue, return and cancel lay slips; HO reviews and approves */
+function ecwOp_(u) { const un = String(u.unit || '').toUpperCase(); return ECW.SECS.indexOf(un) > -1 ? un : ''; }
+const ECW_OPMSG = 'Lay slips are issued and returned only from the TS9A / TS9B cutting logins. HO reviews the data and approves requests.';
+function ecwReqs_(ss, days) {
+  const sh = ss.getSheetByName('Requests'); if (!sh) return []; const n = sh.getLastRow() - 1; if (n < 1) return [];
+  const from = Date.now() - (days || 45) * 864e5;
+  return sh.getRange(2, 1, n, ECW.RQ_HDR.length).getValues().map((r, i) => { let d = {}; try { d = JSON.parse(r[5] || '{}'); } catch (e) {}
+    return { row: i + 2, no: String(r[0]), at: ecwIso_(r[1]), sec: String(r[2]), type: String(r[3]), ref: String(r[4]), d: d, reason: String(r[6]), by: String(r[7]), status: String(r[8]), dBy: String(r[9]), dAt: ecwIso_(r[10]), note: String(r[11]) }; })
+    .filter(q => q.no && (q.status === 'PENDING' || new Date(q.at + '+05:30').getTime() >= from));
+}
+function ecwExtraPcs_(reqs, key) { return reqs.filter(q => q.type === 'OVERCUT' && q.status === 'APPROVED' && q.ref === key).reduce((a, q) => a + ecwN_(q.d.pcs), 0); }
 function ecwIsHo_(u) { return u && (u.role === 'Admin' || /^(HO|ALL)$/i.test(String(u.unit || '')) || /manager|fm|admin|head/i.test(String(u.role || ''))); }
 function ecwN_(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[,\s]/g, '')); return isNaN(n) ? 0 : n; }
 function ecwR_(n, d) { const f = Math.pow(10, d == null ? 2 : d); return Math.round(n * f) / f; }
@@ -104,19 +116,22 @@ function ecwMeta_(p) {
   const used = {}; st.forEach(x => { const q = ecwUsed_(sl, x.key, ''); used[x.key] = q; });
   sl.forEach(s => { s.late = ecwLate_(s, now); });
   const mySec = ecwSec_(u, ''), slips = mySec ? sl.filter(s => s.unit === mySec) : sl;
-  return { ok: true, user: { name: u.name || u.email, unit: u.unit || '', ho: ecwIsHo_(u), sec: mySec }, secs: ECW.SECS, cfg: cfg, styles: st, used: used, slips: slips, now: ecwIso_(new Date()) };
+  const rq = ecwReqs_(ss, +p.days || 45), reqs = mySec ? rq.filter(q => q.sec === mySec) : rq;
+  const rqAll = ecwReqs_(ss, 3650); st.forEach(x => { const e = ecwExtraPcs_(rqAll, x.key); if (e) x.extra = e; });
+  return { ok: true, user: { name: u.name || u.email, unit: u.unit || '', ho: ecwIsHo_(u), sec: mySec, op: !!ecwOp_(u) }, secs: ECW.SECS, cfg: cfg, styles: st, used: used, slips: slips, reqs: reqs, now: ecwIso_(new Date()) };
 }
 
 /* ---------- public alarm feed for the HO dashboard (no figures beyond what the alarm needs) ---------- */
 function ecwAlarm_() {
   const c = CacheService.getScriptCache(), hit = c.get('ecw_alarm'); if (hit) return JSON.parse(hit);
-  let out = { ok: true, late: [], open: 0, pend: 0, at: ecwIso_(new Date()) };
+  let out = { ok: true, late: [], open: 0, pend: 0, req: 0, at: ecwIso_(new Date()) };
   try {
     const id = PropertiesService.getScriptProperties().getProperty('ECW_SS');
     if (id) {
       const ss = SpreadsheetApp.openById(id), sl = ecwSlips_(ss, 3), now = Date.now();
       sl.forEach(s => { if (s.status === 'ISSUED') { out.open++; const m = ecwLate_(s, now); if (m > 0) out.late.push({ no: s.no, unit: s.unit, table: s.table, style: s.style, colour: s.colour, cat: s.category, by: s.by, min: m, lvl: m > 60 ? 3 : m > 30 ? 2 : 1 }); }
         if (/PENDING/.test(s.so)) out.pend++; });
+      out.req = ecwReqs_(ss, 3).filter(q => q.status === 'PENDING').length;
       out.late.sort((a, b) => b.min - a.min);
     }
   } catch (e) { out.error = String(e.message || e); }
@@ -154,7 +169,7 @@ function ecwIssue_(p) {
   try {
     const ss = ecwSS_(), cfg = ecwCfg_(ss), st = ecwStyles_(ss), sl = ecwSlips_(ss, 0), m = st.find(x => x.key === String(p.key || ''));
     if (!m || !m.active) return { ok: false, error: 'Choose an active style line from the master' };
-    const sec = ecwSec_(u, p.sec); if (!sec) return { ok: false, error: 'Choose the section (TS9A or TS9B)' };
+    const sec = ecwOp_(u); if (!sec) return { ok: false, error: ECW_OPMSG, code: 'NOOP' };
     const table = String(p.table || '').trim(); if (!table) return { ok: false, error: 'Choose the cutting table' };
     const busy = sl.find(s => s.status === 'ISSUED' && s.unit === sec && s.table === table);
     if (busy) return { ok: false, error: 'Table ' + table + ' still has lay slip ' + busy.no + ' (' + busy.style + ') not returned. Return it first - one open lay per table.', code: 'TABLE' };
@@ -167,11 +182,11 @@ function ecwIssue_(p) {
     const pcs = pp * rs, flags = [], reasons = [];
     if (!(m.cons > 0)) flags.push('NO-CONS');   // no approved consumption in the master yet: allowed, but shown to HO
     // order qty + allowance
-    const q = ecwUsed_(sl, m.key, ''), cap = Math.floor(m.oq * (1 + m.al / 100)), after = m.open + q.cut + q.open + pcs;
+    const q = ecwUsed_(sl, m.key, ''), extra = ecwExtraPcs_(ecwReqs_(ss, 3650), m.key), base = Math.floor(m.oq * (1 + m.al / 100)), cap = base + extra, after = m.open + q.cut + q.open + pcs;
     if (after > cap) {
-      if (!ecwIsHo_(u) || !String(p.ovr || '').trim()) return { ok: false, error: 'Over cut blocked: order ' + m.oq + ' + ' + m.al + '% = ' + cap + ' pcs. Already cut ' + (m.open + q.cut) + ', open slips ' + q.open + ', this slip ' + pcs + ' = ' + after + '. Reduce plies or ask HO to approve.', code: 'OVERCUT', cap: cap, now: m.open + q.cut + q.open };
-      flags.push('OVERCUT-HO'); reasons.push('Over-cut approved by ' + (u.name || u.email) + ': ' + String(p.ovr).trim());
+      return { ok: false, error: 'Over cut blocked: order ' + m.oq + ' + ' + m.al + '%' + (extra ? ' + HO approved ' + extra : '') + ' = ' + cap + ' pcs. Already cut ' + (m.open + q.cut) + ', open slips ' + q.open + ', this slip ' + pcs + ' = ' + after + '. Reduce plies or send an over-cut request to HO.', code: 'OVERCUT', cap: cap, now: m.open + q.cut + q.open, need: after - cap, key: m.key };
     }
+    if (after > base) { flags.push('OVERCUT-HO'); reasons.push('Within HO approved extra ' + extra + ' pcs'); }
     // fabric plan
     let fPlan = 0; const lenM = pp * (ml + alw / 100);
     if (m.uom === 'kg') { if (m.gsm > 0 && m.width > 0) fPlan = lenM * (m.width / 100) * m.gsm / 1000; } else if (m.uom === 'pcs') fPlan = pcs; else fPlan = lenM;
@@ -220,6 +235,7 @@ function ecwClose_(p) {
   try {
     const ss = ecwSS_(), cfg = ecwCfg_(ss), st = ecwStyles_(ss), sl = ecwSlips_(ss, 0), s = sl.find(x => x.no === String(p.no || '').trim().toUpperCase());
     if (!s) return { ok: false, error: 'Lay slip not found' };
+    if (!ecwOp_(u)) return { ok: false, error: ECW_OPMSG, code: 'NOOP' };
     if (!ecwCanSlip_(u, s)) return { ok: false, error: 'Lay slip ' + s.no + ' belongs to ' + s.unit + ' - return it from the ' + s.unit + ' login' };
     if (s.status !== 'ISSUED') return { ok: false, error: 'Lay slip ' + s.no + ' is already ' + s.status.toLowerCase() };
     const m = st.find(x => x.key === s.key) || { open: 0, oq: 0, al: 3, cons: s.appr };
@@ -252,7 +268,7 @@ function ecwClose_(p) {
     const dp = dmg / (cut + dmg) * 100;
     if (dmg > 0 && !String(p.dmgR || '').trim()) need.push({ f: 'dmgR', t: 'Damage reason needed for ' + dmg + ' pcs' });
     if (dp > cfg.dmgMax) flags.push('DAMAGE');
-    const q = ecwUsed_(sl, s.key, s.no), cap = Math.floor((m.oq || 0) * (1 + (m.al || 0) / 100));
+    const q = ecwUsed_(sl, s.key, s.no), cap = Math.floor((m.oq || 0) * (1 + (m.al || 0) / 100)) + ecwExtraPcs_(ecwReqs_(ss, 3650), s.key);
     if (m.oq && m.open + q.cut + cut > cap && flags.indexOf('OVERCUT-HO') < 0) { flags.push('OVERCUT'); so = 'PENDING'; reasons.push('Cut beyond order + allowance (' + (m.open + q.cut + cut) + ' / ' + cap + ')'); }
     if (need.length) return { ok: false, error: need.map(x => x.t).join(' · '), need: need, code: 'REASON' };
     const late = ecwLate_(s, Date.now()); if (late > 0) flags.push('LATE' + late);
@@ -274,6 +290,7 @@ function ecwCancel_(p) {
   try {
     const ss = ecwSS_(), sl = ecwSlips_(ss, 0), s = sl.find(x => x.no === String(p.no || '').trim().toUpperCase());
     if (!s || s.status !== 'ISSUED') return { ok: false, error: 'Only an issued (not returned) slip can be cancelled' };
+    if (!ecwOp_(u)) return { ok: false, error: ECW_OPMSG, code: 'NOOP' };
     if (!ecwCanSlip_(u, s)) return { ok: false, error: 'This slip belongs to ' + s.unit };
     const sh = ss.getSheetByName('Slips'), c = h => ECW.SL_HDR.indexOf(h) + 1;
     sh.getRange(s.row, c('Status')).setValue('CANCELLED'); sh.getRange(s.row, c('Cancel Reason')).setValue(r + ' - ' + (u.name || u.email) + ' ' + ecwIso_(new Date()));
@@ -292,6 +309,73 @@ function ecwSignoff_(p) {
     sh.getRange(s.row, c('Sign-off')).setValue(ok ? 'APPROVED' : 'REJECTED'); sh.getRange(s.row, c('Sign-off By')).setValue((u.name || u.email) + (p.note ? ' - ' + String(p.note).slice(0, 200) : ''));
     sh.getRange(s.row, c('Sign-off At')).setValue(new Date());
     ecwLog_(ss, u, ok ? 'sign-off approve' : 'sign-off reject', s.no, p.note || ''); CacheService.getScriptCache().remove('ecw_alarm');
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+/* ---------- correction / over-cut requests: cutting login asks, HO approves ---------- */
+function ecwReq_(p) {
+  const u = ecwUser_(p); if (!u) return { ok: false, error: 'signin' };
+  const sec = ecwOp_(u); if (!sec) return { ok: false, error: 'Requests are sent from the TS9A / TS9B cutting logins' };
+  if (p.cid && axSeen_(p.cid)) return { ok: true, duplicate: true };
+  const reason = String(p.reason || '').trim(); if (reason.length < 5) return { ok: false, error: 'Write the reason for the request' };
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const ss = ecwSS_(), rq = ecwReqs_(ss, 3650), type = String(p.type || '').toUpperCase(); let ref = '', d = {};
+    if (type === 'CORR') {
+      const s = ecwSlips_(ss, 0).find(x => x.no === String(p.no || '').trim().toUpperCase());
+      if (!s) return { ok: false, error: 'Lay slip not found' };
+      if (s.unit !== sec) return { ok: false, error: 'This slip belongs to ' + s.unit };
+      if (s.status !== 'CLOSED') return { ok: false, error: 'Correction is only for returned (closed) lay slips' };
+      if (rq.some(q => q.ref === s.no && q.status === 'PENDING')) return { ok: false, error: 'A correction for ' + s.no + ' is already waiting for HO' };
+      let n; try { n = JSON.parse(p.d || '{}'); } catch (e) { return { ok: false, error: 'Bad correction data' }; }
+      const pa = Math.round(ecwN_(n.plies)); if (!(pa >= 1 && pa <= s.pp)) return { ok: false, error: 'Plies must be 1 to ' + s.pp };
+      const C = {}; let cut = 0;
+      for (const k of Object.keys(s.ratio)) { const v = Math.round(ecwN_((n.cut || {})[k])); if (v < 0 || v > pa * s.ratio[k]) return { ok: false, error: 'Size ' + k + ' must be 0 to ' + (pa * s.ratio[k]) }; C[k] = v; cut += v; }
+      if (!cut) return { ok: false, error: 'Enter the pieces cut' };
+      const ll = ecwN_(n.ll), fIss = n.fiss === '' || n.fiss == null ? s.fIss : ecwN_(n.fiss), fRet = ecwN_(n.fret), eb = ecwN_(n.eb), dmg = Math.round(ecwN_(n.dmg));
+      if (!(ll > 0) || !(fIss > 0) || fRet < 0 || eb < 0 || dmg < 0) return { ok: false, error: 'Check lay length, fabric and end bits' };
+      if (fRet + eb > fIss) return { ok: false, error: 'Returned + end bits cannot be more than issued' };
+      d = { plies: pa, ll: ll, cut: C, pcs: cut, fiss: fIss, fret: fRet, eb: eb, dmg: dmg, dmgR: String(n.dmgR || '').trim().slice(0, 200),
+        old: { plies: s.pa, ll: s.ll, cut: s.cutS, pcs: s.cut, fiss: s.fIss, fret: s.fRet, eb: s.eb, dmg: s.dmg, act: s.act, var: s.var } };
+      const same = ['plies', 'll', 'pcs', 'fiss', 'fret', 'eb', 'dmg'].every(k => d[k] === d.old[k]) && Object.keys(C).every(k => C[k] === ecwN_(s.cutS[k]));
+      if (same) return { ok: false, error: 'Nothing changed - edit the values that are wrong' };
+      ref = s.no;
+    } else if (type === 'OVERCUT') {
+      const st = ecwStyles_(ss), m = st.find(x => x.key === String(p.key || '')); if (!m) return { ok: false, error: 'Style line not found' };
+      const pcs = Math.round(ecwN_(p.pcs)); if (!(pcs >= 1)) return { ok: false, error: 'Enter the extra pieces needed' };
+      if (rq.some(q => q.ref === m.key && q.type === 'OVERCUT' && q.status === 'PENDING')) return { ok: false, error: 'An over-cut request for this style line is already waiting for HO' };
+      d = { pcs: pcs, buyer: m.buyer, style: m.style, colour: m.colour, fabric: m.fabric, cat: m.category, oq: m.oq, al: m.al }; ref = m.key;
+    } else return { ok: false, error: 'Unknown request type' };
+    const sh = ss.getSheetByName('Requests'), no = 'RQ-' + Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyMMdd-HHmmss') + '-' + sec.slice(-1);
+    sh.appendRow([no, new Date(), sec, type, ref, JSON.stringify(d), reason.slice(0, 500), u.name || u.email, 'PENDING', '', '', '']);
+    ecwLog_(ss, u, 'request ' + type, ref, reason); CacheService.getScriptCache().remove('ecw_alarm');
+    return { ok: true, no: no };
+  } finally { lock.releaseLock(); }
+}
+function ecwReqDo_(p) {
+  const u = ecwUser_(p); if (!u) return { ok: false, error: 'signin' };
+  if (!ecwIsHo_(u) || ecwOp_(u)) return { ok: false, error: 'Requests are approved by HO / FM only' };
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const ss = ecwSS_(), q = ecwReqs_(ss, 3650).find(x => x.no === String(p.no || '').trim());
+    if (!q) return { ok: false, error: 'Request not found' };
+    if (q.status !== 'PENDING') return { ok: false, error: 'Already ' + q.status.toLowerCase() };
+    const ok = p.ok === '1', note = String(p.note || '').trim().slice(0, 300), who = u.name || u.email;
+    if (!ok && note.length < 3) return { ok: false, error: 'Write why the request is rejected' };
+    if (ok && q.type === 'CORR') {
+      const sl = ecwSlips_(ss, 0), s = sl.find(x => x.no === q.ref); if (!s || s.status !== 'CLOSED') return { ok: false, error: 'Lay slip is no longer closed' };
+      const d = q.d, used = d.fiss - d.fret, act = ecwR_(used / d.pcs, 4), appr = s.appr, v = appr > 0 ? ecwR_((act - appr) / appr * 100, 2) : null;
+      const flags = s.flags.split(' ').filter(Boolean); if (flags.indexOf('CORR') < 0) flags.push('CORR');
+      const sh = ss.getSheetByName('Slips'), c = h => ECW.SL_HDR.indexOf(h) + 1;
+      const upd = { 'Plies Actual': d.plies, 'Lay Length Actual (m)': d.ll, 'Pcs Cut (JSON)': JSON.stringify(d.cut), 'Pcs Cut': d.pcs, 'Fabric Issued': d.fiss, 'Fabric Returned': d.fret, 'End Bits': d.eb,
+        'Damage Pcs': d.dmg, 'Damage Reason': d.dmgR, 'Actual Cons / pc': act, 'Cons Var %': v == null ? '' : v, 'Flags': flags.join(' '),
+        'Reasons': ((s.reasons ? s.reasons + ' | ' : '') + 'Corrected ' + q.no + ' (' + q.reason + ') approved by ' + who).slice(0, 1500) };
+      Object.keys(upd).forEach(h => sh.getRange(s.row, c(h)).setValue(upd[h]));
+    }
+    const rs = ss.getSheetByName('Requests');
+    rs.getRange(q.row, 9, 1, 4).setValues([[ok ? 'APPROVED' : 'REJECTED', who, new Date(), note]]);
+    ecwLog_(ss, u, (ok ? 'approve ' : 'reject ') + q.type, q.ref, q.no + ' ' + note + (q.type === 'CORR' ? ' old=' + JSON.stringify(q.d.old) : ''));
+    CacheService.getScriptCache().remove('ecw_alarm');
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
