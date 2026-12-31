@@ -11,7 +11,7 @@ const ECW = {
   SECS: ['TS9A', 'TS9B'],   // 31-Dec-2026: two TS9 cutting sections, each with its own login, tables and slip numbers
   CATS: ['After Wash', 'Direct Cut', 'Bitting'],
   ST_HDR: ['Key', 'Unit', 'Buyer', 'Style', 'Colour', 'Fabric', 'Category', 'UOM', 'Approved Cons / pc', 'Order Qty', 'Allowance %', 'GSM', 'Width (cm)',
-           'Opening Cut (e-Cutmax)', 'Active', 'Updated By', 'Updated At', 'Source'],
+           'Opening Cut (e-Cutmax)', 'Active', 'Updated By', 'Updated At', 'Source', 'e-Cutmax (JSON)'],
   SL_HDR: ['Slip No', 'Unit', 'Status', 'Table', 'Category', 'Buyer', 'Style', 'Colour', 'Fabric', 'UOM', 'Style Key', 'Marker No', 'Marker Length (m)', 'Allowance (cm/ply)',
            'Ratio (JSON)', 'Ratio Sum', 'Plies Plan', 'Pcs Plan', 'Fabric Plan', 'Fabric Issued', 'Rolls', 'GSM Actual', 'Width Actual (cm)', 'Issued By', 'Issued At', 'Due At',
            'Plies Actual', 'Lay Length Actual (m)', 'Pcs Cut (JSON)', 'Pcs Cut', 'Fabric Returned', 'End Bits', 'Damage Pcs', 'Damage Reason', 'Actual Cons / pc',
@@ -80,7 +80,7 @@ function ecwStyles_(ss) {
   const sh = ss.getSheetByName('Styles'), n = sh.getLastRow() - 1; if (n < 1) return [];
   return sh.getRange(2, 1, n, ECW.ST_HDR.length).getValues().map((r, i) => ({ row: i + 2, key: String(r[0]), unit: String(r[1]), buyer: String(r[2]), style: String(r[3]), colour: String(r[4]),
     fabric: String(r[5]), category: String(r[6]), uom: String(r[7] || 'm'), cons: ecwN_(r[8]), oq: ecwN_(r[9]), al: r[10] === '' ? 3 : ecwN_(r[10]), gsm: ecwN_(r[11]), width: ecwN_(r[12]),
-    open: ecwN_(r[13]), active: String(r[14] || 'Y').toUpperCase() !== 'N', src: String(r[17] || '') })).filter(x => x.key);
+    open: ecwN_(r[13]), active: String(r[14] || 'Y').toUpperCase() !== 'N', src: String(r[17] || ''), e: (function () { try { return r[18] ? JSON.parse(r[18]) : null; } catch (x) { return null; } })() })).filter(x => x.key);
 }
 function ecwSlipObj_(r, i) {
   const o = {}; ECW.SL_HDR.forEach((h, j) => o[h] = r[j]);
@@ -117,8 +117,13 @@ function ecwMeta_(p) {
   sl.forEach(s => { s.late = ecwLate_(s, now); });
   const mySec = ecwSec_(u, ''), slips = mySec ? sl.filter(s => s.unit === mySec) : sl;
   const rq = ecwReqs_(ss, +p.days || 45), reqs = mySec ? rq.filter(q => q.sec === mySec) : rq;
+  st.forEach(x => { if (!x.e) return; const c = x.e.cuts || [], done = c.filter(k => k.date), plan = c.filter(k => !k.date);
+    x.e = { sizes: x.e.sizes, oqS: x.e.oqS, coqS: x.e.coqS, cutS: x.e.cutS, balS: x.e.balS, pmPct: x.e.pmPct, toq: x.e.toq, cutTot: x.e.cutTot, sdesc: x.e.sdesc, subDesc: x.e.subDesc, tod: x.e.tod, fdesc: x.e.fdesc,
+      book: x.e.book, appr: x.e.appr, act: x.e.act, cutType: x.e.cutType, fileName: x.e.fileName, file: x.e.file, sheet: x.e.sheet, synced: x.e.synced, nCuts: done.length,
+      last: done.slice(-3), plan: plan, maxNo: c.reduce((a, k) => Math.max(a, ecwN_(k.no)), 0), lastEnd: c.reduce((a, k) => Math.max(a, ecwN_(k.end)), 0) }; });
+  let sync = {}; try { sync = JSON.parse(PropertiesService.getScriptProperties().getProperty('ECW_SYNC') || '{}'); } catch (e) {}
   const rqAll = ecwReqs_(ss, 3650); st.forEach(x => { const e = ecwExtraPcs_(rqAll, x.key); if (e) x.extra = e; });
-  return { ok: true, user: { name: u.name || u.email, unit: u.unit || '', ho: ecwIsHo_(u), sec: mySec, op: !!ecwOp_(u) }, secs: ECW.SECS, cfg: cfg, styles: st, used: used, slips: slips, reqs: reqs, now: ecwIso_(new Date()) };
+  return { ok: true, user: { name: u.name || u.email, unit: u.unit || '', ho: ecwIsHo_(u), sec: mySec, op: !!ecwOp_(u) }, secs: ECW.SECS, cfg: cfg, styles: st, used: used, slips: slips, reqs: reqs, sync: sync, now: ecwIso_(new Date()) };
 }
 
 /* ---------- public alarm feed for the HO dashboard (no figures beyond what the alarm needs) ---------- */
@@ -379,6 +384,87 @@ function ecwReqDo_(p) {
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
+/* ---------- 31-Dec-2026: full sync of the TS9 e-Cutmax files (read-only) -> Styles: every buyer / style / colour,
+   size-wise order, cut order, cut till date, balance, marker history (cut No., plies, marker, widths, ratio) and planned cuts ---------- */
+const ECW_FOLDERS = ['1BBI8NKEpSM1Wv8UZWYAj94GxIV1GCQHk', '1aBNSfLw1zSROTYhBPQdLBM1EbxOLz1w0', '1eKc2efVwWke8RtzN-9LBQOAYc1vQ4Ey_'];
+const ECW_MR = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => 'M' + n + '!A1:AE300');
+function ecwTxt_(v) { return String(v == null ? '' : v).trim(); }
+function ecwAfter_(v) { const s = ecwTxt_(v); return s.indexOf(':') > -1 ? s.split(':').slice(1).join(':').trim() : s; }
+function ecwD_(v) {   // e-Cutmax cut date: serial number or text like 18-Dec-26
+  if (v === '' || v == null) return '';
+  if (typeof v === 'number') return Utilities.formatDate(new Date(Math.round((v - 25569) * 864e5)), 'UTC', 'yyyy-MM-dd');
+  const d = new Date(String(v).replace(/-(\d\d)$/, '-20$1')); return isNaN(d) ? String(v) : Utilities.formatDate(d, 'Asia/Kolkata', 'yyyy-MM-dd');
+}
+function ecwParseM_(g) {
+  if (!g || g.length < 15) return null;
+  const R = (r, c) => (g[r] || [])[c], N = (r, c) => ecwN_(R(r, c));
+  const colour = ecwTxt_(R(8, 4)); if (!colour) return null;
+  const sizes = []; for (let c = 15; c <= 28; c++) { const s = ecwTxt_(R(7, c)); if (s) sizes.push([s, c]); }
+  if (!sizes.length) return null;
+  const S = r => { const o = {}; sizes.forEach(([s, c]) => o[s] = N(r, c)); return o; };
+  const catTxt = ecwTxt_(R(7, 4)), cutType = ecwTxt_(R(9, 10));
+  const category = /after\s*wash/i.test(cutType + catTxt) ? 'After Wash' : /bitt/i.test(cutType + catTxt) ? 'Bitting' : 'Direct Cut';
+  const fabric = catTxt.replace(/\((after\s*wash|bitting|direct\s*cut)\)/ig, '').trim() || 'Body';
+  const e = { buyer: ecwAfter_(R(3, 2)), style: ecwAfter_(R(4, 2)).replace(/^#\s*/, ''), colour: colour, fabric: fabric, category: category, cutType: cutType,
+    sdesc: ecwAfter_(R(7, 8)), subDesc: ecwAfter_(R(8, 8)), tod: ecwTxt_(R(9, 4)), fdesc: ecwTxt_(R(10, 4)) || ecwAfter_(R(10, 2)),
+    book: { len: N(5, 5), gsm: N(5, 6), rpt: N(5, 7), w: N(5, 8) }, appr: { len: N(5, 9), gsm: N(5, 10), rpt: N(5, 11), w: N(5, 12) }, act: { len: N(5, 19), gsm: N(5, 21) },
+    oqTot: N(5, 13), pm: N(5, 14), toq: N(5, 15), cutTot: N(5, 17), bal: N(5, 18), pmPct: ecwTxt_(R(9, 13)),
+    sizes: sizes.map(x => x[0]), oqS: S(8), pmS: S(9), coqS: S(10), cutS: S(12), balS: S(13), cuts: [] };
+  for (let r = 15; r < g.length - 2; r += 3) {
+    if (ecwN_(R(r, 1)) !== 1) continue;
+    const no = ecwTxt_(R(r, 2)), plies = N(r, 4); if (!no || !(plies > 0)) continue;
+    const ratio = {}; sizes.forEach(([s, c]) => { const v = N(r, c); if (v) ratio[s] = v; });
+    e.cuts.push({ no: no, lot: ecwTxt_(R(r, 3)) || 'Bulk', plies: plies, ml: N(r, 5), alw: N(r, 6), mw: N(r, 7), fw: N(r, 8), bit: N(r, 9), lp: N(r, 10), wp: N(r, 11), rpt: N(r, 12),
+      date: ecwD_(R(r, 13)), ratio: ratio, qty: N(r + 2, 3), ways: N(r + 2, 4), ll: N(r + 2, 5), reqM: N(r + 2, 6), reqKg: N(r + 2, 8), start: N(r + 2, 10), end: N(r + 2, 11), note: ecwTxt_(R(r, 30)) });
+  }
+  return e;
+}
+function ecwSync(budgetMs, dry) {
+  const t0 = Date.now(), budget = budgetMs || 300000, cutoff = Date.now() - 120 * 864e5, files = [];
+  ECW_FOLDERS.forEach(fid => { let f; try { f = DriveApp.getFolderById(fid); } catch (e) { return; }
+    const it = f.getFilesByType(MimeType.GOOGLE_SHEETS);
+    while (it.hasNext()) { const x = it.next(); if (x.getLastUpdated().getTime() < cutoff || /^\s*master e-cutmax/i.test(x.getName())) continue; files.push({ id: x.getId(), name: x.getName(), mod: x.getLastUpdated().getTime() }); } });
+  files.sort((a, b) => b.mod - a.mod);
+  const lines = {}, errs = []; let read = 0;
+  for (let i = 0; i < files.length; i += 8) {
+    if (Date.now() - t0 > budget) break;
+    const part = files.slice(i, i + 8), got = ecmGet_(part.map(f => f.id), ECW_MR);
+    part.forEach((f, k) => {
+      if (got[k].err) { errs.push(f.name + ': ' + got[k].err); return; } read++;
+      ECW_MR.forEach((rg, m) => { const e = ecwParseM_(got[k][rg]); if (!e) return;
+        e.file = f.id; e.fileName = f.name; e.sheet = 'M' + (m + 1); e.mod = f.mod;
+        const key = ecwKey_({ unit: 'TS9', buyer: e.buyer, style: e.style, colour: e.colour, fabric: e.fabric, category: e.category });
+        if (!lines[key] || lines[key].mod < e.mod) lines[key] = e; });
+    });
+  }
+  if (dry) { const st0 = ecwStyles_(ecwSS_()), by0 = {}; st0.forEach(x => by0[x.key] = 1); const ks = Object.keys(lines), nw = ks.filter(k => !by0[k]);
+    const bc = {}; ks.forEach(k => { const b = lines[k].buyer + ' / ' + lines[k].category; bc[b] = (bc[b] || 0) + 1; });
+    return { files: files.length, read: read, lines: ks.length, match: ks.length - nw.length, newKeys: nw.slice(0, 40), buyers: bc, errs: errs, sample: lines[ks[0]] }; }
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const ss = ecwSS_(), sh = ss.getSheetByName('Styles'), st = ecwStyles_(ss), by = {}; st.forEach(x => by[x.key] = x);
+    const now = new Date(), add = []; let upd = 0;
+    Object.keys(lines).forEach(key => {
+      const e = lines[key], ex = by[key], js = JSON.stringify(Object.assign({}, e, { synced: ecwIso_(now) }));
+      const al = e.oqTot > 0 ? ecwR_((e.toq - e.oqTot) / e.oqTot * 100, 2) : 3;
+      if (ex) {
+        // e-Cutmax is the master for order qty, +/- %, cut till date; approved cons is kept when e-Cutmax has none
+        const cons = e.appr.len > 0 ? e.appr.len : ex.cons;
+        sh.getRange(ex.row, 9, 1, 6).setValues([[cons || '', e.oqTot || ex.oq || '', al, e.appr.gsm || ex.gsm || '', ex.width || '', e.cutTot]]);
+        sh.getRange(ex.row, 19).setValue(js.length < 49000 ? js : JSON.stringify(Object.assign({}, e, { cuts: e.cuts.slice(-40), synced: ecwIso_(now) }))); upd++;
+      } else add.push([key, 'TS9', e.buyer, e.style, e.colour, e.fabric, e.category, 'm', e.appr.len || '', e.oqTot || '', al, e.appr.gsm || '', '', e.cutTot, 'Y', 'e-Cutmax sync', now, 'e-Cutmax', js.slice(0, 49000)]);
+    });
+    if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, ECW.ST_HDR.length).setValues(add);
+    PropertiesService.getScriptProperties().setProperty('ECW_SYNC', JSON.stringify({ at: ecwIso_(now), files: files.length, read: read, lines: Object.keys(lines).length, added: add.length, updated: upd, errs: errs.slice(0, 10) }));
+    ecwLog_(ss, { name: 'e-Cutmax sync' }, 'sync', 'TS9', read + '/' + files.length + ' files, ' + Object.keys(lines).length + ' lines, +' + add.length + ' new, ' + upd + ' updated' + (errs.length ? ', errors ' + errs.length : ''));
+    return { ok: true, files: files.length, read: read, lines: Object.keys(lines).length, added: add.length, updated: upd, errs: errs };
+  } finally { lock.releaseLock(); }
+}
+function ecwSyncNow_(p) {
+  const u = ecwUser_(p); if (!u) return { ok: false, error: 'signin' };
+  return ecwSync(240000);
+}
+function ecwSyncTrigger() { return ecwSync(300000); }   // time trigger (every 30 min): reads the e-Cutmax files, writes only the e-Cutmax Web DB
 function ecwPrinted_(p) {
   const u = ecwUser_(p); if (!u) return { ok: false, error: 'signin' };
   const ss = ecwSS_(), sl = ecwSlips_(ss, 0), s = sl.find(x => x.no === String(p.no || '').trim().toUpperCase()); if (!s) return { ok: false };
