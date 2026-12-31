@@ -88,11 +88,12 @@ canvas{width:100%;height:230px;display:block}
   body{background:#fff!important;color:#000}.hd,.tabs,main,#alm,.ov{display:none!important}
   #printArea{display:block}@page{size:A5 portrait;margin:8mm}
 }
-.slip{font:12px/1.35 Arial,sans-serif;color:#000;border:2px solid #000;padding:8px 10px}
+.slip{-webkit-print-color-adjust:exact;print-color-adjust:exact;font:12px/1.35 Arial,sans-serif;color:#000;border:2px solid #000;padding:8px 10px}
 .slip h1{font:800 16px Arial;margin:0;letter-spacing:.06em}.slip .no{font:900 22px 'Courier New',monospace;letter-spacing:.04em}
 .slip table{border-collapse:collapse;width:100%;font-size:11.5px;margin-top:6px}.slip td,.slip th{border:1px solid #000;padding:4px 5px;color:#000;background:#fff;position:static}
 .slip th{font-size:10px;letter-spacing:.04em;text-transform:uppercase;text-align:left}.slip .bx{height:22px}.slip .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .slip .due{border:2px solid #000;padding:4px 8px;font-weight:900;font-size:13px;margin-top:6px;display:inline-block}
+.slip .tm{display:flex;gap:6px;margin-top:6px}.slip .tm div{border:2px solid #000;padding:3px 8px}.slip .tm span{display:block;font-size:9px;font-weight:800;letter-spacing:.08em}.slip .tm b{font:900 14px 'Courier New',monospace}.slip .tm .rb{background:#000;color:#fff}.slip .tm .rb span{color:#fff}
 .slip .rp{font:900 13px Arial;border:2px dashed #000;padding:2px 6px;display:inline-block;margin-top:4px}
 </style>
 </head>
@@ -221,6 +222,7 @@ canvas{width:100%;height:230px;display:block}
   function T(s) { return s ? new Date(s + '+05:30') : null; }
   function hm(d) { return d ? ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) : '-'; }
   function dd(d) { var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return d ? d.getDate() + '-' + m[d.getMonth()] + ' ' + hm(d) : '-'; }
+  function dfull(d) { var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return d ? ('0' + d.getDate()).slice(-2) + '-' + m[d.getMonth()] + '-' + d.getFullYear() + '  ' + hm(d) : '-'; }
   function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function msg(cls, t) { var e = $('msg'); e.className = 'msg on ' + cls; e.innerHTML = t; window.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(msg.t); msg.t = setTimeout(function () { e.className = 'msg'; }, cls === 'err' ? 15000 : 7000); }
   function cid() { return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -411,11 +413,12 @@ canvas{width:100%;height:230px;display:block}
     var printedBefore = s.prints; s.prints = (s.prints || 0) + 1;
     var sz = Object.keys(s.ratio), url = location.origin + location.pathname + '#r=' + s.no;
     var h = '<div class="slip"><div class="top"><div><h1>TEXPORT · TS9 LAY SLIP</h1><div class="no">' + esc(s.no) + '</div>' + (printedBefore >= 1 ? '<div class="rp">REPRINT ' + (printedBefore + 1) + '</div>' : '') +
-      '<div class="due">RETURN BY ' + dd(T(s.due)) + ' (' + s.pp + ' plies × ' + D.cfg.minPerPly + ' min + ' + D.cfg.cutMin + ' min)</div></div><div id="qr"></div></div>' +
+      '<div class="tm"><div><span>ISSUED ON</span><b>' + dfull(T(s.at)) + '</b></div><div class="rb"><span>RETURN BY</span><b>' + dfull(T(s.due)) + '</b></div></div>' +
+      '<div style="font-size:10px;margin-top:3px">Lay time ' + s.pp + ' plies × ' + D.cfg.minPerPly + ' min + cutting ' + D.cfg.cutMin + ' min = ' + (s.pp * D.cfg.minPerPly + D.cfg.cutMin) + ' min · printed ' + dfull(new Date()) + '</div></div><div id="qr"></div></div>' +
       '<table><tr><th>Table</th><td>' + esc(s.table) + '</td><th>Category</th><td><b>' + esc(s.category) + '</b></td></tr><tr><th>Buyer</th><td>' + esc(s.buyer) + '</td><th>Style</th><td><b>' + esc(s.style) + '</b></td></tr>' +
       '<tr><th>Colour</th><td>' + esc(s.colour) + '</td><th>Fabric</th><td>' + esc(s.fabric) + ' (' + esc(s.uom) + ')</td></tr><tr><th>Marker</th><td>' + esc(s.marker || '-') + '</td><th>Marker length</th><td>' + n2(s.ml) + ' m + ' + n2(s.alw, 1) + ' cm</td></tr>' +
       '<tr><th>Plies</th><td><b>' + s.pp + '</b></td><th>Fabric issued</th><td><b>' + n2(s.fIss) + ' ' + esc(s.uom) + '</b> (plan ' + n2(s.fPlan) + ')</td></tr><tr><th>Rolls</th><td colspan="3">' + esc(s.rolls || '-') + '</td></tr>' +
-      '<tr><th>Issued by</th><td>' + esc(s.by) + '</td><th>Issued at</th><td>' + dd(T(s.at)) + '</td></tr></table>' +
+      '<tr><th>Issued by</th><td>' + esc(s.by) + '</td><th>Issued date / time</th><td><b>' + dfull(T(s.at)) + '</b></td></tr><tr><th>Returned date / time</th><td class="bx"></td><th>Received by (e-Cutmax)</th><td class="bx"></td></tr></table>' +
       '<table><tr><th>Size</th>' + sz.map(function (k) { return '<th style="text-align:center">' + esc(k) + '</th>'; }).join('') + '<th>Total</th></tr>' +
       '<tr><th>Ratio</th>' + sz.map(function (k) { return '<td style="text-align:center">' + s.ratio[k] + '</td>'; }).join('') + '<td>' + s.rs + '</td></tr>' +
       '<tr><th>Plan pcs</th>' + sz.map(function (k) { return '<td style="text-align:center"><b>' + s.ratio[k] * s.pp + '</b></td>'; }).join('') + '<td><b>' + s.pcsPlan + '</b></td></tr>' +
