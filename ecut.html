@@ -54,6 +54,7 @@ select.in option{background:#0d1631;color:var(--iv)}
 .in:focus{border-color:var(--g1);box-shadow:0 0 0 3px rgba(246,215,122,.15)}
 .in.need{border-color:var(--rd);box-shadow:0 0 0 3px rgba(244,63,94,.25);animation:pulse 1.4s infinite}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid rgba(255,255,255,.15);background:var(--gl);color:var(--iv);border-radius:999px;padding:8px 15px;font-weight:800;font-size:12.5px}
+.chip.on:not(.aw):not(.dc):not(.bt){background:rgba(201,161,59,.2);border-color:var(--g1);color:var(--g1)}
 .chip.on.aw{background:rgba(34,211,238,.18);border-color:var(--aw);color:var(--aw)}.chip.on.dc{background:rgba(167,139,250,.18);border-color:var(--dc);color:var(--dc)}.chip.on.bt{background:rgba(244,114,182,.18);border-color:var(--bt);color:var(--bt)}
 .go{height:46px;border:0;border-radius:12px;padding:0 26px;font-weight:900;letter-spacing:.12em;color:#0a0f1f;background:linear-gradient(90deg,var(--g2),var(--g1),#fff1bf,var(--g1),var(--g2));background-size:200% 100%;animation:foil 4s linear infinite;box-shadow:0 8px 24px rgba(212,165,55,.35)}
 .go:disabled{opacity:.5;animation:none}.gh{height:40px;border-radius:10px;border:1px solid var(--bd);background:var(--gl);color:var(--iv);padding:0 14px;font-weight:700}
@@ -83,6 +84,7 @@ canvas{width:100%;height:230px;display:block}
 .ld{padding:40px;text-align:center;color:var(--mu)}.spn{width:34px;height:34px;border-radius:50%;border:3px solid rgba(246,215,122,.2);border-top-color:var(--g1);animation:spin 1s linear infinite;margin:0 auto 10px}@keyframes spin{to{transform:rotate(360deg)}}
 .flag{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:rgba(244,63,94,.2);color:#fecdd3;margin:1px 2px 1px 0}
 /* print lay sheet (A4) */
+.ecx{margin-top:12px;border:1px solid rgba(201,161,59,.35);border-radius:12px;padding:10px 12px;background:rgba(10,20,40,.4)}.ecxh{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:8px}.ecxh b{color:var(--g1)}table.szt2 td,table.szt2 th{padding:5px 8px;font-size:12.5px}table.szt2 tr.bal td{color:var(--g1);font-weight:800}
 .ls{-webkit-print-color-adjust:exact;print-color-adjust:exact;font:9px/1.25 Arial,sans-serif;color:#000;width:196mm}
 .ls .lh{display:flex;align-items:center;gap:10px;background:#0b1f3a;color:#fff;padding:7px 10px;border-bottom:3px solid #c9a13b}
 .ls .lh>div:first-child{flex:1}.ls .lk{font:700 7.5px Arial;letter-spacing:.2em;color:#e7c873}.ls .lt{font:800 17px Georgia,serif;letter-spacing:.04em}.ls .lsub{font-size:9.5px;color:#cbd5e1;margin-top:1px}
@@ -138,13 +140,14 @@ canvas{width:100%;height:230px;display:block}
   <!-- ISSUE -->
   <section class="view" id="v-issue">
     <div class="card"><h3>1 · Category</h3>
-      <div class="chips" id="iCat"><button type="button" class="chip aw on" data-c="After Wash">AFTER WASH</button><button type="button" class="chip dc" data-c="Direct Cut">DIRECT CUT</button><button type="button" class="chip bt" data-c="Bitting">BITTING</button></div></div>
+      <div class="chips" id="iCat"><button type="button" class="chip on" data-c="ALL">ALL BUYERS</button><button type="button" class="chip aw" data-c="After Wash">AFTER WASH</button><button type="button" class="chip dc" data-c="Direct Cut">DIRECT CUT</button><button type="button" class="chip bt" data-c="Bitting">BITTING</button></div></div>
     <div class="card"><h3>2 · Style line</h3>
       <div class="fg">
         <div><label class="f">Buyer</label><select class="in" id="iBuyer"></select></div>
         <div><label class="f">Style</label><select class="in" id="iStyle"></select></div>
         <div><label class="f">Colour · Fabric</label><select class="in" id="iLine"></select></div>
       </div>
+      <label class="mu" style="display:block;margin-top:8px;font-size:12.5px"><input type="checkbox" id="iDone"> Show style lines that are already fully cut</label>
       <div class="info" id="iInfo"></div>
     </div>
     <div class="card"><h3>3 · Marker & lay plan</h3>
@@ -230,7 +233,7 @@ canvas{width:100%;height:230px;display:block}
         <div><label class="f">Active</label><select class="in" id="sAct"><option value="Y">Yes</option><option value="N">No</option></select></div>
       </div><datalist id="dlBuyer"></datalist>
       <div style="margin-top:12px;display:flex;gap:10px"><button class="go" id="sGo" type="button">SAVE STYLE LINE</button><button class="gh" id="sClr" type="button">Clear</button></div></div>
-    <div class="card"><h3>Style lines <span class="mu" id="sCnt" style="letter-spacing:0;text-transform:none"></span></h3>
+    <div class="card"><h3>Style lines <span class="mu" id="sCnt" style="letter-spacing:0;text-transform:none"></span></h3><div class="mu" id="sSync" style="margin:-4px 0 10px"></div>
       <div class="fg"><div><label class="f">Search</label><input class="in" id="sQ" placeholder="buyer, style, colour"></div><div><label class="f">Show</label><select class="in" id="sF"><option value="">All</option><option value="nocons">Missing approved consumption</option><option value="act">Active only</option></select></div></div>
       <div class="tw" style="margin-top:12px" id="sT"></div></div>
   </section>
@@ -252,7 +255,7 @@ canvas{width:100%;height:230px;display:block}
 (function () {
   'use strict';
   var A = window.TSPL_APP, esc = A.esc, $ = function (id) { return document.getElementById(id); };
-  var OP = false, SEC = '', D = null, CAT = 'After Wash', SZ = {}, VIEW = 'dash', SOUND = false, LAST_ALARM = 0, mailSignIn = A.signIn;
+  var OP = false, SEC = '', D = null, CAT = 'ALL', LASTKEY = '', SZ = {}, VIEW = 'dash', SOUND = false, LAST_ALARM = 0, mailSignIn = A.signIn;
   var CATC = { 'After Wash': 'aw', 'Direct Cut': 'dc', 'Bitting': 'bt' }, SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '2-3Y', '3-4Y', '4-5Y', '5-6Y', '6-7Y', '7-8Y', '9-10Y', '11-12Y', '13-14Y'];
   function n0(v) { return v == null || v === '' || isNaN(v) ? '-' : Math.round(v).toLocaleString('en-IN'); }
   function n2(v, d) { return v == null || v === '' || isNaN(v) ? '-' : (+v).toLocaleString('en-IN', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 }); }
@@ -385,7 +388,8 @@ canvas{width:100%;height:230px;display:block}
   document.addEventListener('click', function (e) { var t = e.target.closest('.tb[data-no]'); if (!t) return; if (OP) { go('ret'); openRet(t.dataset.no); } else { go('list'); $('lSt').value = ''; $('lQ').value = t.dataset.no; drawList(); } });
 
   /* ---------- ISSUE ---------- */
-  function lines() { return D.styles.filter(function (s) { return s.active && s.category === CAT; }); }
+  function lineBal(s) { var e = s.e; if (!e || !e.sizes) return 1; var b = 0; e.sizes.forEach(function (z) { b += (+e.coqS[z] || 0) - (+e.cutS[z] || 0); }); return b; }
+  function lines() { var all = $('iDone') && $('iDone').checked; return D.styles.filter(function (s) { return s.active && (CAT === 'ALL' || s.category === CAT) && (all || lineBal(s) > 0 || (s.e && s.e.plan && s.e.plan.length) || (D.used[s.key] && D.used[s.key].open)); }); }
   function opt(list, sel) { return list.map(function (v) { return '<option' + (v === sel ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join(''); }
   function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }).sort(); }
   function fillIssue() {
@@ -393,12 +397,12 @@ canvas{width:100%;height:230px;display:block}
     if (bs.indexOf(b) < 0) b = bs[0] || ''; $('iBuyer').innerHTML = opt(bs, b);
     var st = $('iStyle').value, ss = uniq(L.filter(function (s) { return s.buyer === b; }).map(function (s) { return s.style; })); if (ss.indexOf(st) < 0) st = ss[0] || ''; $('iStyle').innerHTML = opt(ss, st);
     var lk = $('iLine').value, ls = L.filter(function (s) { return s.buyer === b && s.style === st; });
-    $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === lk ? ' selected' : '') + '>' + esc(s.colour + ' · ' + s.fabric) + '</option>'; }).join('');
+    $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === lk ? ' selected' : '') + '>' + esc(s.colour + ' · ' + s.fabric + ' · ' + s.category) + '</option>'; }).join('');
     var tabs = SEC === 'ALL' ? [] : secTables(), busy = {}; D.slips.forEach(function (s) { if (s.status === 'ISSUED') busy[s.table] = s.no; });
     var tv = $('iTable').value; $('iTable').innerHTML = tabs.map(function (t) { return '<option value="' + esc(t) + '"' + (busy[t] ? ' disabled' : '') + (t === tv && !busy[t] ? ' selected' : '') + '>' + esc(t) + (busy[t] ? ' — busy (' + busy[t] + ')' : '') + '</option>'; }).join('');
     if (!$('iAlw').value) $('iAlw').value = D.cfg.allowCm;
     if (!Object.keys(SZ).length) { ['S', 'M', 'L', 'XL'].forEach(function (k) { SZ[k] = ''; }); }
-    drawSz(); info(); prev();
+    applyLine(); drawSz(); info(); prev();
   }
   function cur() { return D && D.SK[$('iLine').value]; }
   function info() {
@@ -408,7 +412,34 @@ canvas{width:100%;height:230px;display:block}
       '<div><span>On tables now</span><b>' + n0(u.open) + '</b></div><div><span>Balance to cut</span><b style="color:' + (bal <= 0 ? 'var(--rd)' : 'var(--ok)') + '">' + n0(bal) + '</b></div>' +
       '<div><span>Approved cons / pc</span><b style="color:' + (m.cons ? 'inherit' : 'var(--rd)') + '">' + (m.cons ? n2(m.cons, 4) + ' ' + m.uom : 'MISSING') + '</b></div>' + (m.gsm ? '<div><span>GSM</span><b>' + m.gsm + '</b></div>' : '') + (m.width ? '<div><span>Width</span><b>' + m.width + ' cm</b></div>' : '');
     $('iFiss').placeholder = 'in ' + m.uom;
+    var e = m.e, h = '';
+    if (e && e.sizes) {
+      var wc = {}, wo = {}; D.ALL.forEach(function (s) { if (s.key !== m.key) return; if (s.status === 'CLOSED') Object.keys(s.cutS || {}).forEach(function (k) { wc[k] = (wc[k] || 0) + (+s.cutS[k] || 0); }); if (s.status === 'ISSUED') Object.keys(s.ratio || {}).forEach(function (k) { wo[k] = (wo[k] || 0) + s.ratio[k] * s.pp; }); });
+      var row = function (lab, f, cls) { var t = 0; return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th>' + lab + '</th>' + e.sizes.map(function (z) { var v = f(z); t += v; return '<td class="r">' + (v ? n0(v) : '-') + '</td>'; }).join('') + '<td class="r"><b>' + n0(t) + '</b></td></tr>'; };
+      h += '<div class="ecx"><div class="ecxh"><b>e-Cutmax · ' + esc(e.fileName || '') + ' · ' + esc(e.sheet || '') + '</b><span class="mu">' + esc(e.sdesc || '') + (e.subDesc && e.subDesc !== 'NA' ? ' · ' + esc(e.subDesc) : '') + (e.tod ? ' · TOD ' + esc(e.tod) : '') + ' · synced ' + esc(dfull(T(e.synced))) + '</span></div>' +
+        '<div class="tw"><table class="szt2"><tr><th>Size</th>' + e.sizes.map(function (z) { return '<th class="r">' + esc(z) + '</th>'; }).join('') + '<th class="r">Total</th></tr>' +
+        row('Colour order', function (z) { return +e.oqS[z] || 0; }) + row('Cut order (+' + esc(+e.pmPct > 0 && +e.pmPct < 1 ? n2(e.pmPct * 100, 1) + '%' : (e.pmPct || '')) + ')', function (z) { return +e.coqS[z] || 0; }) +
+        row('Cut in e-Cutmax', function (z) { return +e.cutS[z] || 0; }) + row('Cut in web', function (z) { return wc[z] || 0; }) + row('On tables', function (z) { return wo[z] || 0; }) +
+        row('Balance', function (z) { return (+e.coqS[z] || 0) - (+e.cutS[z] || 0) - (wc[z] || 0) - (wo[z] || 0); }, 'bal') + '</table></div>' +
+        '<div class="mu" style="margin-top:6px">Booking cons ' + (e.book.len ? n2(e.book.len, 3) + ' m' : '-') + ' · Approved ' + (e.appr.len ? n2(e.appr.len, 3) + ' m' : '-') + (e.appr.gsm ? ' / ' + n2(e.appr.gsm, 3) + ' kg' : '') + ' · Actual ' + (e.act.len ? n2(e.act.len, 3) + ' m' : '-') + (e.act.gsm ? ' / ' + n2(e.act.gsm, 3) + ' kg' : '') + ' · ' + e.nCuts + ' cuts done in e-Cutmax</div>';
+      var cl = (e.last || []).map(function (c) { return '<tr><td><b>' + esc(c.no) + '</b></td><td>' + esc(c.date) + '</td><td>' + esc(c.lot) + '</td><td class="r">' + c.plies + '</td><td class="r">' + n2(c.ml, 3) + '</td><td class="r">' + n2(c.mw, 2) + '</td><td class="r">' + n2(c.fw, 2) + '</td><td>' + Object.keys(c.ratio).map(function (k) { return esc(k) + ':' + c.ratio[k]; }).join(' ') + '</td><td class="r">' + n0(c.qty) + '</td><td></td></tr>'; }).join('') +
+        (e.plan || []).map(function (c, i) { return '<tr style="background:rgba(201,161,59,.12)"><td><b>' + esc(c.no) + '</b></td><td><span class="pill p-am">PLANNED</span></td><td>' + esc(c.lot) + '</td><td class="r">' + c.plies + '</td><td class="r">' + n2(c.ml, 3) + '</td><td class="r">' + n2(c.mw, 2) + '</td><td class="r">' + n2(c.fw, 2) + '</td><td>' + Object.keys(c.ratio).map(function (k) { return esc(k) + ':' + c.ratio[k]; }).join(' ') + '</td><td class="r">' + n0(c.qty) + '</td><td><button class="gh" type="button" data-plan="' + i + '">Use this plan</button></td></tr>'; }).join('');
+      if (cl) h += '<div class="tw" style="margin-top:8px"><table class="szt2"><tr><th>Cut №</th><th>Date</th><th>Lot</th><th class="r">Plies</th><th class="r">Marker m</th><th class="r">M width</th><th class="r">F width</th><th>Ratio</th><th class="r">Cut qty</th><th></th></tr>' + cl + '</table></div>';
+      h += '</div>';
+    } else h = '<div class="mu" style="margin-top:8px">No e-Cutmax marker data for this line yet (new style or not synced).</div>';
+    $('iInfo').insertAdjacentHTML('beforeend', '<div style="grid-column:1/-1">' + h + '</div>');
   }
+  /* fill the lay plan from e-Cutmax when a line is chosen: planned cut if there is one, else the last cut */
+  function applyLine(force, idx) {
+    var m = cur(); if (!m || (!force && m.key === LASTKEY)) return; LASTKEY = m.key;
+    var e = m.e || {}, c = (e.plan && e.plan[idx || 0]) || (e.last && e.last[e.last.length - 1]) || null, isPlan = !!(e.plan && e.plan[idx || 0]);
+    SZ = {}; (e.sizes || ['S', 'M', 'L', 'XL']).forEach(function (z) { SZ[z] = c && c.ratio[z] ? String(c.ratio[z]) : ''; });
+    var set = function (id, v) { if ($(id)) $(id).value = v == null || v === 0 ? '' : v; };
+    set('xCut', isPlan ? c.no : (e.maxNo ? e.maxNo + 1 : '')); set('xSd', e.sdesc || ''); set('xSub', e.subDesc || ''); set('xFd', e.fdesc || ''); set('xTob', e.tod || '');
+    if (c) { set('iMl', c.ml); $('iAlw').value = c.alw != null ? c.alw : D.cfg.allowCm; set('xMw', c.mw); set('xFw', c.fw); set('xBw', c.bit); set('xSh', c.lp ? n2(c.lp * (c.lp < 1 ? 100 : 1), 2) : ''); if ($('xType')) $('xType').value = /sample/i.test(c.lot) ? 'Sample' : /re/i.test(c.lot) ? 'Re-cut' : 'Bulk'; if (isPlan) set('iPlies', c.plies); }
+    if (c && !isPlan) set('iPlies', '');
+  }
+  $('iInfo').addEventListener('click', function (ev) { var b = ev.target.closest('[data-plan]'); if (!b) return; applyLine(true, +b.dataset.plan); drawSz(); info(); prev(); msg('ok', 'Plan of cut ' + esc($('xCut').value) + ' loaded from e-Cutmax. Check plies and fabric issued.'); });
   function drawSz() {
     $('iSz').innerHTML = Object.keys(SZ).map(function (k) { return '<div class="b"><label class="f">' + esc(k) + ' <a href="#" data-del="' + esc(k) + '" title="remove">×</a></label><input class="in" data-sz="' + esc(k) + '" type="number" min="0" value="' + esc(SZ[k]) + '" inputmode="numeric"></div>'; }).join('');
     $('iSzAdd').innerHTML = SIZES.filter(function (s) { return !(s in SZ); }).map(function (s) { return '<button type="button" class="chip" data-add="' + s + '">+ ' + s + '</button>'; }).join('') + '<button type="button" class="chip" data-add="?">+ other</button>';
@@ -431,8 +462,8 @@ canvas{width:100%;height:230px;display:block}
   }
   ['iPlies', 'iMl', 'iAlw', 'iFiss'].forEach(function (id) { $(id).addEventListener('input', prev); });
   $('iCat').onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; CAT = b.dataset.c; [].forEach.call($('iCat').children, function (c) { c.classList.toggle('on', c === b); }); fillIssue(); };
-  $('iBuyer').onchange = $('iStyle').onchange = function () { fillIssue(); };
-  $('iLine').onchange = function () { info(); prev(); };
+  $('iBuyer').onchange = $('iStyle').onchange = $('iDone').onchange = function () { fillIssue(); };
+  $('iLine').onchange = function () { applyLine(); drawSz(); info(); prev(); };
   $('sugBal').onclick = function () { var m = cur(), rs = rsum(); if (!m || !rs) return msg('err', 'Choose the style line and enter the size ratio first'); var u = D.used[m.key] || { cut: 0, open: 0 }, bal = Math.floor(m.oq * (1 + m.al / 100)) + (m.extra || 0) - m.open - u.cut - u.open; $('iPlies').value = Math.max(0, Math.min(400, Math.floor(bal / rs))); prev(); };
   $('sugFab').onclick = function () { var m = cur(), fi = +$('iFiss').value, ml = +$('iMl').value, alw = $('iAlw').value === '' ? D.cfg.allowCm : +$('iAlw').value; if (!m || !fi || !ml) return msg('err', 'Enter marker length and fabric issued first'); if (m.uom === 'kg' && !(m.gsm && m.width)) return msg('err', 'For kg fabric add GSM and width in Style Master to calculate plies'); var per = (ml + alw / 100) * (m.uom === 'kg' ? m.width / 100 * m.gsm / 1000 : 1); $('iPlies').value = Math.max(0, Math.min(400, Math.floor(fi / per))); prev(); };
   function showR(code) { var map = { ISSUE: 'rIssW', GSM: 'rGsmW', WIDTH: 'rWidW', OVERCUT: 'rOvrW' }; if (map[code]) { $(map[code]).classList.add('on'); var i = $(map[code]).querySelector('input'); i.classList.add('need'); i.focus(); } }
@@ -641,6 +672,8 @@ canvas{width:100%;height:230px;display:block}
     if (!D) return; var q = $('sQ').value.trim().toLowerCase(), f = $('sF').value;
     $('dlBuyer').innerHTML = uniq(D.styles.map(function (s) { return s.buyer; })).map(function (b) { return '<option value="' + esc(b) + '">'; }).join('');
     var r = D.styles.filter(function (s) { if (f === 'nocons' && s.cons) return false; if (f === 'act' && !s.active) return false; return !q || [s.buyer, s.style, s.colour, s.fabric].join(' ').toLowerCase().indexOf(q) > -1; });
+    var y = D.sync || {}; $('sSync').innerHTML = 'Order qty, size-wise cut order, cut till date, marker history and planned cuts come automatically from the TS9 e-Cutmax files' + (y.at ? ' · last sync ' + esc(dfull(T(y.at))) + ' · ' + (y.files || 0) + ' files, ' + (y.lines || 0) + ' lines' + (y.pending ? ' · ' + y.pending + ' files pending' : '') : '') + ' <button class="gh" type="button" id="sSyncGo" style="margin-left:8px">Sync now</button>';
+    $('sSyncGo').onclick = function () { var b = this; b.disabled = true; b.textContent = 'Syncing… (up to 4 min)'; A.call({ action: 'ecw_sync' }, function (r) { b.disabled = false; if (r && r.ok) { msg('ok', 'e-Cutmax sync: ' + r.read + ' files read, ' + r.lines + ' lines, ' + r.added + ' new'); load(); } else msg('err', esc((r && r.error) || 'Sync did not finish - try again')); }, 300000); };
     $('sCnt').textContent = '· ' + r.length + ' of ' + D.styles.length + ' · ' + D.styles.filter(function (s) { return !s.cons; }).length + ' missing approved consumption';
     $('sT').innerHTML = '<table><tr><th>Category</th><th>Buyer</th><th>Style</th><th>Colour</th><th>Fabric</th><th class="r">Approved cons</th><th class="r">Order</th><th class="r">Allow %</th><th class="r">e-Cutmax cut</th><th class="r">Web cut</th><th>Source</th><th></th></tr>' +
       r.slice(0, 600).map(function (s) { var u = D.used[s.key] || { cut: 0 }; return '<tr style="' + (s.active ? '' : 'opacity:.5') + '"><td>' + catPill(s.category) + '</td><td>' + esc(s.buyer) + '</td><td><b>' + esc(s.style) + '</b></td><td>' + esc(s.colour) + '</td><td>' + esc(s.fabric) + '</td><td class="r">' + (s.cons ? n2(s.cons, 4) + ' ' + esc(s.uom) : '<span style="color:var(--rd)">missing</span>') + '</td><td class="r">' + n0(s.oq) + '</td><td class="r">' + n2(s.al, 1) + '</td><td class="r">' + n0(s.open) + '</td><td class="r">' + n0(u.cut) + '</td><td class="mu">' + esc(s.src || 'web') + '</td><td><button class="gh" data-ed="' + esc(s.key) + '">Edit</button></td></tr>'; }).join('') + '</table>';
