@@ -93,7 +93,7 @@ canvas{width:100%;height:230px;display:block}
 .slip table{border-collapse:collapse;width:100%;font-size:11.5px;margin-top:6px}.slip td,.slip th{border:1px solid #000;padding:4px 5px;color:#000;background:#fff;position:static}
 .slip th{font-size:10px;letter-spacing:.04em;text-transform:uppercase;text-align:left}.slip .bx{height:22px}.slip .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .slip .due{border:2px solid #000;padding:4px 8px;font-weight:900;font-size:13px;margin-top:6px;display:inline-block}
-.slip .tm{display:flex;gap:6px;margin-top:6px}.slip .tm div{border:2px solid #000;padding:3px 8px}.slip .tm span{display:block;font-size:9px;font-weight:800;letter-spacing:.08em}.slip .tm b{font:900 14px 'Courier New',monospace}.slip .tm .rb{background:#000;color:#fff}.slip .tm .rb span{color:#fff}
+.slip .wr td.bx{height:30px}.slip .tm{display:flex;gap:6px;margin-top:6px}.slip .tm div{border:2px solid #000;padding:3px 8px}.slip .tm span{display:block;font-size:9px;font-weight:800;letter-spacing:.08em}.slip .tm b{font:900 14px 'Courier New',monospace}.slip .tm .rb{background:#000;color:#fff}.slip .tm .rb span{color:#fff}
 .slip .rp{font:900 13px Arial;border:2px dashed #000;padding:2px 6px;display:inline-block;margin-top:4px}
 </style>
 </head>
@@ -423,7 +423,7 @@ canvas{width:100%;height:230px;display:block}
       '<tr><th>Ratio</th>' + sz.map(function (k) { return '<td style="text-align:center">' + s.ratio[k] + '</td>'; }).join('') + '<td>' + s.rs + '</td></tr>' +
       '<tr><th>Plan pcs</th>' + sz.map(function (k) { return '<td style="text-align:center"><b>' + s.ratio[k] * s.pp + '</b></td>'; }).join('') + '<td><b>' + s.pcsPlan + '</b></td></tr>' +
       '<tr><th>Actual cut</th>' + sz.map(function () { return '<td class="bx"></td>'; }).join('') + '<td class="bx"></td></tr></table>' +
-      '<table><tr><th>Actual plies</th><td class="bx"></td><th>Actual lay length (m)</th><td class="bx"></td></tr><tr><th>Fabric returned</th><td class="bx"></td><th>End bits (weigh)</th><td class="bx"></td></tr>' +
+      '<table class="wr"><colgroup><col style="width:24%"><col style="width:26%"><col style="width:24%"><col style="width:26%"></colgroup><tr><th>Actual plies</th><td class="bx"></td><th>Actual lay length (m)</th><td class="bx"></td></tr><tr><th>Fabric returned</th><td class="bx"></td><th>End bits (weigh)</th><td class="bx"></td></tr>' +
       '<tr><th>Damage pcs</th><td class="bx"></td><th>Damage reason</th><td class="bx"></td></tr><tr><th>Layer sign</th><td class="bx"></td><th>Cutter sign</th><td class="bx"></td></tr></table>' +
       '<div style="font-size:10px;margin-top:5px">Return this slip to the e-Cutmax desk by the time above. Late slips raise an alarm on the HO dashboard. Scan the QR to open the return form.</div></div>';
     $('printArea').innerHTML = h;
