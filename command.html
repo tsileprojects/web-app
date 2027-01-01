@@ -114,7 +114,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 <div class="wrap">
 <header>
  <div class="brand"><div class="mark"><b>T</b></div><div><h1>TSPL</h1><small id="brandSub">COMMAND CENTER</small></div></div>
- <nav class="nav glass" id="nav"><a class="on">Overview</a><a data-go="report.html">Production</a><a data-aud="1">Cutting &amp; FCR</a><a data-go="fsrentry.html?view=report" title="Factory Summary Report - all factories, daily">FSR</a><a data-go="fsa.html">Quality</a><a data-go="live.html">Live room</a><a data-go="tv.html">TV</a><a data-go="home.html">Classic</a></nav>
+ <nav class="nav glass" id="nav"><a class="on">Overview</a><a data-go="report.html">Production</a><a data-jump="ecw" title="TS9 lay slips issued / returned / late - live">TS9 Lay Slips</a><a data-aud="1">Cutting &amp; FCR</a><a data-go="fsrentry.html?view=report" title="Factory Summary Report - all factories, daily">FSR</a><a data-go="fsa.html">Quality</a><a data-go="live.html">Live room</a><a data-go="tv.html">TV</a><a data-go="home.html">Classic</a></nav>
  <div class="right"><a class="search glass" id="back" style="width:auto;text-decoration:none;color:#fff;display:none" href="#">&#8592; Dashboard</a><div class="search glass" id="srch">&#8981; Search any program…<kbd>Ctrl K</kbd></div>
  <div class="clock"><b id="clk">--:--:--</b><span id="dte"></span></div><div class="av"><b id="ini">TS</b></div></div>
 </header>
@@ -218,7 +218,7 @@ table.ecRg{width:100%;border-collapse:collapse;font-size:12px}.ecRg th{position:
     if (PARENT) { var a = PARENT.querySelector('.menu-link[data-embed^="' + url.split('?')[0] + '"]'); if (a) { a.click(); return; } }
     location.href = url + (ONLY ? (url.indexOf('?') > -1 ? '&' : '?') + 'unit=' + ONLY : '');
   }
-  document.addEventListener('click', function (e) { var wp = e.target.closest('[data-wip]'); if (wp) { if (ONLY) return; openWip(''); return; } var au = e.target.closest('[data-aud]'); if (au) { if (ONLY) return; openAudit('', '', au.getAttribute('data-aud') === 'awdc' ? 'aw,dc' : au.getAttribute('data-aud') === 'bt' ? 'bt' : ''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
+  document.addEventListener('click', function (e) { var jp = e.target.closest('[data-jump]'); if (jp) { var t = document.getElementById(jp.getAttribute('data-jump')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } var wp = e.target.closest('[data-wip]'); if (wp) { if (ONLY) return; openWip(''); return; } var au = e.target.closest('[data-aud]'); if (au) { if (ONLY) return; openAudit('', '', au.getAttribute('data-aud') === 'awdc' ? 'aw,dc' : au.getAttribute('data-aud') === 'bt' ? 'bt' : ''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
 
   // ---------- header ----------
   try { var u = JSON.parse(localStorage.getItem('tsplUser') || 'null'); if (u && u.name) $('ini').textContent = u.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); } catch (e) {}
