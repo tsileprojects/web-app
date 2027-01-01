@@ -638,9 +638,11 @@ function ecwMigrateKg(dry) {
     const x = s.x || {}, bw = ecwN_(x.bitWt), ll = ecwN_(x.layLen) || (s.ml + (s.alw || 0) / 100), rk = ecwN_(x.reqKg);
     const k = bw > 0 && ll > 0 ? bw / ll : (rk > 0 && s.fPlan > 0 ? rk / s.fPlan : 0);
     if (!(k > 0)) { out.skip.push(s.no + ' (no bit weight on the lay sheet)'); return; }
-    const K = v => ecwR_(ecwN_(v) * k, 2), fPlan = K(s.fPlan), fIss = K(s.fIss), fRet = K(s.fRet), eb = K(s.eb);
+    /* fabric issued that was already typed in kg (close to the lay sheet's Req kg, far from the metre plan) is only re-labelled */
+    const kgAlready = rk > 0 && s.fPlan > 0 && Math.abs(s.fIss - rk) < Math.abs(s.fIss - s.fPlan) * 0.5, kk = kgAlready ? 1 : k;
+    const K = v => ecwR_(ecwN_(v) * kk, 2), fPlan = ecwR_(s.fPlan * k, 2), fIss = K(s.fIss), fRet = K(s.fRet), eb = K(s.eb);
     const m = st.find(y => y.key === s.key) || {}, appr = m.cons || s.appr, act = s.status === 'CLOSED' && s.cut > 0 ? ecwR_((fIss - fRet) / s.cut, 4) : '', v = act && appr > 0 ? ecwR_((act - appr) / appr * 100, 2) : '';
-    out.conv.push(s.no + ': ' + s.fIss + ' m -> ' + fIss + ' kg (x ' + ecwR_(k, 4) + ')' + (act ? ', cons ' + Math.round(act * 1000) + ' g' : ''));
+    out.conv.push(s.no + ': ' + s.fIss + (kgAlready ? ' (already kg)' : ' m') + ' -> ' + fIss + ' kg (x ' + ecwR_(kk, 4) + ', plan ' + s.fPlan + ' m / req ' + rk + ' kg)' + (act ? ', cons ' + Math.round(act * 1000) + ' g' : ''));
     if (dry) return;
     const upd = { 'UOM': 'kg', 'Fabric Plan': fPlan, 'Fabric Issued': fIss };
     if (s.status === 'CLOSED') Object.assign(upd, { 'Fabric Returned': fRet, 'End Bits': eb, 'Actual Cons / pc': act, 'Approved Cons / pc': appr || '', 'Cons Var %': v });
