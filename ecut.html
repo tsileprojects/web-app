@@ -643,7 +643,11 @@ canvas{width:100%;height:230px;display:block}
       if (f.querySelector('#xS input[data-k="' + k.replace(/"/g, '') + '"]')) return; var d = document.createElement('div'); d.className = 'b'; d.innerHTML = '<label class="f">' + esc(k) + ' <span class="pill p-am" style="font-size:9px">added</span></label><input class="in" data-k="' + esc(k) + '" data-r="0" type="number" min="0" value="0">';
       $('xS').appendChild(d); edited[k] = 1; xsz(); var i = d.querySelector('input'); i.focus(); i.select(); rprev(s); msg('ok', 'Size ' + esc(k) + ' added - enter the pieces cut and give the reason when asked'); }; if (edit && s.dmgR) $('xDr').value = s.dmgR;
     f.querySelector('#xS').addEventListener('input', function (e) { if (e.target.dataset.k) edited[e.target.dataset.k] = 1; rprev(s); });
-    $('xP').oninput = function () { var p = Math.max(0, +this.value || 0); [].forEach.call(f.querySelectorAll('#xS input'), function (i) { if (!edited[i.dataset.k]) i.value = p * (+i.dataset.r); }); rprev(s); };
+    /* 01-Jan-2027: plies not laid go back to the fabric store - fabric returned is filled (bit weight or plan per ply) until typed */
+    var perPly = (+(s.x || {}).bitWt || 0) || (s.pp ? s.fPlan / s.pp : 0);
+    $('xR').addEventListener('input', function () { this.dataset.typed = '1'; });
+    $('xP').oninput = function () { var p = Math.max(0, +this.value || 0); [].forEach.call(f.querySelectorAll('#xS input'), function (i) { if (!edited[i.dataset.k]) i.value = p * (+i.dataset.r); });
+      if ($('xR').dataset.typed !== '1' && perPly > 0) $('xR').value = p < s.pp ? Math.round((s.pp - p) * perPly * 100) / 100 : 0; rprev(s); };
     ['xL', 'xR', 'xE', 'xD'].forEach(function (id) { $(id).oninput = function () { rprev(s); }; });
     $('xGo').onclick = function () { doRet(s); };
     $('xPr').onclick = function () { printSlip(s.no); };
@@ -654,7 +658,7 @@ canvas{width:100%;height:230px;display:block}
   function rprev(s) {
     var c = cutObj(), ret = +$('xR').value || 0, eb = +$('xE').value || 0, used = s.fIss - ret, act = c.t ? used / c.t : 0, ck = $('xC') && $('xC').value !== '?' ? $('xC').value : s.key, ap = (D.SK[ck] || {}).cons || s.appr, v = ap && act ? (act - ap) / ap * 100 : null, ebp = s.fIss ? eb / s.fIss * 100 : 0;
     $('xPrev').innerHTML = '<div><span>Pieces cut</span><b>' + n0(c.t) + (c.t !== s.pcsPlan ? ' <span style="color:var(--am);font-size:12px">(slip ' + s.pcsPlan + ')</span>' : '') + '</b></div>' +
-      '<div><span>Fabric used</span><b>' + n2(used) + ' ' + esc(s.uom) + '</b></div><div><span>Actual cons / pc</span><b>' + (act ? cpp(act, s.uom) : '-') + '</b></div>' +
+      '<div><span>Fabric used</span><b>' + n2(used) + ' ' + esc(s.uom) + '</b></div>' + (s.fPlan && s.pcsPlan ? '<div style="' + (act && (act > s.fPlan / s.pcsPlan * 1.15) ? 'border-color:var(--rd)' : '') + '"><span>Plan cons / pc</span><b>' + cpp(s.fPlan / s.pcsPlan, s.uom) + '</b></div>' : '') + '<div><span>Actual cons / pc</span><b>' + (act ? cpp(act, s.uom) : '-') + '</b></div>' +
       '<div style="' + (v != null && v > D.cfg.consAmber ? 'border-color:var(--rd)' : '') + '"><span>vs approved ' + (ap ? cpp(ap, s.uom) : '(missing)') + '</span><b style="color:' + (v == null ? 'inherit' : v > D.cfg.consRed ? 'var(--rd)' : v > D.cfg.consAmber ? 'var(--am)' : 'var(--ok)') + '">' + (v == null ? '-' : (v > 0 ? '+' : '') + n2(v, 1) + '%') + '</b></div>' +
       '<div><span>End bits</span><b style="color:' + (ebp > D.cfg.endBitMax ? 'var(--rd)' : 'var(--ok)') + '">' + n2(ebp, 1) + '%</b></div>';
   }

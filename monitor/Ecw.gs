@@ -263,7 +263,7 @@ function ecwClose_(p) {
       C[k] = v; cut += v;
     }
     if (!cut) return { ok: false, error: 'Enter the pieces cut' };
-    const RF = /^(QTY|RATIO|PLIES|LAYLEN|CONS|CONS-RED|ENDBITS|DAMAGE|OVERCUT|EDITED)$/, RR = /^(Qty |Ratio |Plies |Lay length |Cons \+|End bits |Cut beyond order)/;
+    const RF = /^(QTY|RATIO|PLIES|LAYLEN|CONS|CONS-RED|CONS-PLAN|ENDBITS|DAMAGE|OVERCUT|EDITED)$/, RR = /^(Qty |Ratio |Plies |Lay length |Cons \+|Cons vs plan|End bits |Cut beyond order)/;
     const flags = s.flags ? s.flags.split(' ').filter(Boolean).filter(f => !EDIT || !RF.test(f)) : [], reasons = s.reasons ? (EDIT ? s.reasons.split(' | ').filter(x => x && !RR.test(x)) : [s.reasons]) : [], need = [];
     /* 01-Jan-2027: a size cut above plies x ratio (marker / ratio changed on the table) is allowed with a reason, flagged RATIO */
     const over = KS.filter(k => C[k] > pa * (s.ratio[k] || 0)).map(k => k + ' ' + C[k] + ' vs ' + (pa * (s.ratio[k] || 0)) + (s.ratio[k] ? '' : ' (size not on slip)'));
@@ -277,6 +277,10 @@ function ecwClose_(p) {
     if (fRet + eb > s.fIss) return { ok: false, error: 'Returned fabric + end bits (' + ecwR_(fRet + eb) + ') cannot be more than issued (' + s.fIss + ')' };
     if (p.eb === '' || p.eb == null) return { ok: false, error: 'Weigh / measure the end bits and enter them (0 if none)' };
     const used = s.fIss - fRet, act = ecwR_(used / cut, 4), appr = m.cons || s.appr, v = appr > 0 ? ecwR_((act - appr) / appr * 100, 2) : null;
+    /* 01-Jan-2027: impossible consumption is stopped - compared with the slip's own plan (fabric plan / pieces on slip) */
+    const planC = s.fPlan > 0 && s.pcsPlan > 0 ? s.fPlan / s.pcsPlan : 0, cr = planC ? act / planC : 1, g = x => String(s.uom).toLowerCase() === 'kg' ? Math.round(x * 1000) + ' g' : ecwR_(x, 3) + ' ' + s.uom;
+    if (planC && (cr > 2.5 || cr < 0.4)) return { ok: false, error: 'Consumption ' + g(act) + ' per pc is not possible - plan is ' + g(planC) + ' per pc. Check pieces cut (' + cut + '), plies laid (' + pa + ') and enter the FABRIC RETURNED for plies not laid.', code: 'CONSX' };
+    if (planC && cr > 1.15 && !(v != null && v > cfg.consAmber)) { if (!String(p.rCons || '').trim()) need.push({ f: 'rCons', t: 'Consumption ' + g(act) + ' per pc is ' + Math.round((cr - 1) * 100) + '% above the slip plan ' + g(planC) + ' - enter fabric returned or give the reason' }); else { flags.push('CONS-PLAN'); reasons.push('Cons vs plan +' + Math.round((cr - 1) * 100) + '%: ' + String(p.rCons).trim()); } }
     let so = '';
     if (v != null && v > cfg.consAmber) {
       if (!String(p.rCons || '').trim()) need.push({ f: 'rCons', t: 'Consumption ' + act + ' is ' + v + '% above approved ' + appr + ' - reason needed' + (v > cfg.consRed ? ' (and FM / HO sign-off)' : '') });
@@ -604,7 +608,9 @@ function ecwImportOld_(ss, dry) {
   const rows = out.map(o => {
     const pre = o.sec + '-EC-'; if (seq[pre] == null) seq[pre] = nos.reduce((a, v) => v.indexOf(pre) === 0 ? Math.max(a, +v.slice(pre.length) || 0) : a, 0);
     const no = pre + ('00000' + (++seq[pre])).slice(-5), k = o.k, m = o.m, d = new Date(k.date + 'T12:00:00+05:30'), ll = ecwN_(k.ll) || (ecwN_(k.ml) + ecwN_(k.alw) / 100);
-    const fab = ecwN_(k.reqKg) || (ecwN_(k.bit) * ecwN_(k.plies)), act = fab && o.q ? ecwR_(fab / o.q, 4) : '', v = act && m.cons ? ecwR_((act - m.cons) / m.cons * 100, 2) : '';
+    let fab = ecwN_(k.reqKg) || (ecwN_(k.bit) * ecwN_(k.plies)); const ref = m.cons || ecwN_((o.e.act || {}).gsm);
+    if (fab && o.q && ref && (fab / o.q > ref * 2.5 || fab / o.q < ref * 0.4)) fab = 0;   // sheet row with pieces typed in the ratio (1 ply) - no real fabric figure
+    const act = fab && o.q ? ecwR_(fab / o.q, 4) : '', v = act && m.cons ? ecwR_((act - m.cons) / m.cons * 100, 2) : '';
     const x = JSON.stringify({ cutNo: String(k.no), layType: k.lot || 'Bulk', mWidth: k.mw || '', fWidth: k.fw || '', bitWt: k.bit || '', reqKg: k.reqKg ? ecwR_(k.reqKg, 2) : '', reqM: k.reqM ? ecwR_(k.reqM, 2) : '', layLen: ll ? ecwR_(ll, 3) : '', src: 'e-Cutmax sheet' });
     return [no, o.sec, 'CLOSED', 'old sheet', m.category, m.buyer, m.style, m.colour, m.fabric, 'kg', m.key, String(k.no), ecwN_(k.ml), ecwN_(k.alw), JSON.stringify(k.ratio || {}), Object.keys(k.ratio || {}).reduce((a, z) => a + ecwN_(k.ratio[z]), 0),
       ecwN_(k.plies), o.q, fab ? ecwR_(fab, 2) : '', fab ? ecwR_(fab, 2) : '', '', '', '', 'e-Cutmax sheet', d, d, ecwN_(k.plies), ll || '', JSON.stringify(o.C), o.q, 0, '', 0, '', act, m.cons || '', v,
@@ -614,6 +620,20 @@ function ecwImportOld_(ss, dry) {
   ecwLog_(ss, { name: 'e-Cutmax sheet import' }, 'import', rows.length + ' lays', rows.map(r => r[0] + ' ' + r[6] + ' ' + r[7] + ' cut ' + r[11]).join(', ').slice(0, 3900));
   CacheService.getScriptCache().remove('ecw_alarm');
   return rows.map(r => r[0] + ' · ' + r[6] + ' · ' + r[7] + ' · cut ' + r[11] + ' · ' + r[29] + ' pcs');
+}
+/* 01-Jan-2027 one-off: TS9B-LS-00001 was already in kg (80 plies x 1.05 bit wt = 84) and was converted twice; imported old-sheet lays
+   whose fabric figure is impossible (pieces typed in the ratio, 1 ply) get no fabric / cons. Old values go to the Log. */
+function ecwFixCons1() {
+  const ss = ecwSS_(), sh = ss.getSheetByName('Slips'), c = h => ECW.SL_HDR.indexOf(h) + 1, st = ecwStyles_(ss), out = [];
+  ecwSlips_(ss, 0).forEach(s => {
+    const m = st.find(y => y.key === s.key) || {}, set = {};
+    if (s.no === 'TS9B-LS-00001' && Math.abs(s.fIss - 23.21) < 0.05) { const act = ecwR_(84 / s.cut, 4), ap = m.cons || s.appr; Object.assign(set, { 'Fabric Plan': 84, 'Fabric Issued': 84, 'Actual Cons / pc': act, 'Cons Var %': ap ? ecwR_((act - ap) / ap * 100, 2) : '' }); }
+    if (/-EC-/.test(s.no) && s.act > 0) { const ref = m.cons || ecwN_(((m.e || {}).act || {}).gsm); if (ref && (s.act > ref * 2.5 || s.act < ref * 0.4)) Object.assign(set, { 'Fabric Plan': '', 'Fabric Issued': '', 'Actual Cons / pc': '', 'Cons Var %': '' }); }
+    if (!Object.keys(set).length) return;
+    Object.keys(set).forEach(h => sh.getRange(s.row, c(h)).setValue(set[h]));
+    ecwLog_(ss, { name: 'cons fix' }, 'fix', s.no, JSON.stringify({ old: { fPlan: s.fPlan, fIss: s.fIss, act: s.act, v: s.var }, set: set })); out.push(s.no + ' ' + JSON.stringify(set));
+  });
+  console.log(out.length + ' fixed:\n' + out.join('\n')); return out;
 }
 function ecwImportOldDry() { const r = ecwImportOld_(ecwSS_(), true); console.log(r.length + ' old-sheet lays to bring in:\n' + r.join('\n')); return r; }
 function ecwImportOld() { const lock = LockService.getScriptLock(); lock.waitLock(30000); try { const r = ecwImportOld_(ecwSS_(), false); console.log(r.length + ' imported:\n' + r.join('\n')); return r; } finally { lock.releaseLock(); } }
