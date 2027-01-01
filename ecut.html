@@ -578,7 +578,7 @@ canvas{width:100%;height:230px;display:block}
       '<div><label class="f">Damage reason</label><select class="in" id="xDr"><option value="">-</option><option>Fabric fault</option><option>Shade variation</option><option>Cutting mistake</option><option>Marker error</option><option>Hole / stain</option><option>Other</option></select></div></div>' +
       '<label class="f" style="margin-top:12px">Pieces cut per size (exact count)</label><div class="sz" id="xS">' + sz.map(function (k) { return '<div class="b"><label class="f">' + esc(k) + '</label><input class="in" data-k="' + esc(k) + '" data-r="' + s.ratio[k] + '" type="number" min="0" value="' + s.ratio[k] * s.pp + '"></div>'; }).join('') + '</div>' +
       '<div class="info" id="xPrev"></div>' +
-      ['rQty|Reason · pieces differ from the slip', 'rLl|Reason · lay length above marker + allowance', 'rCons|Reason · consumption above approved', 'rEb|Reason · end bits above limit'].map(function (x) { var p = x.split('|'); return '<div class="rsn" id="' + p[0] + 'W"><label class="f">' + p[1] + '</label><input class="in" id="' + p[0] + '"></div>'; }).join('') +
+      ['rRat|Reason · size cut above plies x ratio (marker / ratio changed)', 'rQty|Reason · pieces differ from the slip', 'rLl|Reason · lay length above marker + allowance', 'rCons|Reason · consumption above approved', 'rEb|Reason · end bits above limit'].map(function (x) { var p = x.split('|'); return '<div class="rsn" id="' + p[0] + 'W"><label class="f">' + p[1] + '</label><input class="in" id="' + p[0] + '"></div>'; }).join('') +
       '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="go" id="xGo" type="button">RETURN & SAVE ACTUALS</button><button class="gh" id="xPr" type="button">Reprint slip</button><button class="gh" id="xCx" type="button">Cancel slip</button></div>';
     var edited = {};
     f.querySelector('#xS').addEventListener('input', function (e) { if (e.target.dataset.k) edited[e.target.dataset.k] = 1; rprev(s); });
@@ -600,7 +600,7 @@ canvas{width:100%;height:230px;display:block}
   function doRet(s) {
     var c = cutObj(), b = $('xGo'); b.disabled = true; b.textContent = 'SAVING…';
     A.call({ action: 'ecw_close', no: s.no, plies: $('xP').value, ll: $('xL').value, fret: $('xR').value, eb: $('xE').value, dmg: $('xD').value, dmgR: $('xDr').value, cut: JSON.stringify(c.o),
-      rQty: $('rQty').value, rLl: $('rLl').value, rCons: $('rCons').value, rEb: $('rEb').value, cid: cid() }, function (r) {
+      rRat: $('rRat').value, rQty: $('rQty').value, rLl: $('rLl').value, rCons: $('rCons').value, rEb: $('rEb').value, cid: cid() }, function (r) {
       b.disabled = false; b.textContent = 'RETURN & SAVE ACTUALS';
       if (!r) return msg('err', 'No connection - not saved. Try again.');
       if (!r.ok) { msg('err', '&#9888; ' + esc(r.error)); (r.need || []).forEach(function (n) { var w = $(n.f + 'W'), i = $(n.f); if (w) w.classList.add('on'); if (i) { i.classList.add('need'); } if (n.f === 'dmgR') $('xDr').classList.add('need'); }); var first = r.need && r.need[0] && $(r.need[0].f); if (first) first.focus(); return; }

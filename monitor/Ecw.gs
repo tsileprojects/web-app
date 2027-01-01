@@ -249,11 +249,13 @@ function ecwClose_(p) {
     const C = {}; let cut = 0;
     for (const k of Object.keys(s.ratio)) {
       const v = Math.round(ecwN_(cs[k])); if (v < 0) return { ok: false, error: 'Negative quantity for ' + k };
-      if (v > pa * s.ratio[k]) return { ok: false, error: 'Size ' + k + ': ' + v + ' pcs is more than plies ' + pa + ' x ratio ' + s.ratio[k] + ' = ' + (pa * s.ratio[k]) };
       C[k] = v; cut += v;
     }
     if (!cut) return { ok: false, error: 'Enter the pieces cut' };
     const flags = s.flags ? s.flags.split(' ').filter(Boolean) : [], reasons = s.reasons ? [s.reasons] : [], need = [];
+    /* 01-Jan-2027: a size cut above plies x ratio (marker / ratio changed on the table) is allowed with a reason, flagged RATIO */
+    const over = Object.keys(s.ratio).filter(k => C[k] > pa * s.ratio[k]).map(k => k + ' ' + C[k] + ' vs ' + (pa * s.ratio[k]));
+    if (over.length) { if (!String(p.rRat || '').trim()) need.push({ f: 'rRat', t: 'Size ' + over.join(', ') + ' (plies x ratio) - reason needed (e.g. marker / ratio changed)' }); else { flags.push('RATIO'); reasons.push('Ratio ' + over.join(', ') + ': ' + String(p.rRat).trim()); } }
     if (cut !== s.pcsPlan) { if (!String(p.rQty || '').trim()) need.push({ f: 'rQty', t: 'Pieces cut ' + cut + ' differ from the slip ' + s.pcsPlan + ' - reason needed' }); else { flags.push('QTY'); reasons.push('Qty ' + cut + ' vs ' + s.pcsPlan + ': ' + String(p.rQty).trim()); } }
     const ll = ecwN_(p.ll); if (!(ll > 0)) return { ok: false, error: 'Enter the actual lay length (m)' };
     if (ll > s.ml + (s.alw + cfg.layTolCm) / 100) { if (!String(p.rLl || '').trim()) need.push({ f: 'rLl', t: 'Lay length ' + ll + ' m is above marker ' + s.ml + ' m + ' + s.alw + ' cm + ' + cfg.layTolCm + ' cm - reason needed' }); else { flags.push('LAYLEN'); reasons.push('Lay length ' + ll + ': ' + String(p.rLl).trim()); } }
