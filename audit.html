@@ -131,6 +131,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   <label class="chk"><input type="checkbox" id="onlyIss"> Only styles with issues</label></span>
   <input id="q" class="inp" type="search" placeholder="Search buyer, style, PO…">
 </div></div>
+<section id="ecw" class="ecwStand" style="display:none"></section>
 <main id="app"><div class="load"><div class="spin"></div>Loading e-Cutmax data…</div></main>
 <div id="dv" role="dialog" aria-modal="true"><div class="pn"><div class="ph"><div><h3 id="dvT"></h3><div class="sub" id="dvS"></div></div><div style="display:flex;gap:8px"><button class="hb" id="dvBk" type="button">&#8249; Back</button><button class="hb" id="dvX" type="button">&#10005; Close</button></div></div><div class="pb" id="dvB"></div></div></div>
 <script src="security.js"></script>
@@ -229,7 +230,12 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     var dc = document.getElementById('dctl'); dc.hidden = F.view !== 'day'; dc.style.display = F.view === 'day' ? 'inline-flex' : 'none'; document.getElementById('ovctl').style.display = F.view === 'day' ? 'none' : 'contents';
     document.getElementById('st').innerHTML = STS.map(function (x) { return '<button type="button" data-s="' + x[0] + '" class="' + (F.st === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
   }
+  /* 01-Jan-2027: TS9 lay slip control (live) shows when TS9 is chosen */
+  var ECWL = false;
+  function ecwShow() { var on = F.fac === 'TS9', h = document.getElementById('ecw'); if (!h) return; h.style.display = on ? '' : 'none';
+    if (on && !ECWL) { ECWL = true; var sc = document.createElement('script'); sc.src = 'ecw-cc.js?v=2'; document.body.appendChild(sc); } }
   function render() {
+    ecwShow();
     bar(); if (F.view === 'day') return renderDay(); if (!D) return;
     var rows = visible();
     var toq = 0, cut = 0, fab = {}, ebT = {}, issS = 0, fl = { over: 0, cons: 0, noapp: 0, nofab: 0, tally: 0, data: 0 }, fcrOk = 0, tallyOk = 0, withFab = 0, vs = [], run = 0, done = 0;

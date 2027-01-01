@@ -39,7 +39,8 @@
   (document.body || document.documentElement).appendChild(tw);
   function hm(s) { var d = new Date(String(s).replace(' ', 'T') + '+05:30'); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function toast(t, d, c) {
-    var f = [].some.call(document.querySelectorAll('iframe'), function (x) { return /command\.html|ecut\.html/.test(x.src || '') && x.offsetParent; }); if (f) return;   // the open Command Center / e-Cutmax shows its own
+    var own = function (doc, dep) { return [].some.call(doc.querySelectorAll('iframe'), function (x) { if (!x.offsetParent) return false; if (/ecut\.html/.test(x.src || '')) return true; try { var d = x.contentDocument, k = d && d.getElementById('ecwK'); if (k && k.offsetParent) return true; return dep < 3 && d ? own(d, dep + 1) : false; } catch (e) { return false; } }); };
+    if (own(document, 0)) return;   // the open e-Cutmax Web / TS9 Lay Slip Control panel shows its own
     var b = document.createElement('div'); b.style.cssText = 'background:linear-gradient(135deg,#0b1f3a,#111a3a);border:1px solid ' + c + ';border-radius:14px;padding:11px 14px;color:#e2e8f0;font:600 12px/1.4 system-ui,Arial,sans-serif;box-shadow:0 16px 44px rgba(0,0,0,.45);cursor:pointer;transition:.5s';
     b.innerHTML = '<b style="display:block;color:' + c + ';font-size:13px">' + esc(t) + '</b>' + esc(d); b.onclick = function () { el.onclick(); }; tw.appendChild(b);
     setTimeout(function () { b.style.opacity = 0; setTimeout(function () { b.remove(); }, 600); }, 10000);

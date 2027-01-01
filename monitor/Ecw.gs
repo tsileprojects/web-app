@@ -501,7 +501,7 @@ function ecwSyncNow_(p) {
 function ecwSyncTrigger() { return ecwSync(300000); }   // time trigger (every 30 min): reads the e-Cutmax files, writes only the e-Cutmax Web DB
 /* ---------- 01-Jan-2027: Command Center feed (display only, like the TS9 TV): lay slips issued / returned / late, no login ---------- */
 function ecwFeed_(p) {
-  const days = Math.max(1, Math.min(31, Math.round(+p.days || 1))), ck = 'ecw_feed_' + days, c = CacheService.getScriptCache(), hit = c.get(ck);
+  const days = Math.max(1, Math.min(31, Math.round(+p.days || 1))), ck = 'ecw_feed2_' + days, c = CacheService.getScriptCache(), hit = c.get(ck);
   if (hit) return JSON.parse(hit);
   const out = { ok: true, days: days, at: ecwIso_(new Date()), slips: [], reqs: 0 };
   try {
@@ -513,7 +513,8 @@ function ecwFeed_(p) {
       out.slips.push({ no: s.no, sec: s.unit, st: s.status, tb: s.table, cat: s.category, buyer: s.buyer, style: s.style, colour: s.colour, fabric: s.fabric, uom: s.uom,
         cutNo: (s.x || {}).cutNo || '', marker: s.marker, ml: s.ml, pp: s.pp, pcs: s.pcsPlan, fPlan: s.fPlan, fIss: s.fIss, by: s.by, at: s.at, due: s.due,
         late: s.status === 'ISSUED' ? Math.max(0, ecwLate_(s, now)) : 0, retLate: s.status === 'CLOSED' && ct && s.due ? Math.max(0, Math.round((ct - new Date(s.due + '+05:30').getTime()) / 60000)) : 0,
-        pa: s.pa, cut: s.cut, fRet: s.fRet, eb: s.eb, dmg: s.dmg, act: s.act, appr: s.appr, v: s.var, flags: s.flags, so: s.so, cBy: s.cBy, cAt: s.cAt, cancel: s.cancel, prints: s.prints });
+        pa: s.pa, cut: s.cut, fRet: s.fRet, eb: s.eb, dmg: s.dmg, act: s.act, appr: s.appr, v: s.var, flags: s.flags, so: s.so, cBy: s.cBy, cAt: s.cAt, cancel: s.cancel, prints: s.prints,
+        alw: s.alw, ratio: s.ratio, cutS: s.cutS, rolls: s.rolls, gsmA: s.gsmA, widA: s.widA, ll: s.ll, dmgR: s.dmgR, reasons: s.reasons, soBy: s.soBy, soAt: s.soAt, rem: s.rem, x: s.x });
     });
     out.reqs = ecwReqs_(ss, 7).filter(q => q.status === 'PENDING').length;
   } catch (e) { out.error = String(e.message || e); }

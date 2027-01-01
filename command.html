@@ -114,7 +114,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
 <div class="wrap">
 <header>
  <div class="brand"><div class="mark"><b>T</b></div><div><h1>TSPL</h1><small id="brandSub">COMMAND CENTER</small></div></div>
- <nav class="nav glass" id="nav"><a class="on">Overview</a><a data-go="report.html">Production</a><a data-jump="ecw" title="TS9 lay slips issued / returned / late - live">TS9 Lay Slips</a><a data-aud="1">Cutting &amp; FCR</a><a data-go="fsrentry.html?view=report" title="Factory Summary Report - all factories, daily">FSR</a><a data-go="fsa.html">Quality</a><a data-go="live.html">Live room</a><a data-go="tv.html">TV</a><a data-go="home.html">Classic</a></nav>
+ <nav class="nav glass" id="nav"><a class="on">Overview</a><a data-go="report.html">Production</a><a data-aud="TS9" title="Cutting &amp; FCR · TS9 – live lay slip control">TS9 Lay Slips</a><a data-aud="1">Cutting &amp; FCR</a><a data-go="fsrentry.html?view=report" title="Factory Summary Report - all factories, daily">FSR</a><a data-go="fsa.html">Quality</a><a data-go="live.html">Live room</a><a data-go="tv.html">TV</a><a data-go="home.html">Classic</a></nav>
  <div class="right"><a class="search glass" id="back" style="width:auto;text-decoration:none;color:#fff;display:none" href="#">&#8592; Dashboard</a><div class="search glass" id="srch">&#8981; Search any program…<kbd>Ctrl K</kbd></div>
  <div class="clock"><b id="clk">--:--:--</b><span id="dte"></span></div><div class="av"><b id="ini">TS</b></div></div>
 </header>
@@ -143,39 +143,7 @@ svg.area{position:absolute;right:0;bottom:0;width:42%;height:80%;opacity:.95}.su
   <div id="chips"><button type="button" class="chip">Which lines are below 50% efficiency today?</button><button type="button" class="chip">Top 5 defects this week</button><button type="button" class="chip">Output vs target by factory this month</button></div>
  </div>
 </section>
-<section class="fcr" id="ecw"><div class="fcrH"><h2>&#9670; TS9 Lay Slip Control &middot; live</h2><small id="ecwS">loading…</small>
- <div class="ecBtns"><span id="ecwRange"><button type="button" data-d="1" class="on">Today</button><button type="button" data-d="7">7 days</button><button type="button" data-d="31">31 days</button></span>
- <button type="button" id="ecwBell">🔔 Desktop alerts</button><button type="button" id="ecwXls">⬇ Excel</button><button type="button" id="ecwPdf">⬇ PDF</button><button type="button" class="btn" id="ecwFull">Open e-Cutmax Web &#8599;</button></div></div>
- <div class="ecKs" id="ecwK"></div>
- <div class="ecG"><div class="glass ecBox"><h3>Cutting tables · live</h3><div id="ecwB"></div></div>
-  <div class="glass ecBox"><h3 class="bad">Late lay slips</h3><div id="ecwL" class="ecScroll"></div></div>
-  <div class="glass ecBox"><h3>Notifications</h3><div id="ecwN" class="ecScroll"></div></div></div>
- <div class="glass ecBox" style="margin-top:12px"><div class="ecRgH"><h3>Lay slip register</h3><small id="ecwCnt"></small><input id="ecwQ" placeholder="Search slip, style, colour, table, user"><select id="ecwSt"><option value="">All</option><option value="ISSUED">On table</option><option value="CLOSED">Returned</option><option value="LATE">Late</option><option value="CANCELLED">Cancelled</option></select></div><div class="ecScroll" style="max-height:520px" id="ecwR"></div></div>
- <div id="ecwToasts"></div></section>
-<style>
-#ecw .ecBtns{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#ecw .ecBtns .btn{margin-left:0}
-#ecw .ecBtns>button:not(.btn),#ecwRange button{border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:var(--gold);border-radius:10px;padding:8px 12px;font-weight:800;font-family:inherit;cursor:pointer;font-size:12px}
-#ecwRange{display:inline-flex;gap:0}#ecwRange button{border-radius:0}#ecwRange button:first-child{border-radius:10px 0 0 10px}#ecwRange button:last-child{border-radius:0 10px 10px 0}#ecwRange button.on{background:var(--gold);color:#0B1120}
-.ecKs{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-bottom:12px}.ecK{padding:12px 14px}.ecK .n{font-size:11px;color:var(--mut)}.ecK .v{font-size:26px;font-weight:900;margin:4px 0 2px;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
-.ecK.ok .v{background:linear-gradient(90deg,#fff,var(--ok));-webkit-background-clip:text;background-clip:text}.ecK.bad .v{background:linear-gradient(90deg,#fff,var(--bad));-webkit-background-clip:text;background-clip:text}.ecK.wa .v{background:linear-gradient(90deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text}
-.ecK.bad{box-shadow:0 0 0 1px rgba(251,113,133,.5),0 0 30px rgba(251,113,133,.25)}.ecK.pulse{animation:ecPulse 1.4s infinite}@keyframes ecPulse{50%{box-shadow:0 0 0 2px rgba(251,113,133,.9),0 0 46px rgba(251,113,133,.55)}}
-.ecG{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:12px}.ecBox{padding:14px 16px}.ecBox h3{margin:0 0 10px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}.ecBox h3.bad{color:var(--bad)}
-.ecScroll{max-height:330px;overflow:auto}.ecSec{margin-bottom:10px}.ecSecH{font-weight:900;letter-spacing:.12em;color:var(--c1);margin-bottom:6px}.ecSecH small{color:var(--mut);letter-spacing:0;font-weight:600;margin-left:6px}
-.ecTbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.ecTb{border:1px solid var(--edge);border-radius:12px;padding:8px 10px;background:rgba(34,211,238,.06)}.ecTb .t{font-weight:900;color:var(--c1)}.ecTb .s{font-weight:800;font-size:12.5px;margin-top:2px}.ecTb .c{font-size:11px;color:var(--mut)}.ecTb .m{font-weight:900;margin:4px 0 2px;font-variant-numeric:tabular-nums;color:var(--ok)}
-.ecTb.soon{border-color:rgba(251,191,36,.6)}.ecTb.soon .m{color:var(--gold)}.ecTb.l1,.ecTb.l2,.ecTb.l3{border-color:rgba(251,113,133,.7);background:rgba(251,113,133,.12)}.ecTb.l1 .m,.ecTb.l2 .m,.ecTb.l3 .m{color:var(--bad)}.ecTb.l3{animation:ecPulse 1.2s infinite}
-.ecLt{border-left:4px solid var(--bad);background:rgba(251,113,133,.08);border-radius:8px;padding:8px 10px;margin-bottom:7px;font-size:12.5px}.ecLt.l3{animation:ecPulse 1.2s infinite}.ecLt span,.ecLt em{display:block;font-size:11.5px;color:var(--mut);font-style:normal}.ecLt em{color:var(--bad);font-weight:700}
-.ecN{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--edge);font-size:12.5px}.ecN i{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:none;background:var(--c1)}.ecN.ret i{background:var(--ok)}.ecN.late i{background:var(--bad);box-shadow:0 0 10px var(--bad)}.ecN.can i{background:var(--mut)}
-.ecN div{flex:1}.ecN span{display:block;color:var(--mut);font-size:11.5px}.ecN em{font-style:normal;color:var(--mut);font-size:11px}
-.ecRgH{display:flex;gap:10px;align-items:center;margin-bottom:8px}.ecRgH h3{margin:0}.ecRgH small{color:var(--mut)}.ecRgH input,.ecRgH select{background:rgba(2,6,23,.6);border:1px solid var(--edge);color:var(--txt);border-radius:10px;padding:8px 10px;font-family:inherit}.ecRgH input{margin-left:auto;width:300px}
-table.ecRg{width:100%;border-collapse:collapse;font-size:12px}.ecRg th{position:sticky;top:0;background:#0b1430;color:var(--gold);text-align:left;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:7px 8px}.ecRg td{padding:7px 8px;border-bottom:1px solid var(--edge);vertical-align:top}.ecRg .r{text-align:right}.ecRg small{color:var(--mut)}
-.ecP{display:inline-block;border-radius:6px;padding:2px 7px;font-weight:800;font-size:10.5px;background:rgba(148,163,184,.15)}.ecP.ok{background:rgba(52,211,153,.15);color:var(--ok)}.ecP.wa{background:rgba(251,191,36,.15);color:var(--gold)}.ecP.bad{background:rgba(251,113,133,.18);color:var(--bad)}
-.ecEmpty{color:var(--mut);padding:10px;text-align:center}.ecLive{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:ecPulse 1.6s infinite;margin-right:4px}
-#ecwToasts{position:fixed;right:18px;top:18px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:380px}
-.ecT{background:linear-gradient(135deg,#0b1f3a,#111a3a);border:1px solid rgba(251,191,36,.55);border-radius:14px;padding:12px 14px;box-shadow:0 18px 50px rgba(0,0,0,.55);animation:ecIn .45s ease;transition:.5s}.ecT b{display:block;color:var(--gold)}.ecT span{font-size:12px;color:var(--txt)}
-.ecT.late{border-color:rgba(251,113,133,.8)}.ecT.late b{color:var(--bad)}.ecT.ret{border-color:rgba(52,211,153,.7)}.ecT.ret b{color:var(--ok)}.ecT.out{opacity:0;transform:translateX(40px)}@keyframes ecIn{from{opacity:0;transform:translateX(60px)}}
-@media(max-width:1300px){.ecKs{grid-template-columns:repeat(4,1fr)}.ecG{grid-template-columns:1fr}}
-</style>
-<script src="ecw-cc.js?v=1"></script>
+
 <section class="fcr" id="fcr"><div class="fcrH"><h2>&#9670; e-Cutmax &amp; FCR</h2><small id="fcrS">Fabric Consumption Reconciliation · loading…</small><button type="button" class="btn" id="fcrOpen">Open full FCR audit &#8599;</button></div>
  <div class="fk" id="fcrK"><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div><div class="glass sk" style="height:96px"></div></div>
  <div class="fr2"><div class="glass pan"><h2>&#9670; FCR · factory summary <small>last 30 days · click a factory to open its FCR</small></h2><div style="overflow:auto"><table class="tb" id="fcrF"></table></div></div>
@@ -218,7 +186,7 @@ table.ecRg{width:100%;border-collapse:collapse;font-size:12px}.ecRg th{position:
     if (PARENT) { var a = PARENT.querySelector('.menu-link[data-embed^="' + url.split('?')[0] + '"]'); if (a) { a.click(); return; } }
     location.href = url + (ONLY ? (url.indexOf('?') > -1 ? '&' : '?') + 'unit=' + ONLY : '');
   }
-  document.addEventListener('click', function (e) { var jp = e.target.closest('[data-jump]'); if (jp) { var t = document.getElementById(jp.getAttribute('data-jump')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } var wp = e.target.closest('[data-wip]'); if (wp) { if (ONLY) return; openWip(''); return; } var au = e.target.closest('[data-aud]'); if (au) { if (ONLY) return; openAudit('', '', au.getAttribute('data-aud') === 'awdc' ? 'aw,dc' : au.getAttribute('data-aud') === 'bt' ? 'bt' : ''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
+  document.addEventListener('click', function (e) { var jp = e.target.closest('[data-jump]'); if (jp) { var t = document.getElementById(jp.getAttribute('data-jump')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } var wp = e.target.closest('[data-wip]'); if (wp) { if (ONLY) return; openWip(''); return; } var au = e.target.closest('[data-aud]'); if (au) { if (ONLY) return; if (au.getAttribute('data-aud') === 'TS9') { openAudit('TS9'); return; } openAudit('', '', au.getAttribute('data-aud') === 'awdc' ? 'aw,dc' : au.getAttribute('data-aud') === 'bt' ? 'bt' : ''); return; } var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
 
   // ---------- header ----------
   try { var u = JSON.parse(localStorage.getItem('tsplUser') || 'null'); if (u && u.name) $('ini').textContent = u.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); } catch (e) {}
@@ -464,6 +432,6 @@ table.ecRg{width:100%;border-collapse:collapse;font-size:12px}.ecRg th{position:
 })();
 </script>
 <script>(function(){var t=Math.floor(Date.now()/3e5);['appin.js','dl.js'].forEach(function(f){var s=document.createElement('script');s.src=f+'?t='+t;document.body.appendChild(s);});})();</script>
-<script src="ecut-alarm.js?v=3"></script>
+<script src="ecut-alarm.js?v=4"></script>
 </body>
 </html>
