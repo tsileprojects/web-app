@@ -193,7 +193,7 @@ function ecwIssue_(p) {
     let fPlan = 0; const lenM = pp * (ml + alw / 100);
     /* 01-Jan-2027: knit fabric in kg like the e-Cutmax lay sheet - Req kg = plies x bit weight (kg per ply) */
     let bw = 0, rk = 0; try { const xx = JSON.parse(p.x || '{}'); bw = ecwN_(xx.bitWt); rk = ecwN_(xx.reqKg); } catch (e) {}
-    if (m.uom === 'kg') { if (bw > 0) fPlan = pp * bw; else if (m.gsm > 20 && m.width > 0) fPlan = lenM * (m.width / 100) * m.gsm / 1000; else if (rk > 0) fPlan = rk; } else if (m.uom === 'pcs') fPlan = pcs; else fPlan = lenM;
+    if (m.uom === 'kg') { if (rk > 0) fPlan = rk; else if (bw > 0) fPlan = pp * bw; else if (m.gsm > 20 && m.width > 0) fPlan = lenM * (m.width / 100) * m.gsm / 1000; } else if (m.uom === 'pcs') fPlan = pcs; else fPlan = lenM;
     fPlan = ecwR_(fPlan, 2);
     const fIss = ecwN_(p.fiss); if (!(fIss > 0)) return { ok: false, error: 'Enter the fabric issued to this lay (' + m.uom + ')' };
     if (fPlan > 0 && fIss > fPlan * (1 + cfg.issueTol / 100)) {
@@ -636,7 +636,7 @@ function ecwMigrateKg(dry) {
   sl.forEach(s => {
     if (String(s.uom).toLowerCase() === 'kg' || !/^TS9/i.test(s.unit)) return;
     const x = s.x || {}, bw = ecwN_(x.bitWt), ll = ecwN_(x.layLen) || (s.ml + (s.alw || 0) / 100), rk = ecwN_(x.reqKg);
-    const k = bw > 0 && ll > 0 ? bw / ll : (rk > 0 && s.fPlan > 0 ? rk / s.fPlan : 0);
+    const k = rk > 0 && s.fPlan > 0 ? rk / s.fPlan : (bw > 0 && ll > 0 ? bw / ll : 0);   // lay sheet Req kg first, else bit weight per metre
     if (!(k > 0)) { out.skip.push(s.no + ' (no bit weight on the lay sheet)'); return; }
     /* fabric issued that was already typed in kg (close to the lay sheet's Req kg, far from the metre plan) is only re-labelled */
     const kgAlready = rk > 0 && s.fPlan > 0 && Math.abs(s.fIss - rk) < Math.abs(s.fIss - s.fPlan) * 0.5, kk = kgAlready ? 1 : k;
