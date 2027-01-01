@@ -416,7 +416,7 @@ function ecwParseM_(g) {
   }
   return e;
 }
-function ecwSync(budgetMs, dry) {
+function ecwSync(budgetMs, dry, all) {
   const t0 = Date.now(), budget = budgetMs || 300000, cutoff = Date.now() - 120 * 864e5, files = [];
   ECW_FOLDERS.forEach(fid => { let f; try { f = DriveApp.getFolderById(fid); } catch (e) { return; }
     const it = f.getFilesByType(MimeType.GOOGLE_SHEETS);
@@ -424,7 +424,7 @@ function ecwSync(budgetMs, dry) {
   files.sort((a, b) => b.mod - a.mod);
   // incremental: a file is read again only when it changed after its last sync (Sheets API allows ~60 reads a minute)
   const known = {}; ecwStyles_(ecwSS_()).forEach(x => { if (x.e && x.e.file) known[x.e.file] = Math.min(known[x.e.file] || 9e15, x.e.mod || 0); });
-  const todo = files.filter(f => !(known[f.id] >= f.mod));
+  const todo = all ? files : files.filter(f => !(known[f.id] >= f.mod));
   const lines = {}, errs = []; let read = 0, skipped = files.length - todo.length;
   for (let i = 0; i < todo.length; i += 8) {
     if (Date.now() - t0 > budget) break;
@@ -546,3 +546,5 @@ function ecwSeedTs9() {
   ecwLog_(ss, { name: 'import' }, 'seed', 'TS9', add.length + ' style lines from e-Cutmax');
   Logger.log('DB ' + ss.getUrl() + ' | imported ' + add.length + ' TS9 style lines (of ' + Object.keys(L).length + ')');
 }
+
+function ecwSyncFull() { return ecwSync(330000, false, true); }   // run once by hand: re-reads every e-Cutmax file (adds lines of duplicate M sheets)
