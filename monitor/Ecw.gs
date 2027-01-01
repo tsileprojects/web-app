@@ -567,4 +567,37 @@ function ecwSeedTs9() {
   Logger.log('DB ' + ss.getUrl() + ' | imported ' + add.length + ' TS9 style lines (of ' + Object.keys(L).length + ')');
 }
 
+/* ---------- 01-Jan-2027: PRODUCTION REPORT - TS9 cutting from the e-Cutmax files (cut rows of the M sheets, read-only),
+   VG / style / colour / size wise for any date or date range. sync=1 first pulls the e-Cutmax files changed since the last sync ---------- */
+function ecwVgMap_() {
+  const c = CacheService.getScriptCache(), h = c.get('ecw_vgmap'); if (h) { try { return JSON.parse(h); } catch (e) {} }
+  const ix = ecmLoadIndex_(), m = {}; Object.keys(ix.files || {}).forEach(id => { const v = ix.files[id]; if (v && v.vg) m[id] = String(v.vg).trim(); });
+  try { c.put('ecw_vgmap', JSON.stringify(m), 900); } catch (e) {}
+  return m;
+}
+function ecwProd_(p) {
+  const u = ecwUser_(p); if (!u) return { ok: false, error: 'signin' };
+  const re = /^\d{4}-\d\d-\d\d$/, today = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
+  let from = re.test(String(p.from)) ? String(p.from) : today, to = re.test(String(p.to)) ? String(p.to) : from; if (to < from) { const t = from; from = to; to = t; }
+  const props = PropertiesService.getScriptProperties(); let last = {}; try { last = JSON.parse(props.getProperty('ECW_SYNC') || '{}'); } catch (e) {}
+  let sy = null;
+  if (String(p.sync) === '1') {
+    const age = last.at ? Date.now() - new Date(last.at + '+05:30').getTime() : 9e9;
+    if (age > 3 * 60000) { try { sy = ecwSync(20000); } catch (e) { sy = { ok: false, error: String(e && e.message || e) }; } try { last = JSON.parse(props.getProperty('ECW_SYNC') || '{}'); } catch (e) {} }
+    else sy = { ok: true, fresh: true };
+  }
+  const st = ecwStyles_(ecwSS_()), vg = ecwVgMap_(), lines = [];
+  st.forEach(x => {
+    const e = x.e; if (!e || !e.cuts || String(x.unit).indexOf('TS9') !== 0) return;
+    const S = {}, D = {}; let pcs = 0, plies = 0, lays = 0, lastD = '', minNo = 9e9;
+    e.cuts.forEach(k => { const no = ecwN_(k.no); if (no && no < minNo) minNo = no; if (k.date && k.date > lastD) lastD = k.date;
+      if (!k.date || k.date < from || k.date > to) return;
+      let q = 0; Object.keys(k.ratio || {}).forEach(s => { const v = Math.round(ecwN_(k.ratio[s]) * ecwN_(k.plies)); if (v) { S[s] = (S[s] || 0) + v; q += v; } });
+      if (!q) return; pcs += q; plies += ecwN_(k.plies); lays++; D[k.date] = (D[k.date] || 0) + q; });
+    if (!pcs && String(p.all) !== '1') return;
+    lines.push({ key: x.key, vg: vg[e.file] || '', buyer: x.buyer, style: x.style, colour: x.colour, fabric: x.fabric, cat: x.category, sizes: e.sizes || [], S: S, pcs: pcs, plies: plies, lays: lays, d: D,
+      oq: e.oqTot || x.oq || 0, toq: e.toq || 0, oqS: e.oqS || {}, coqS: e.coqS || {}, cutS: e.cutS || {}, cutTot: e.cutTot || 0, last: lastD, file: e.fileName || '', sheet: e.sheet || '', part: minNo > 1 && minNo < 9e9 && e.cuts.length >= 40 });
+  });
+  return { ok: true, from: from, to: to, today: today, lines: lines, sync: last, synced: sy, at: ecwIso_(new Date()) };
+}
 function ecwSyncFull() { return ecwSync(330000, false, true); }   // run once by hand: re-reads every e-Cutmax file (adds lines of duplicate M sheets)
