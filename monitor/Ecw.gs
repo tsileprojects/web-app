@@ -248,7 +248,8 @@ function ecwClose_(p) {
     const pa = Math.round(ecwN_(p.plies)); if (!(pa >= 1)) return { ok: false, error: 'Enter the plies actually laid' };
     let cs; try { cs = JSON.parse(p.cut || '{}'); } catch (e) { return { ok: false, error: 'Bad size quantities' }; }
     const C = {}; let cut = 0;
-    for (const k of Object.keys(s.ratio)) {
+    const KS = Object.keys(s.ratio); Object.keys(cs || {}).forEach(k => { k = String(k).trim().toUpperCase().slice(0, 12); if (k && KS.indexOf(k) < 0 && Math.round(ecwN_(cs[k])) > 0) KS.push(k); });   // 01-Jan-2027: sizes cut that were not on the slip
+    for (const k of KS) {
       const v = Math.round(ecwN_(cs[k])); if (v < 0) return { ok: false, error: 'Negative quantity for ' + k };
       C[k] = v; cut += v;
     }
@@ -256,7 +257,7 @@ function ecwClose_(p) {
     const RF = /^(QTY|RATIO|PLIES|LAYLEN|CONS|CONS-RED|ENDBITS|DAMAGE|OVERCUT|EDITED)$/, RR = /^(Qty |Ratio |Plies |Lay length |Cons \+|End bits |Cut beyond order)/;
     const flags = s.flags ? s.flags.split(' ').filter(Boolean).filter(f => !EDIT || !RF.test(f)) : [], reasons = s.reasons ? (EDIT ? s.reasons.split(' | ').filter(x => x && !RR.test(x)) : [s.reasons]) : [], need = [];
     /* 01-Jan-2027: a size cut above plies x ratio (marker / ratio changed on the table) is allowed with a reason, flagged RATIO */
-    const over = Object.keys(s.ratio).filter(k => C[k] > pa * s.ratio[k]).map(k => k + ' ' + C[k] + ' vs ' + (pa * s.ratio[k]));
+    const over = KS.filter(k => C[k] > pa * (s.ratio[k] || 0)).map(k => k + ' ' + C[k] + ' vs ' + (pa * (s.ratio[k] || 0)) + (s.ratio[k] ? '' : ' (size not on slip)'));
     if (pa > s.pp) { if (!String(p.rRat || '').trim()) need.push({ f: 'rRat', t: 'Plies laid ' + pa + ' are more than the slip ' + s.pp + ' - reason needed' }); else { flags.push('PLIES'); reasons.push('Plies ' + pa + ' vs ' + s.pp + ': ' + String(p.rRat).trim()); } }
     if (over.length) { if (!String(p.rRat || '').trim()) need.push({ f: 'rRat', t: 'Size ' + over.join(', ') + ' (plies x ratio) - reason needed (e.g. marker / ratio changed)' }); else { flags.push('RATIO'); reasons.push('Ratio ' + over.join(', ') + ': ' + String(p.rRat).trim()); } }
     if (cut !== s.pcsPlan) { if (!String(p.rQty || '').trim()) need.push({ f: 'rQty', t: 'Pieces cut ' + cut + ' differ from the slip ' + s.pcsPlan + ' - reason needed' }); else { flags.push('QTY'); reasons.push('Qty ' + cut + ' vs ' + s.pcsPlan + ': ' + String(p.rQty).trim()); } }
@@ -340,7 +341,7 @@ function ecwReq_(p) {
       let n; try { n = JSON.parse(p.d || '{}'); } catch (e) { return { ok: false, error: 'Bad correction data' }; }
       const pa = Math.round(ecwN_(n.plies)); if (!(pa >= 1 && pa <= s.pp)) return { ok: false, error: 'Plies must be 1 to ' + s.pp };
       const C = {}; let cut = 0;
-      for (const k of Object.keys(s.ratio)) { const v = Math.round(ecwN_((n.cut || {})[k])); if (v < 0 || v > pa * s.ratio[k]) return { ok: false, error: 'Size ' + k + ' must be 0 to ' + (pa * s.ratio[k]) }; C[k] = v; cut += v; }
+      const KS2 = Object.keys(s.ratio); Object.keys(n.cut || {}).forEach(k => { if (KS2.indexOf(k) < 0) KS2.push(k); }); for (const k of KS2) { const v = Math.round(ecwN_((n.cut || {})[k])); if (v < 0) return { ok: false, error: 'Size ' + k + ' cannot be negative' }; C[k] = v; cut += v; }
       if (!cut) return { ok: false, error: 'Enter the pieces cut' };
       const ll = ecwN_(n.ll), fIss = n.fiss === '' || n.fiss == null ? s.fIss : ecwN_(n.fiss), fRet = ecwN_(n.fret), eb = ecwN_(n.eb), dmg = Math.round(ecwN_(n.dmg));
       if (!(ll > 0) || !(fIss > 0) || fRet < 0 || eb < 0 || dmg < 0) return { ok: false, error: 'Check lay length, fabric and end bits' };

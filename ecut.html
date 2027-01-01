@@ -569,7 +569,7 @@ canvas{width:100%;height:230px;display:block}
     edit = !!edit && s.status === 'CLOSED';
     if (s.status !== 'ISSUED' && !edit) { if (s.status === 'CLOSED' && OP) { openRet(no, true); return; } msg('err', 'Lay slip ' + esc(no) + ' is already ' + esc(s.status.toLowerCase())); return; }
     EDIT = edit;
-    var sz = Object.keys(s.ratio), l = late(s);
+    var sz = Object.keys(s.ratio), l = late(s); if (edit) Object.keys(s.cutS || {}).forEach(function (k) { if (sz.indexOf(k) < 0 && +s.cutS[k]) sz.push(k); });
     f.hidden = false;
     f.innerHTML = '<h3>' + (edit ? 'Edit returned lay slip ' : 'Return lay slip ') + esc(s.no) + ' ' + (edit ? '<span class="pill p-am">RETURNED ' + esc(String(s.cAt || '').replace('T', ' ').slice(0, 16)) + ' · change the figures and save</span> ' : '') + (l && !edit ? '<span class="pill p-rd">LATE ' + l + ' MIN</span>' : '') + '</h3>' +
       '<div class="info"><div><span>Table</span><b>' + esc(s.table) + '</b></div><div><span>Category</span><b>' + esc(s.category) + '</b></div><div><span>Style</span><b>' + esc(s.style) + '</b></div><div><span>Colour</span><b>' + esc(s.colour) + '</b></div>' +
@@ -580,11 +580,19 @@ canvas{width:100%;height:230px;display:block}
       '<div><label class="f">End bits (' + esc(s.uom) + ') — weigh</label><input class="in" id="xE" type="number" step="0.01" placeholder="required"' + (edit ? ' value="' + s.eb + '"' : '') + '></div>' +
       '<div><label class="f">Damage pcs</label><input class="in" id="xD" type="number" min="0" value="' + (edit ? s.dmg : 0) + '"></div>' +
       '<div><label class="f">Damage reason</label><select class="in" id="xDr"><option value="">-</option><option>Fabric fault</option><option>Shade variation</option><option>Cutting mistake</option><option>Marker error</option><option>Hole / stain</option><option>Other</option></select></div></div>' +
-      '<label class="f" style="margin-top:12px">Pieces cut per size (exact count)</label><div class="sz" id="xS">' + sz.map(function (k) { return '<div class="b"><label class="f">' + esc(k) + '</label><input class="in" data-k="' + esc(k) + '" data-r="' + s.ratio[k] + '" type="number" min="0" value="' + (edit ? (+(s.cutS || {})[k] || 0) : s.ratio[k] * s.pp) + '"></div>'; }).join('') + '</div>' +
+      '<label class="f" style="margin-top:12px">Pieces cut per size (exact count)</label><div class="sz" id="xS">' + sz.map(function (k) { return '<div class="b"><label class="f">' + esc(k) + '</label><input class="in" data-k="' + esc(k) + '" data-r="' + (s.ratio[k] || 0) + '" type="number" min="0" value="' + (edit ? (+(s.cutS || {})[k] || 0) : (s.ratio[k] || 0) * s.pp) + '"></div>'; }).join('') + '</div>' +
+      '<div class="chips" id="xSadd" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="mu" style="font-size:12px">Cut a size that is not on the slip? Add it:</span></div>' +
       '<div class="info" id="xPrev"></div>' +
       ['rRat|Reason · plies / size qty above the slip (marker / ratio changed)', 'rQty|Reason · pieces differ from the slip', 'rLl|Reason · lay length above marker + allowance', 'rCons|Reason · consumption above approved', 'rEb|Reason · end bits above limit'].map(function (x) { var p = x.split('|'); return '<div class="rsn" id="' + p[0] + 'W"><label class="f">' + p[1] + '</label><input class="in" id="' + p[0] + '"></div>'; }).join('') +
       '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="go" id="xGo" type="button">' + (edit ? 'SAVE CHANGES' : 'RETURN & SAVE ACTUALS') + '</button><button class="gh" id="xPr" type="button">Reprint slip</button>' + (edit ? '' : '<button class="gh" id="xCx" type="button">Cancel slip</button>') + '</div>';
-    var edited = {}; if (edit) sz.forEach(function (k) { edited[k] = 1; }); if (edit && s.dmgR) $('xDr').value = s.dmgR;
+    var edited = {}; if (edit) sz.forEach(function (k) { edited[k] = 1; });
+    /* 01-Jan-2027: add a size that was cut but is not on the slip (needs a reason - saved with the RATIO flag) */
+    var xsz = function () { var have = [].map.call(f.querySelectorAll('#xS input'), function (i) { return i.dataset.k; }), st = (D.SK[s.key] || {}).e, opts = ((st && st.sizes) || []).concat(SIZES).filter(function (z, i, a) { return z && a.indexOf(z) === i && have.indexOf(z) < 0; });
+      $('xSadd').innerHTML = '<span class="mu" style="font-size:12px">Cut a size that is not on the slip? Add it:</span>' + opts.slice(0, 14).map(function (z) { return '<button type="button" class="chip" data-xadd="' + esc(z) + '">+ ' + esc(z) + '</button>'; }).join('') + '<button type="button" class="chip" data-xadd="?">+ other</button>'; };
+    xsz();
+    $('xSadd').onclick = function (e) { var b = e.target.closest('[data-xadd]'); if (!b) return; var k = b.dataset.xadd; if (k === '?') { k = (prompt('Size name') || '').trim().toUpperCase(); if (!k) return; }
+      if (f.querySelector('#xS input[data-k="' + k.replace(/"/g, '') + '"]')) return; var d = document.createElement('div'); d.className = 'b'; d.innerHTML = '<label class="f">' + esc(k) + ' <span class="pill p-am" style="font-size:9px">added</span></label><input class="in" data-k="' + esc(k) + '" data-r="0" type="number" min="0" value="0">';
+      $('xS').appendChild(d); edited[k] = 1; xsz(); var i = d.querySelector('input'); i.focus(); i.select(); rprev(s); msg('ok', 'Size ' + esc(k) + ' added - enter the pieces cut and give the reason when asked'); }; if (edit && s.dmgR) $('xDr').value = s.dmgR;
     f.querySelector('#xS').addEventListener('input', function (e) { if (e.target.dataset.k) edited[e.target.dataset.k] = 1; rprev(s); });
     $('xP').oninput = function () { var p = Math.max(0, +this.value || 0); [].forEach.call(f.querySelectorAll('#xS input'), function (i) { if (!edited[i.dataset.k]) i.value = p * (+i.dataset.r); }); rprev(s); };
     ['xL', 'xR', 'xE', 'xD'].forEach(function (id) { $(id).oninput = function () { rprev(s); }; });
