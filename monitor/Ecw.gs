@@ -516,8 +516,11 @@ function ecwWriteLines_(ss, lines, now) {
     return { add: add.length, upd: upd };
 }
 /* 01-Jan-2027: fresh e-Cutmax data for the line being issued (reads only that one file, ~2 s) */
+/* 01-Jan-2027: VG number of the line's e-Cutmax file (from the audit index), for the lay slip issue screen */
+let ECW_VGM = null;
+function ecwVgOf_(file) { if (!file) return ''; if (!ECW_VGM) { try { ECW_VGM = ecwVgMap_(); } catch (e) { ECW_VGM = {}; } } return ECW_VGM[file] || ''; }
 function ecwSlim_(x) {
-  if (!x.e) return x; const c = x.e.cuts || [], done = c.filter(k => k.date), plan = c.filter(k => !k.date);
+  if (!x.e) return x; x.vg = ecwVgOf_(x.e.file); const c = x.e.cuts || [], done = c.filter(k => k.date), plan = c.filter(k => !k.date);
   x.e = { sizes: x.e.sizes, oqS: x.e.oqS, coqS: x.e.coqS, cutS: x.e.cutS, balS: x.e.balS, pmPct: x.e.pmPct, toq: x.e.toq, cutTot: x.e.cutTot, sdesc: x.e.sdesc, subDesc: x.e.subDesc, tod: x.e.tod, fdesc: x.e.fdesc,
     book: x.e.book, appr: x.e.appr, act: x.e.act, cutType: x.e.cutType, fileName: x.e.fileName, file: x.e.file, sheet: x.e.sheet, synced: x.e.synced, nCuts: done.length,
     last: done.slice(-3), plan: plan, maxNo: c.reduce((a, k) => Math.max(a, ecwN_(k.no)), 0), lastEnd: c.reduce((a, k) => Math.max(a, ecwN_(k.end)), 0) };

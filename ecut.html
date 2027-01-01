@@ -158,6 +158,7 @@ canvas{width:100%;height:230px;display:block}
       <div class="fg">
         <div><label class="f">Buyer</label><select class="in" id="iBuyer"></select></div>
         <div><label class="f">Style</label><select class="in" id="iStyle"></select></div>
+        <div><label class="f">VG No.</label><select class="in" id="iVg"></select></div>
         <div><label class="f">Colour · Fabric</label><select class="in" id="iLine"></select><div id="iFr" style="font-size:11.5px;margin-top:4px"></div></div>
       </div>
       <label class="mu" style="display:block;margin-top:8px;font-size:12.5px"><input type="checkbox" id="iDone"> Show style lines that are already fully cut</label>
@@ -429,9 +430,14 @@ canvas{width:100%;height:230px;display:block}
   function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }).sort(); }
   function fillIssue() {
     if (!D) return; var L = lines(), b = $('iBuyer').value, bs = uniq(L.map(function (s) { return s.buyer; }));
+    if (VGPICK) { b = VGPICK.buyer; $('iStyle').innerHTML = '<option selected>' + esc(VGPICK.style) + '</option>'; VGPICK = null; }
     if (bs.indexOf(b) < 0) b = bs[0] || ''; $('iBuyer').innerHTML = opt(bs, b);
     var st = $('iStyle').value, ss = uniq(L.filter(function (s) { return s.buyer === b; }).map(function (s) { return s.style; })); if (ss.indexOf(st) < 0) st = ss[0] || ''; $('iStyle').innerHTML = opt(ss, st);
     var lk = $('iLine').value, ls = L.filter(function (s) { return s.buyer === b && s.style === st; });
+    /* VG No.: all VGs of the open lines; choosing one jumps to its buyer + style, choosing a style shows its VG */
+    var vgOf = function (x) { return String(x.vg || '').trim(); }, VL = {}; L.forEach(function (x) { var v = vgOf(x); if (v && !VL[v]) VL[v] = x; });
+    var myVg = (ls.map(vgOf).filter(Boolean)[0]) || '';
+    $('iVg').innerHTML = '<option value="">' + (myVg ? '' : '— no VG —') + '</option>' + Object.keys(VL).sort().map(function (v) { return '<option value="' + esc(v) + '"' + (v === myVg ? ' selected' : '') + '>VG ' + esc(v) + ' · ' + esc(VL[v].buyer + ' ' + VL[v].style) + '</option>'; }).join('');
     $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === lk ? ' selected' : '') + '>' + esc(s.colour + ' · ' + s.fabric + ' · ' + s.category + (s.e && s.e.sheet && s.fabric.indexOf(s.e.sheet) < 0 ? ' · ' + s.e.sheet : '')) + '</option>'; }).join('');
     var tabs = SEC === 'ALL' ? [] : secTables(), busy = {}; D.slips.forEach(function (s) { if (s.status === 'ISSUED') busy[s.table] = s.no; });
     var tv = $('iTable').value; $('iTable').innerHTML = tabs.map(function (t) { return '<option value="' + esc(t) + '"' + (busy[t] ? ' disabled' : '') + (t === tv && !busy[t] ? ' selected' : '') + '>' + esc(t) + (busy[t] ? ' — busy (' + busy[t] + ')' : '') + '</option>'; }).join('');
@@ -528,6 +534,8 @@ canvas{width:100%;height:230px;display:block}
   $('iFiss').addEventListener('input', function () { this.dataset.typed = this.value === '' ? '' : '1'; });
   $('iCat').onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; CAT = b.dataset.c; [].forEach.call($('iCat').children, function (c) { c.classList.toggle('on', c === b); }); fillIssue(); };
   $('iBuyer').onchange = $('iStyle').onchange = $('iDone').onchange = function () { fillIssue(); };
+  var VGPICK = null;
+  $('iVg').onchange = function () { var v = this.value; if (!v) return; var x = lines().filter(function (s) { return String(s.vg || '').trim() === v; })[0]; if (!x) return; VGPICK = { buyer: x.buyer, style: x.style }; fillIssue(); };
   $('iLine').onchange = function () { applyLine(); drawSz(); info(); prev(); fresh(); };
   document.addEventListener('click', function (e) { if (e.target.closest('[data-fr]')) { e.preventDefault(); FRESH = {}; fresh(true); } });
   $('sugBal').onclick = function () { var m = cur(), rs = rsum(); if (!m || !rs) return msg('err', 'Choose the style line and enter the size ratio first'); var u = D.used[m.key] || { cut: 0, open: 0 }, bal = Math.floor(m.oq * (1 + m.al / 100)) + (m.extra || 0) - m.open - u.cut - u.open; $('iPlies').value = Math.max(0, Math.min(400, Math.floor(bal / rs))); prev(); };
