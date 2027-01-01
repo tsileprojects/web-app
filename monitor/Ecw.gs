@@ -589,12 +589,12 @@ function ecwImportOld_(ss, dry) {
   const st = ecwStyles_(ss), sl = ecwSlips_(ss, 0), out = [];
   const have = {}, secOf = {};
   sl.forEach(x => { if (x.status === 'CANCELLED') return; const cn = String((x.x || {}).cutNo || '').trim();
-    if (cn) have[x.key + '#' + cn] = 1; have[x.key + '@' + String(x.at).slice(0, 10) + '@' + x.pp] = 1;
+    if (cn) have[x.key + '#' + cn] = 1; if (!/-EC-/.test(x.no)) { have[x.key + '@' + String(x.at).slice(0, 10)] = 1; if (x.cAt) have[x.key + '@' + String(x.cAt).slice(0, 10)] = 1; }   // the line used web slips that day -> its sheet rows are those slips
     if (/-EC-/.test(x.no)) have[x.key + '#' + String((x.x || {}).cutNo || '')] = 1;
     if (/^TS9[AB]$/.test(x.unit)) { const k = x.buyer + '|' + x.style; (secOf[k] = secOf[k] || {})[x.unit] = ((secOf[k] || {})[x.unit] || 0) + 1; } });
   st.forEach(m => { const e = m.e; if (!e || !e.cuts || String(m.unit).indexOf('TS9') !== 0) return;
     e.cuts.forEach(k => { if (!k.date || !/^\d{4}-\d\d-\d\d$/.test(k.date) || k.date < GL) return;
-      const cn = String(k.no || '').trim(); if (!cn || have[m.key + '#' + cn] || have[m.key + '@' + k.date + '@' + ecwN_(k.plies)]) return;
+      const cn = String(k.no || '').trim(); if (!cn || have[m.key + '#' + cn] || have[m.key + '@' + k.date]) return;
       const C = {}; let q = 0; Object.keys(k.ratio || {}).forEach(z => { const v = Math.round(ecwN_(k.ratio[z]) * ecwN_(k.plies)); if (v) { C[z] = v; q += v; } });
       if (!q && ecwN_(k.qty) > 0) { q = Math.round(ecwN_(k.qty)); C['(no size)'] = q; } if (!q) return;
       const so = secOf[m.buyer + '|' + m.style] || {}, sec = (so.TS9A || 0) >= (so.TS9B || 0) ? (so.TS9A ? 'TS9A' : (so.TS9B ? 'TS9B' : 'TS9')) : 'TS9B';
