@@ -570,7 +570,7 @@ canvas{width:100%;height:230px;display:block}
     f.innerHTML = '<h3>Return lay slip ' + esc(s.no) + ' ' + (l ? '<span class="pill p-rd">LATE ' + l + ' MIN</span>' : '') + '</h3>' +
       '<div class="info"><div><span>Table</span><b>' + esc(s.table) + '</b></div><div><span>Category</span><b>' + esc(s.category) + '</b></div><div><span>Style</span><b>' + esc(s.style) + '</b></div><div><span>Colour</span><b>' + esc(s.colour) + '</b></div>' +
       '<div><span>Plies on slip</span><b>' + s.pp + '</b></div><div><span>Pieces on slip</span><b>' + n0(s.pcsPlan) + '</b></div><div><span>Fabric issued</span><b>' + n2(s.fIss) + ' ' + esc(s.uom) + '</b></div><div><span>Marker</span><b>' + n2(s.ml) + ' m</b></div></div>' +
-      '<div class="fg"><div><label class="f">Plies actually laid</label><input class="in" id="xP" type="number" min="1" max="' + s.pp + '" value="' + s.pp + '"></div>' +
+      '<div class="fg"><div><label class="f">Plies actually laid</label><input class="in" id="xP" type="number" min="1" value="' + s.pp + '"></div>' +
       '<div><label class="f">Actual lay length (m)</label><input class="in" id="xL" type="number" step="0.01" value="' + (s.ml + s.alw / 100).toFixed(2) + '"></div>' +
       '<div><label class="f">Fabric returned (' + esc(s.uom) + ')</label><input class="in" id="xR" type="number" step="0.01" value="0"></div>' +
       '<div><label class="f">End bits (' + esc(s.uom) + ') — weigh</label><input class="in" id="xE" type="number" step="0.01" placeholder="required"></div>' +
@@ -578,11 +578,11 @@ canvas{width:100%;height:230px;display:block}
       '<div><label class="f">Damage reason</label><select class="in" id="xDr"><option value="">-</option><option>Fabric fault</option><option>Shade variation</option><option>Cutting mistake</option><option>Marker error</option><option>Hole / stain</option><option>Other</option></select></div></div>' +
       '<label class="f" style="margin-top:12px">Pieces cut per size (exact count)</label><div class="sz" id="xS">' + sz.map(function (k) { return '<div class="b"><label class="f">' + esc(k) + '</label><input class="in" data-k="' + esc(k) + '" data-r="' + s.ratio[k] + '" type="number" min="0" value="' + s.ratio[k] * s.pp + '"></div>'; }).join('') + '</div>' +
       '<div class="info" id="xPrev"></div>' +
-      ['rRat|Reason · size cut above plies x ratio (marker / ratio changed)', 'rQty|Reason · pieces differ from the slip', 'rLl|Reason · lay length above marker + allowance', 'rCons|Reason · consumption above approved', 'rEb|Reason · end bits above limit'].map(function (x) { var p = x.split('|'); return '<div class="rsn" id="' + p[0] + 'W"><label class="f">' + p[1] + '</label><input class="in" id="' + p[0] + '"></div>'; }).join('') +
+      ['rRat|Reason · plies / size qty above the slip (marker / ratio changed)', 'rQty|Reason · pieces differ from the slip', 'rLl|Reason · lay length above marker + allowance', 'rCons|Reason · consumption above approved', 'rEb|Reason · end bits above limit'].map(function (x) { var p = x.split('|'); return '<div class="rsn" id="' + p[0] + 'W"><label class="f">' + p[1] + '</label><input class="in" id="' + p[0] + '"></div>'; }).join('') +
       '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="go" id="xGo" type="button">RETURN & SAVE ACTUALS</button><button class="gh" id="xPr" type="button">Reprint slip</button><button class="gh" id="xCx" type="button">Cancel slip</button></div>';
     var edited = {};
     f.querySelector('#xS').addEventListener('input', function (e) { if (e.target.dataset.k) edited[e.target.dataset.k] = 1; rprev(s); });
-    $('xP').oninput = function () { var p = Math.min(s.pp, Math.max(0, +this.value || 0)); [].forEach.call(f.querySelectorAll('#xS input'), function (i) { if (!edited[i.dataset.k]) i.value = p * (+i.dataset.r); }); rprev(s); };
+    $('xP').oninput = function () { var p = Math.max(0, +this.value || 0); [].forEach.call(f.querySelectorAll('#xS input'), function (i) { if (!edited[i.dataset.k]) i.value = p * (+i.dataset.r); }); rprev(s); };
     ['xL', 'xR', 'xE', 'xD'].forEach(function (id) { $(id).oninput = function () { rprev(s); }; });
     $('xGo').onclick = function () { doRet(s); };
     $('xPr').onclick = function () { printSlip(s.no); };

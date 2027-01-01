@@ -244,7 +244,6 @@ function ecwClose_(p) {
     if (s.status !== 'ISSUED') return { ok: false, error: 'Lay slip ' + s.no + ' is already ' + s.status.toLowerCase() };
     const m = st.find(x => x.key === s.key) || { open: 0, oq: 0, al: 3, cons: s.appr };
     const pa = Math.round(ecwN_(p.plies)); if (!(pa >= 1)) return { ok: false, error: 'Enter the plies actually laid' };
-    if (pa > s.pp) return { ok: false, error: 'Plies laid (' + pa + ') cannot be more than the slip (' + s.pp + '). Issue a new lay slip for extra plies.' };
     let cs; try { cs = JSON.parse(p.cut || '{}'); } catch (e) { return { ok: false, error: 'Bad size quantities' }; }
     const C = {}; let cut = 0;
     for (const k of Object.keys(s.ratio)) {
@@ -255,6 +254,7 @@ function ecwClose_(p) {
     const flags = s.flags ? s.flags.split(' ').filter(Boolean) : [], reasons = s.reasons ? [s.reasons] : [], need = [];
     /* 01-Jan-2027: a size cut above plies x ratio (marker / ratio changed on the table) is allowed with a reason, flagged RATIO */
     const over = Object.keys(s.ratio).filter(k => C[k] > pa * s.ratio[k]).map(k => k + ' ' + C[k] + ' vs ' + (pa * s.ratio[k]));
+    if (pa > s.pp) { if (!String(p.rRat || '').trim()) need.push({ f: 'rRat', t: 'Plies laid ' + pa + ' are more than the slip ' + s.pp + ' - reason needed' }); else { flags.push('PLIES'); reasons.push('Plies ' + pa + ' vs ' + s.pp + ': ' + String(p.rRat).trim()); } }
     if (over.length) { if (!String(p.rRat || '').trim()) need.push({ f: 'rRat', t: 'Size ' + over.join(', ') + ' (plies x ratio) - reason needed (e.g. marker / ratio changed)' }); else { flags.push('RATIO'); reasons.push('Ratio ' + over.join(', ') + ': ' + String(p.rRat).trim()); } }
     if (cut !== s.pcsPlan) { if (!String(p.rQty || '').trim()) need.push({ f: 'rQty', t: 'Pieces cut ' + cut + ' differ from the slip ' + s.pcsPlan + ' - reason needed' }); else { flags.push('QTY'); reasons.push('Qty ' + cut + ' vs ' + s.pcsPlan + ': ' + String(p.rQty).trim()); } }
     const ll = ecwN_(p.ll); if (!(ll > 0)) return { ok: false, error: 'Enter the actual lay length (m)' };
