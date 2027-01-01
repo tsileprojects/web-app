@@ -33,5 +33,26 @@
     el.classList.add('on');
     if (Date.now() - lastSnd > 120000) { lastSnd = Date.now(); beep(); }
   }
-  poll(); setInterval(poll, 60000);
+  /* 01-Jan-2027: new lay slip / returned notifications on the HO dashboard (toast, top-right) */
+  var seen = null, tw = document.createElement('div'); tw.id = 'ecwTw';
+  tw.style.cssText = 'position:fixed;right:18px;top:70px;z-index:2147483001;display:flex;flex-direction:column;gap:8px;max-width:360px';
+  (document.body || document.documentElement).appendChild(tw);
+  function hm(s) { var d = new Date(String(s).replace(' ', 'T') + '+05:30'); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function toast(t, d, c) {
+    var f = [].some.call(document.querySelectorAll('iframe'), function (x) { return /command\.html|ecut\.html/.test(x.src || '') && x.offsetParent; }); if (f) return;   // the open Command Center / e-Cutmax shows its own
+    var b = document.createElement('div'); b.style.cssText = 'background:linear-gradient(135deg,#0b1f3a,#111a3a);border:1px solid ' + c + ';border-radius:14px;padding:11px 14px;color:#e2e8f0;font:600 12px/1.4 system-ui,Arial,sans-serif;box-shadow:0 16px 44px rgba(0,0,0,.45);cursor:pointer;transition:.5s';
+    b.innerHTML = '<b style="display:block;color:' + c + ';font-size:13px">' + esc(t) + '</b>' + esc(d); b.onclick = function () { el.onclick(); }; tw.appendChild(b);
+    setTimeout(function () { b.style.opacity = 0; setTimeout(function () { b.remove(); }, 600); }, 10000);
+  }
+  function feed() {
+    var cb = '__ecwf' + Date.now(), s = document.createElement('script');
+    window[cb] = function (r) { delete window[cb]; s.remove(); if (!r || !r.ok) return; var cur = {};
+      r.slips.forEach(function (x) { cur[x.no] = x.st; if (!seen) return;
+        if (!(x.no in seen) && x.st === 'ISSUED') toast('New lay slip ' + x.no + ' · ' + x.sec + ' ' + x.tb, x.buyer + ' # ' + x.style + ' · ' + x.colour + ' · ' + x.pcs + ' pcs · return by ' + hm(x.due), '#FBBF24');
+        else if (seen[x.no] === 'ISSUED' && x.st === 'CLOSED') toast('Returned ' + x.no + (x.retLate ? ' · ' + x.retLate + ' min late' : ' · on time'), x.style + ' · cut ' + x.cut + ' pcs', x.retLate ? '#FB7185' : '#34D399'); });
+      seen = cur; };
+    s.onerror = function () { delete window[cb]; s.remove(); };
+    s.src = URL + '?action=ecw_feed&days=1&callback=' + cb + '&_=' + Date.now(); document.head.appendChild(s);
+  }
+  poll(); setInterval(poll, 60000); feed(); setInterval(feed, 60000);
 })();
