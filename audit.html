@@ -112,6 +112,16 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
 .snTab{width:100%;border-collapse:collapse;font-size:13px}.snTab th{background:#111A2E;color:#F5B731;text-align:right;padding:9px 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid #F5B731}.snTab th:first-child,.snTab td:first-child{text-align:left}
 .snTab td{padding:8px 10px;text-align:right;border-bottom:1px solid rgba(148,163,184,.12);color:#CBD5E1;font-variant-numeric:tabular-nums}.snTab tr.bad td{background:rgba(248,113,113,.08)}.snTab td.bad{color:#FCA5A5;font-weight:800}.snTab td.ok{color:#6EE7B7;font-weight:800}
 .snNote{font-size:12px;color:#94A3B8;margin-top:10px;line-height:1.5}
+
+/* 01-Jan-2027: every report section opens with a button (short page, click to expand) */
+section.card>h2.czH{cursor:pointer;user-select:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:0}
+section.card>h2.czH:before{content:'\25BE';display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:#0B1F3A;color:#F5B731;font-size:13px;flex:none;transition:transform .2s}
+section.card.cz>h2.czH:before{transform:rotate(-90deg)}
+section.card>h2.czH:after{content:'Hide';margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.06em;padding:4px 10px;border-radius:999px;border:1px solid #CBD5E1;color:#334155;background:#fff}
+section.card.cz>h2.czH:after{content:'Show details';background:#0B1F3A;color:#F5B731;border-color:#0B1F3A}
+section.card.cz>h2.czH:hover:after{background:#F5B731;color:#0B1F3A}
+section.card.cz>:not(h2){display:none!important}
+section.card.cz{padding-bottom:14px}
 </style>
 <script src="js/fresh.js" data-ver="20261224k"></script>
 </head>
@@ -131,8 +141,8 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
   <label class="chk"><input type="checkbox" id="onlyIss"> Only styles with issues</label></span>
   <input id="q" class="inp" type="search" placeholder="Search buyer, style, PO…">
 </div></div>
-<section id="ecw" class="ecwStand" style="display:none"></section>
 <main id="app"><div class="load"><div class="spin"></div>Loading e-Cutmax data…</div></main>
+<section id="ecw" class="ecwStand" style="display:none"></section>
 <div id="dv" role="dialog" aria-modal="true"><div class="pn"><div class="ph"><div><h3 id="dvT"></h3><div class="sub" id="dvS"></div></div><div style="display:flex;gap:8px"><button class="hb" id="dvBk" type="button">&#8249; Back</button><button class="hb" id="dvX" type="button">&#10005; Close</button></div></div><div class="pb" id="dvB"></div></div></div>
 <script src="security.js"></script>
 <script src="js/tspl-config.js?v=20261122e"></script>
@@ -230,10 +240,16 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
     var dc = document.getElementById('dctl'); dc.hidden = F.view !== 'day'; dc.style.display = F.view === 'day' ? 'inline-flex' : 'none'; document.getElementById('ovctl').style.display = F.view === 'day' ? 'none' : 'contents';
     document.getElementById('st').innerHTML = STS.map(function (x) { return '<button type="button" data-s="' + x[0] + '" class="' + (F.st === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
   }
+  /* 01-Jan-2027: each report section is a button - closed until clicked; what the user opened stays open on refresh */
+  var CZO = {}; try { CZO = JSON.parse(sessionStorage.getItem('audCzOpen') || '{}'); } catch (e) {}
+  function czKey(h) { var t = ''; [].forEach.call(h.childNodes, function (n) { if (n.nodeType === 3) t += n.textContent; }); return (h.closest('#dv') ? 'dv:' : '') + t.trim(); }
+  function czApply(root) { [].forEach.call(root.querySelectorAll('section.card>h2:not(.czH)'), function (h) { h.classList.add('czH'); h.title = 'Click to show / hide'; if (!CZO[czKey(h)]) h.parentNode.classList.add('cz'); }); }
+  document.addEventListener('click', function (e) { var h = e.target.closest('section.card>h2.czH'); if (!h || e.target.closest('a,button,input,select')) return; var s = h.parentNode, k = czKey(h); s.classList.toggle('cz'); if (s.classList.contains('cz')) delete CZO[k]; else CZO[k] = 1; try { sessionStorage.setItem('audCzOpen', JSON.stringify(CZO)); } catch (x) {} });
+  ['app', 'dvB'].forEach(function (id) { var el = document.getElementById(id); if (el) { czApply(el); new MutationObserver(function () { czApply(el); }).observe(el, { childList: true, subtree: true }); } });
   /* 01-Jan-2027: TS9 lay slip control (live) shows when TS9 is chosen */
   var ECWL = false;
   function ecwShow() { var on = F.fac === 'TS9', h = document.getElementById('ecw'); if (!h) return; h.style.display = on ? '' : 'none';
-    if (on && !ECWL) { ECWL = true; var sc = document.createElement('script'); sc.src = 'ecw-cc.js?v=2'; document.body.appendChild(sc); } }
+    if (on && !ECWL) { ECWL = true; var sc = document.createElement('script'); sc.src = 'ecw-cc.js?v=3'; document.body.appendChild(sc); } }
   function render() {
     ecwShow();
     bar(); if (F.view === 'day') return renderDay(); if (!D) return;
