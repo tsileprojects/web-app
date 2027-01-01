@@ -76,10 +76,18 @@ function ecwIso_(d) { return d ? Utilities.formatDate(new Date(d), 'Asia/Kolkata
 function ecwKey_(o) { return [o.unit, o.buyer, o.style, o.colour, o.fabric, o.category].map(x => String(x || '').trim().toUpperCase()).join('|'); }
 function ecwLog_(ss, u, act, key, det) { ss.getSheetByName('Log').appendRow([new Date(), (u && (u.name || u.email)) || '-', act, key, String(det || '').slice(0, 4000)]); }
 
+/* 01-Jan-2027: TS9 knit lines are in KG. A line whose e-Cutmax cuts have no bit weight but metres (woven / polyester like Disney 1000145555) stays in metres */
+function ecwUom_(r) {
+  if (!/^TS9/i.test(String(r[1]))) return String(r[7] || 'm');
+  if (String(r[7]).toLowerCase() === 'm!' ) return 'm';
+  try { const e = r[18] ? JSON.parse(r[18]) : null, c = (e && e.cuts || []).filter(k => ecwN_(k.plies) > 0);
+    if (c.length && c.every(k => !(ecwN_(k.bit) > 0)) && c.some(k => ecwN_(k.reqM) > 0)) return 'm'; } catch (x) {}
+  return 'kg';
+}
 function ecwStyles_(ss) {
   const sh = ss.getSheetByName('Styles'), n = sh.getLastRow() - 1; if (n < 1) return [];
   return sh.getRange(2, 1, n, ECW.ST_HDR.length).getValues().map((r, i) => ({ row: i + 2, key: String(r[0]), unit: String(r[1]), buyer: String(r[2]), style: String(r[3]), colour: String(r[4]),
-    fabric: String(r[5]), category: String(r[6]), uom: /^TS9/i.test(String(r[1])) ? 'kg' : String(r[7] || 'm'), cons: ecwN_(r[8]), oq: ecwN_(r[9]), al: r[10] === '' ? 3 : ecwN_(r[10]), gsm: ecwN_(r[11]), width: ecwN_(r[12]),
+    fabric: String(r[5]), category: String(r[6]), uom: ecwUom_(r), cons: ecwN_(r[8]), oq: ecwN_(r[9]), al: r[10] === '' ? 3 : ecwN_(r[10]), gsm: ecwN_(r[11]), width: ecwN_(r[12]),
     open: ecwN_(r[13]), active: String(r[14] || 'Y').toUpperCase() !== 'N', src: String(r[17] || ''), e: (function () { try { return r[18] ? JSON.parse(r[18]) : null; } catch (x) { return null; } })() })).filter(x => x.key);
 }
 function ecwSlipObj_(r, i) {
@@ -634,6 +642,36 @@ function ecwFixCons1() {
     ecwLog_(ss, { name: 'cons fix' }, 'fix', s.no, JSON.stringify({ old: { fPlan: s.fPlan, fIss: s.fIss, act: s.act, v: s.var }, set: set })); out.push(s.no + ' ' + JSON.stringify(set));
   });
   console.log(out.length + ' fixed:\n' + out.join('\n')); return out;
+}
+/* 01-Jan-2027 one-off (after HO review): return entries fixed from the slips' own figures. Old values go to the Log. */
+function ecwFixCons2() {
+  const ss = ecwSS_(), sh = ss.getSheetByName('Slips'), c = h => ECW.SL_HDR.indexOf(h) + 1, st = ecwStyles_(ss), out = [], now = ecwIso_(new Date());
+  const F = {
+    'TS9B-LS-00011': { pa: 143, fRet: (300 - 143) * 2.18, why: 'pieces 858 = 143 plies x ratio - plies laid 143, 157 plies x 2.18 kg returned' },
+    'TS9A-LS-00013': { fRet: (80 - 53) * 1.87, why: '27 plies not laid x 1.87 kg returned' },
+    'TS9B-LS-00010': { fRet: (80 - 50) * 1.82, why: '30 plies not laid x 1.82 kg returned' },
+    'TS9B-LS-00014': { cut: { M: 56, L: 112, XL: 112, XXL: 56 }, fRet: (80 - 56) * 1.84, why: 'ratio (2,2,1,1) was typed as pieces - pieces = 56 plies x ratio; 24 plies x 1.84 kg returned' },
+    'TS9A-LS-00011': { uom: 'm', fRet: 9 * 4.03, why: 'metre fabric; 9 plies not laid x 4.03 m returned' },
+    'TS9A-LS-00005': { uom: 'm', why: 'polyester fabric in metres (kg label was wrong)' }, 'TS9A-LS-00007': { uom: 'm', why: 'polyester fabric in metres' },
+    'TS9A-LS-00010': { uom: 'm', why: 'polyester fabric in metres' }, 'TS9A-LS-00014': { uom: 'm', why: 'polyester fabric in metres' }
+  };
+  ecwSlips_(ss, 0).forEach(s => {
+    const f = F[s.no]; if (!f) return; if (/HO fix 01-Jan/.test(s.rem)) return;   // run once
+    const m = st.find(y => y.key === s.key) || {}, set = {};
+    if (f.uom) { set['UOM'] = f.uom; if (s.x && s.x.reqKg && f.uom === 'm') { const x = Object.assign({}, s.x); delete x.reqKg; set['Lay Sheet (JSON)'] = JSON.stringify(x); } }
+    if (s.status === 'CLOSED') {
+      const pa = f.pa || s.pa, C = f.cut || s.cutS, cut = Object.keys(C).reduce((a, k) => a + ecwN_(C[k]), 0), fRet = f.fRet != null ? ecwR_(f.fRet, 2) : s.fRet;
+      const act = cut ? ecwR_((s.fIss - fRet) / cut, 4) : '', ap = (f.uom || s.uom) === 'm' ? 0 : (m.cons || s.appr), v = act && ap ? ecwR_((act - ap) / ap * 100, 2) : '';
+      Object.assign(set, { 'Plies Actual': pa, 'Pcs Cut (JSON)': JSON.stringify(C), 'Pcs Cut': cut, 'Fabric Returned': fRet, 'Actual Cons / pc': act, 'Cons Var %': v });
+      set['Flags'] = (s.flags || '').split(' ').filter(x => x && !/^(CONS|CONS-RED|CONS-PLAN|QTY)$/.test(x)).concat(['CORRECTED']).join(' ');
+    }
+    set['Remarks'] = ((s.rem ? s.rem + ' | ' : '') + 'HO fix 01-Jan: ' + f.why).slice(0, 500);
+    Object.keys(set).forEach(h => sh.getRange(s.row, c(h)).setValue(set[h]));
+    ecwLog_(ss, { name: 'HO cons fix' }, 'fix', s.no, JSON.stringify({ old: { uom: s.uom, pa: s.pa, cut: s.cutS, pcs: s.cut, fRet: s.fRet, act: s.act, v: s.var, flags: s.flags }, set: set }));
+    out.push(s.no + ': ' + f.why + (set['Actual Cons / pc'] ? ' -> cons ' + ((f.uom || s.uom) === 'm' ? set['Actual Cons / pc'] + ' m' : Math.round(set['Actual Cons / pc'] * 1000) + ' g') : ''));
+  });
+  CacheService.getScriptCache().remove('ecw_alarm');
+  console.log(out.length + ' corrected:\n' + out.join('\n')); return out;
 }
 function ecwImportOldDry() { const r = ecwImportOld_(ecwSS_(), true); console.log(r.length + ' old-sheet lays to bring in:\n' + r.join('\n')); return r; }
 function ecwImportOld() { const lock = LockService.getScriptLock(); lock.waitLock(30000); try { const r = ecwImportOld_(ecwSS_(), false); console.log(r.length + ' imported:\n' + r.join('\n')); return r; } finally { lock.releaseLock(); } }
