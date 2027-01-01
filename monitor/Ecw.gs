@@ -241,7 +241,9 @@ function ecwClose_(p) {
     if (!s) return { ok: false, error: 'Lay slip not found' };
     if (!ecwOp_(u)) return { ok: false, error: ECW_OPMSG, code: 'NOOP' };
     if (!ecwCanSlip_(u, s)) return { ok: false, error: 'Lay slip ' + s.no + ' belongs to ' + s.unit + ' - return it from the ' + s.unit + ' login' };
-    if (s.status !== 'ISSUED') return { ok: false, error: 'Lay slip ' + s.no + ' is already ' + s.status.toLowerCase() };
+    /* 01-Jan-2027: the section login can edit a returned slip directly (no HO approval) - old values go to the Log, slip gets the EDITED flag */
+    const EDIT = String(p.edit || '') === '1' && s.status === 'CLOSED';
+    if (s.status !== 'ISSUED' && !EDIT) return { ok: false, error: 'Lay slip ' + s.no + ' is already ' + s.status.toLowerCase() };
     const m = st.find(x => x.key === s.key) || { open: 0, oq: 0, al: 3, cons: s.appr };
     const pa = Math.round(ecwN_(p.plies)); if (!(pa >= 1)) return { ok: false, error: 'Enter the plies actually laid' };
     let cs; try { cs = JSON.parse(p.cut || '{}'); } catch (e) { return { ok: false, error: 'Bad size quantities' }; }
@@ -251,7 +253,8 @@ function ecwClose_(p) {
       C[k] = v; cut += v;
     }
     if (!cut) return { ok: false, error: 'Enter the pieces cut' };
-    const flags = s.flags ? s.flags.split(' ').filter(Boolean) : [], reasons = s.reasons ? [s.reasons] : [], need = [];
+    const RF = /^(QTY|RATIO|PLIES|LAYLEN|CONS|CONS-RED|ENDBITS|DAMAGE|OVERCUT|EDITED)$/, RR = /^(Qty |Ratio |Plies |Lay length |Cons \+|End bits |Cut beyond order)/;
+    const flags = s.flags ? s.flags.split(' ').filter(Boolean).filter(f => !EDIT || !RF.test(f)) : [], reasons = s.reasons ? (EDIT ? s.reasons.split(' | ').filter(x => x && !RR.test(x)) : [s.reasons]) : [], need = [];
     /* 01-Jan-2027: a size cut above plies x ratio (marker / ratio changed on the table) is allowed with a reason, flagged RATIO */
     const over = Object.keys(s.ratio).filter(k => C[k] > pa * s.ratio[k]).map(k => k + ' ' + C[k] + ' vs ' + (pa * s.ratio[k]));
     if (pa > s.pp) { if (!String(p.rRat || '').trim()) need.push({ f: 'rRat', t: 'Plies laid ' + pa + ' are more than the slip ' + s.pp + ' - reason needed' }); else { flags.push('PLIES'); reasons.push('Plies ' + pa + ' vs ' + s.pp + ': ' + String(p.rRat).trim()); } }
@@ -277,15 +280,16 @@ function ecwClose_(p) {
     const q = ecwUsed_(sl, s.key, s.no), cap = Math.floor((m.oq || 0) * (1 + (m.al || 0) / 100)) + ecwExtraPcs_(ecwReqs_(ss, 3650), s.key);
     if (m.oq && m.open + q.cut + cut > cap && flags.indexOf('OVERCUT-HO') < 0) { flags.push('OVERCUT'); so = 'PENDING'; reasons.push('Cut beyond order + allowance (' + (m.open + q.cut + cut) + ' / ' + cap + ')'); }
     if (need.length) return { ok: false, error: need.map(x => x.t).join(' · '), need: need, code: 'REASON' };
-    const late = ecwLate_(s, Date.now()); if (late > 0) flags.push('LATE' + late);
+    if (!EDIT) { const late = ecwLate_(s, Date.now()); if (late > 0) flags.push('LATE' + late); } else flags.push('EDITED');
     const now = new Date(), sh = ss.getSheetByName('Slips'), c = h => ECW.SL_HDR.indexOf(h) + 1;
     const upd = { 'Status': 'CLOSED', 'Plies Actual': pa, 'Lay Length Actual (m)': ll, 'Pcs Cut (JSON)': JSON.stringify(C), 'Pcs Cut': cut, 'Fabric Returned': fRet, 'End Bits': eb, 'Damage Pcs': dmg,
       'Damage Reason': String(p.dmgR || '').trim().slice(0, 200), 'Actual Cons / pc': act, 'Approved Cons / pc': appr, 'Cons Var %': v == null ? '' : v, 'Flags': flags.join(' '),
-      'Reasons': reasons.join(' | ').slice(0, 1500), 'Closed By': u.name || u.email, 'Closed At': now, 'Sign-off': so };
+      'Reasons': reasons.join(' | ').slice(0, 1500), 'Closed By': EDIT ? s.cBy : (u.name || u.email), 'Closed At': EDIT ? new Date(s.cAt + '+05:30') : now, 'Sign-off': so };
+    if (EDIT) upd['Remarks'] = ((s.rem ? s.rem + ' | ' : '') + 'Edited ' + ecwIso_(now) + ' by ' + (u.name || u.email)).slice(0, 500);
     Object.keys(upd).forEach(h => sh.getRange(s.row, c(h)).setValue(upd[h]));
-    ecwLog_(ss, u, 'return', s.no, JSON.stringify({ plies: pa, cut: cut, act: act, v: v, eb: eb, dmg: dmg, flags: flags }));
+    ecwLog_(ss, u, EDIT ? 'edit' : 'return', s.no, JSON.stringify(EDIT ? { old: { plies: s.pa, ll: s.ll, cut: s.cutS, pcs: s.cut, fret: s.fRet, eb: s.eb, dmg: s.dmg }, new: { plies: pa, ll: ll, cut: C, pcs: cut, fret: fRet, eb: eb, dmg: dmg }, flags: flags } : { plies: pa, cut: cut, act: act, v: v, eb: eb, dmg: dmg, flags: flags }));
     CacheService.getScriptCache().remove('ecw_alarm');
-    return { ok: true, no: s.no, cut: cut, act: act, var: v, flags: flags, signoff: so };
+    return { ok: true, no: s.no, cut: cut, act: act, var: v, flags: flags, signoff: so, edit: EDIT };
   } finally { lock.releaseLock(); }
 }
 
