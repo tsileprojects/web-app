@@ -469,6 +469,26 @@ function ecwSyncNow_(p) {
   return ecwSync(240000);
 }
 function ecwSyncTrigger() { return ecwSync(300000); }   // time trigger (every 30 min): reads the e-Cutmax files, writes only the e-Cutmax Web DB
+/* ---------- 01-Jan-2027: Command Center feed (display only, like the TS9 TV): lay slips issued / returned / late, no login ---------- */
+function ecwFeed_(p) {
+  const days = Math.max(1, Math.min(31, Math.round(+p.days || 1))), ck = 'ecw_feed_' + days, c = CacheService.getScriptCache(), hit = c.get(ck);
+  if (hit) return JSON.parse(hit);
+  const out = { ok: true, days: days, at: ecwIso_(new Date()), slips: [], reqs: 0 };
+  try {
+    const id = PropertiesService.getScriptProperties().getProperty('ECW_SS'); if (!id) return out;
+    const ss = SpreadsheetApp.openById(id), now = Date.now(), from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (days - 1));
+    ecwSlips_(ss, days + 2).forEach(s => {
+      const t = new Date(s.at + '+05:30').getTime(), ct = s.cAt ? new Date(s.cAt + '+05:30').getTime() : 0;
+      if (!(s.status === 'ISSUED' || t >= from.getTime() || ct >= from.getTime())) return;
+      out.slips.push({ no: s.no, sec: s.unit, st: s.status, tb: s.table, cat: s.category, buyer: s.buyer, style: s.style, colour: s.colour, fabric: s.fabric, uom: s.uom,
+        cutNo: (s.x || {}).cutNo || '', marker: s.marker, ml: s.ml, pp: s.pp, pcs: s.pcsPlan, fPlan: s.fPlan, fIss: s.fIss, by: s.by, at: s.at, due: s.due,
+        late: s.status === 'ISSUED' ? Math.max(0, ecwLate_(s, now)) : 0, retLate: s.status === 'CLOSED' && ct && s.due ? Math.max(0, Math.round((ct - new Date(s.due + '+05:30').getTime()) / 60000)) : 0,
+        pa: s.pa, cut: s.cut, fRet: s.fRet, eb: s.eb, dmg: s.dmg, act: s.act, appr: s.appr, v: s.var, flags: s.flags, so: s.so, cBy: s.cBy, cAt: s.cAt, cancel: s.cancel, prints: s.prints });
+    });
+    out.reqs = ecwReqs_(ss, 7).filter(q => q.status === 'PENDING').length;
+  } catch (e) { out.error = String(e.message || e); }
+  const js = JSON.stringify(out); if (js.length < 95000) c.put(ck, js, 30); return out;
+}
 function ecwPrinted_(p) {
   const u = ecwUser_(p); if (!u) return { ok: false, error: 'signin' };
   const ss = ecwSS_(), sl = ecwSlips_(ss, 0), s = sl.find(x => x.no === String(p.no || '').trim().toUpperCase()); if (!s) return { ok: false };
