@@ -27,7 +27,7 @@
   el.querySelector('.x').onclick = function (e) { e.stopPropagation(); SHOWU = 0; el.classList.remove('on'); };
   /* 01-Jan-2027: click = late lay slips with full details in this tab (public feed, no login) */
   var LIB = 0;
-  function withCC(cb) { if (window.ECWLate) return cb(); if (LIB) { setTimeout(function () { withCC(cb); }, 200); return; } LIB = 1; var s = document.createElement('script'); s.src = 'ecw-cc.js?v=6'; s.onload = function () { cb(); }; document.head.appendChild(s); }
+  function withCC(cb) { if (window.ECWLate) return cb(); if (LIB) { setTimeout(function () { withCC(cb); }, 200); return; } LIB = 1; var s = document.createElement('script'); s.src = 'ecw-cc.js?v=7'; s.onload = function () { cb(); }; document.head.appendChild(s); }
   function feedNow(cb) { var n = '__ecwq' + Date.now(), s = document.createElement('script'); window[n] = function (r) { delete window[n]; s.remove(); cb(r); }; s.onerror = function () { delete window[n]; s.remove(); cb(null); }; s.src = URL + '?action=ecw_feed&days=1&callback=' + n + '&_=' + Date.now(); document.head.appendChild(s); }
   function openSlips(no) { withCC(function () { feedNow(function (r) { if (!r || !r.ok) { alert('Live lay slip data not reachable now - please try again in a minute.'); return; }
     if (no) { var x = r.slips.filter(function (q) { return q.no === no; })[0]; if (x) { window.ECWSlip(x); return; } }
@@ -50,6 +50,7 @@
     if (!SHOWU) return;
     var L = r.late, top3 = L.slice(0, 3).map(function (x) { return esc(x.no) + ' · ' + esc(x.table) + ' · ' + esc(x.style) + ' (' + esc(x.cat) + ') · <b>' + x.min + ' min late</b>' + (x.lvl >= 3 ? ' · ESCALATED' : ''); }).join('<br>');
     document.getElementById('ecwT').innerHTML = (L[0].unit || 'TS9') + ' CUTTING — ' + L.length + ' LAY SLIP' + (L.length > 1 ? 'S' : '') + ' NOT RETURNED IN TIME<small>' + top3 + '</small>';
+    try { var rc = ic.getBoundingClientRect(); if (rc.bottom > 0 && !ic.classList.contains('fix')) el.style.top = Math.round(rc.bottom + 8) + 'px'; } catch (x) {}
     el.classList.add('on');
     /* 01-Jan-2027: no sound on HO pages (Mr. Basan) - the siren icon and card are enough */
   }
