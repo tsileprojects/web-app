@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TS9 Lay Slips · live</title><link rel="icon" href="img/tsilfaviconn.png" type="image/png">
+<meta name="theme-color" content="#070d1f">
+<style>
+html,body{margin:0;background:#050a18;color:#E2E8F0;font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif}
+.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:rgba(3,7,18,.85);backdrop-filter:blur(14px);border-bottom:1px solid rgba(251,191,36,.25)}
+.top a{color:#FBBF24;text-decoration:none;font-weight:800;border:1px solid rgba(251,191,36,.45);border-radius:10px;padding:7px 11px;font-size:13px}
+.top b{font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:#fff}.top small{color:#8291AD;margin-left:auto;font-size:11px}
+#ecw.ecwStand{margin:12px auto 30px!important;max-width:1480px}
+#ecwFull,#ecwBell{display:none!important}#ecwToasts{top:70px!important}
+@media(max-width:700px){#ecw.ecwStand{margin:8px!important;padding:12px!important;border-radius:16px!important}}
+</style></head>
+<body>
+<div class="top"><a id="bk" href="m.html">&#8249; App</a><b>TS9 Lay Slips</b><small>live · no login · refreshes every minute</small></div>
+<section id="ecw" class="ecwStand"></section>
+<script>
+(function () { var b = document.getElementById('bk'), q = location.search;
+  if (!/[?&]from=app\b/.test(q) && !(document.referrer && /\/m\.html/.test(document.referrer))) { b.href = 'main_ho.html'; b.innerHTML = '&#8962; Home'; }
+  b.onclick = function (e) { if (history.length > 1 && document.referrer && document.referrer.indexOf(location.host) > -1) { e.preventDefault(); history.back(); } };
+  try { if (!sessionStorage.getItem('ecwOpen')) sessionStorage.setItem('ecwOpen', '1'); } catch (e) {}
+})();
+</script>
+<script src="ecw-cc.js?v=8"></script>
+</body></html>

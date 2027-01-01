@@ -225,6 +225,7 @@
 <header>
   <div class="t">TSPL <span>App</span></div>
   <button class="chip" id="unitChip" type="button">All units ▾</button>
+  <span id="ecwSlot" style="margin-left:auto;display:inline-flex"></span>
   <span class="net" id="net">Online</span>
 </header>
 
@@ -233,6 +234,8 @@
   <section class="view on" id="v-home">
     <div class="asof"><span id="asof">Loading…</span><button class="lnk" id="reload" type="button">Refresh</button></div>
     <a id="ccCard" href="command.html?from=app" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;background:linear-gradient(120deg,#030712,#0B1120 40%,#312E81);box-shadow:0 6px 24px rgba(34,211,238,.25);border:1px solid rgba(34,211,238,.35)"><span style="width:40px;height:40px;border-radius:12px;background:conic-gradient(#22D3EE,#A78BFA,#F472B6,#22D3EE);display:flex;align-items:center;justify-content:center;font-weight:900;color:#0B1120">&#10022;</span><span style="flex:1"><b style="display:block;font-size:15px;letter-spacing:.08em">COMMAND CENTER</b><small style="color:#A5F3FC">Live factories, garments cut, FCR, alerts &amp; Ask AI</small></span><span style="font-size:20px">&#8250;</span></a>
+    <a id="ecwCard" href="ecw.html?from=app" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;background:linear-gradient(120deg,#0b1a36,#070d1f 45%,#3b1d08);border:1px solid rgba(251,191,36,.45);box-shadow:0 6px 24px rgba(251,191,36,.18)"><span style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#FBBF24,#F472B6);display:flex;align-items:center;justify-content:center;font-size:20px;color:#0B1120">&#9986;</span><span style="flex:1"><b style="display:block;font-size:15px;letter-spacing:.08em">TS9 LAY SLIPS · LIVE</b><small id="ecwCardS" style="color:#FDE68A">Lay slips issued, on tables, late, buyer-wise summary</small></span><span style="font-size:20px">&#8250;</span></a>
+<script>(function(){var U="https://script.google.com/macros/s/AKfycbz4dLAQFFJ1yxrHJZrQRtzThsVHRuVcJz3ZrYb3SBMTXIVq6NonUXgDWqnVzE-9b9k0/exec";function go(){var n="__ecwm"+Date.now(),s=document.createElement("script");window[n]=function(r){delete window[n];s.remove();if(!r||!r.ok)return;var t=new Date().toDateString(),iss=0,op=0,lt=0,ret=0;r.slips.forEach(function(x){var d=new Date(String(x.at).replace(" ","T")+"+05:30");if(x.st!=="CANCELLED"&&d.toDateString()===t)iss++;if(x.st==="ISSUED"){op++;if(x.late>0)lt++;}if(x.st==="CLOSED")ret++;});var e=document.getElementById("ecwCardS");if(e)e.innerHTML=iss+" issued today · "+op+" on tables · "+(lt?"<b style=\"color:#FB7185\">"+lt+" LATE</b>":"0 late")+" · "+ret+" returned";};s.onerror=function(){delete window[n];s.remove();};s.src=U+"?action=ecw_feed&days=1&callback="+n+"&_="+Date.now();document.head.appendChild(s);}go();setInterval(go,60000);})();</script>
     <div id="deptBox" style="margin:0 0 12px;border-radius:16px;padding:12px;background:linear-gradient(135deg,#030712,#0B1120 55%,#1E1B4B);border:1px solid rgba(245,183,49,.35);box-shadow:0 6px 24px rgba(15,23,42,.35)">
       <div style="display:flex;align-items:center;gap:8px;margin:0 2px 10px"><b style="color:#F5B731;font-size:11px;letter-spacing:.24em">DEPARTMENTS &amp; FACTORIES</b><small style="margin-left:auto;color:#94A3B8;font-size:11px">opens here · no login</small></div>
       <div id="deptGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
@@ -1155,5 +1158,6 @@
   document.getElementById('dpX').onclick = function () { dp.style.display = 'none'; };
 })();
 </script>
+<script src="ecut-alarm.js?v=10"></script>
 </body>
 </html>

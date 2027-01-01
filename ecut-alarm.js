@@ -16,7 +16,7 @@
   document.head.appendChild(st);
   /* 01-Jan-2027: alarm lives in a red siren icon next to the bell; the red card shows for 2 minutes on a new late slip, then only the count stays */
   var ic = document.createElement('button'); ic.type = 'button'; ic.id = 'ecwI'; ic.title = 'TS9 cutting - lay slips not returned in time'; ic.innerHTML = '&#128680;<b id="ecwIN">0</b>';
-  var bell = document.getElementById('btnBell'); if (bell && bell.parentNode) bell.parentNode.insertBefore(ic, bell); else { ic.classList.add('fix'); (document.body || document.documentElement).appendChild(ic); }
+  var bell = document.getElementById('btnBell'), slot = document.getElementById('ecwSlot'); if (slot) slot.appendChild(ic); else if (bell && bell.parentNode) bell.parentNode.insertBefore(ic, bell); else { ic.classList.add('fix'); (document.body || document.documentElement).appendChild(ic); }
   ic.onclick = function () { openSlips(''); };
   var SEENL = {}, SHOWU = 0;
   setInterval(function () { if (SHOWU && Date.now() > SHOWU) { SHOWU = 0; el.classList.remove('on'); } }, 5000);
@@ -27,7 +27,7 @@
   el.querySelector('.x').onclick = function (e) { e.stopPropagation(); SHOWU = 0; el.classList.remove('on'); };
   /* 01-Jan-2027: click = late lay slips with full details in this tab (public feed, no login) */
   var LIB = 0;
-  function withCC(cb) { if (window.ECWLate) return cb(); if (LIB) { setTimeout(function () { withCC(cb); }, 200); return; } LIB = 1; var s = document.createElement('script'); s.src = 'ecw-cc.js?v=7'; s.onload = function () { cb(); }; document.head.appendChild(s); }
+  function withCC(cb) { if (window.ECWLate) return cb(); if (LIB) { setTimeout(function () { withCC(cb); }, 200); return; } LIB = 1; var s = document.createElement('script'); s.src = 'ecw-cc.js?v=8'; s.onload = function () { cb(); }; document.head.appendChild(s); }
   function feedNow(cb) { var n = '__ecwq' + Date.now(), s = document.createElement('script'); window[n] = function (r) { delete window[n]; s.remove(); cb(r); }; s.onerror = function () { delete window[n]; s.remove(); cb(null); }; s.src = URL + '?action=ecw_feed&days=1&callback=' + n + '&_=' + Date.now(); document.head.appendChild(s); }
   function openSlips(no) { withCC(function () { feedNow(function (r) { if (!r || !r.ok) { alert('Live lay slip data not reachable now - please try again in a minute.'); return; }
     if (no) { var x = r.slips.filter(function (q) { return q.no === no; })[0]; if (x) { window.ECWSlip(x); return; } }
