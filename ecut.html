@@ -74,6 +74,8 @@ canvas{width:100%;height:230px;display:block}
 #alm{display:none;position:sticky;top:61px;z-index:49;margin:0;padding:12px 18px;background:repeating-linear-gradient(45deg,#7f1d1d,#7f1d1d 14px,#991b1b 14px,#991b1b 28px);border-bottom:2px solid #fecaca;color:#fff;font-weight:800;letter-spacing:.03em;animation:almb .8s steps(2) infinite}
 #alm.on{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#alm .ic{font-size:24px;animation:ring .5s infinite}
 @keyframes almb{50%{filter:brightness(1.35)}}@keyframes ring{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+#almP{border-color:#f87171;background:rgba(220,38,38,.2);color:#fecaca;animation:almb 1s steps(2) infinite}#almP b{display:inline-block;min-width:18px;margin-left:4px;padding:1px 6px;border-radius:999px;background:#dc2626;color:#fff}
+#alm .hx{margin-left:0;background:transparent;color:#fff;border:1px solid #fecaca}
 #alm button{margin-left:auto;background:#fff;color:#991b1b;border:0;border-radius:8px;padding:7px 12px;font-weight:900}
 /* modal & login */
 .ov{position:fixed;inset:0;z-index:200;background:rgba(3,6,16,.78);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}.ov.on{display:flex}
@@ -118,12 +120,13 @@ canvas{width:100%;height:230px;display:block}
   <div class="tt"><h1>TS9 e-CUTMAX WEB</h1><small>Lay slip control · cutting room</small></div>
   <div class="sp"></div>
   <select class="ib" id="sec" title="Cutting section" style="height:34px"></select>
+  <button class="ib" id="almP" type="button" title="Late lay slips waiting - click to see them" hidden>&#128680; Alarm <b id="almN">0</b></button>
   <button class="ib" id="snd" type="button" title="Alarm sound on this screen">&#128276; Alarm sound: OFF</button>
   <div class="clk" id="clk">--:--:--</div>
   <div class="who" id="who"></div>
   <button class="ib" id="out" type="button">Sign out</button>
 </header>
-<div id="alm"><span class="ic">&#128680;</span><span id="almT"></span><button type="button" id="almGo">OPEN LATE SLIPS</button></div>
+<div id="alm"><span class="ic">&#128680;</span><span id="almT"></span><button type="button" id="almGo">OPEN LATE SLIPS</button><button type="button" class="hx" id="almHx" title="Hide - stays in the Alarm button">HIDE</button></div>
 <nav class="tabs" id="tabs">
   <button class="tab on" data-v="dash" type="button">&#9889; Dashboard</button>
   <button class="tab" data-v="issue" type="button">&#10133; Issue Lay Slip</button>
@@ -723,14 +726,24 @@ canvas{width:100%;height:230px;display:block}
     if (!SOUND) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var t = AC.currentTime;
       for (var i = 0; i < 6; i++) { var o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(i % 2 ? 660 : 990, t + i * 0.35); g.gain.setValueAtTime(0.0001, t + i * 0.35); g.gain.exponentialRampToValueAtTime(0.35, t + i * 0.35 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.35 + 0.33); o.connect(g); g.connect(AC.destination); o.start(t + i * 0.35); o.stop(t + i * 0.35 + 0.34); } } catch (e) {}
   }
+  var ALM_SEEN = {}, ALM_UNTIL = 0;
   function alarm() {
     if (!D) return; var lt = D.slips.filter(late).sort(function (a, b) { return late(b) - late(a); }), el = $('alm');
-    if (!lt.length) { el.classList.remove('on'); document.title = 'TS9 e-Cutmax Web | Lay Slip Control'; return; }
-    el.classList.add('on'); $('almT').innerHTML = lt.length + ' LAY SLIP' + (lt.length > 1 ? 'S' : '') + ' NOT RETURNED IN TIME — ' + lt.slice(0, 4).map(function (s) { return esc(s.no) + ' · ' + esc(s.table) + ' · ' + esc(s.style) + ' · ' + late(s) + ' min late'; }).join('  |  ');
+    if (!lt.length) { el.classList.remove('on'); $('almP').hidden = true; ALM_SEEN = {}; document.title = 'TS9 e-Cutmax Web | Lay Slip Control'; return; }
+    /* 01-Jan-2027: the red bar shows for 2 minutes when a slip becomes late (or later by the next level), then hides; the count stays on the Alarm button */
+    var fresh = false; lt.forEach(function (s) { var lv = late(s) > 60 ? 3 : late(s) > 30 ? 2 : 1; if ((ALM_SEEN[s.no] || 0) < lv) { ALM_SEEN[s.no] = lv; fresh = true; } });
+    if (fresh) ALM_UNTIL = Date.now() + 120000;
+    $('almP').hidden = false; $('almN').textContent = lt.length;
+    el.classList.toggle('on', Date.now() < ALM_UNTIL);
+ $('almT').innerHTML = lt.length + ' LAY SLIP' + (lt.length > 1 ? 'S' : '') + ' NOT RETURNED IN TIME — ' + lt.slice(0, 4).map(function (s) { return esc(s.no) + ' · ' + esc(s.table) + ' · ' + esc(s.style) + ' · ' + late(s) + ' min late'; }).join('  |  ');
     document.title = '🚨 ' + lt.length + ' LATE · TS9 e-Cutmax';
+    if (!fresh) return;
     if (Date.now() - LAST_ALARM > 25000) { LAST_ALARM = Date.now(); siren();
       try { if (window.Notification && Notification.permission === 'granted') new Notification('TS9 lay slip LATE', { body: lt[0].no + ' on ' + lt[0].table + ' — ' + late(lt[0]) + ' min late', tag: 'ecw-late', renotify: true }); } catch (e) {} }
   }
+  $('almP').onclick = function () { ALM_UNTIL = Date.now() + 120000; alarm(); go('list'); $('lSt').value = 'LATE'; drawList(); };
+  $('almHx').onclick = function (e) { e.stopPropagation(); ALM_UNTIL = 0; $('alm').classList.remove('on'); };
+  setInterval(function () { if (ALM_UNTIL && Date.now() > ALM_UNTIL) { ALM_UNTIL = 0; $('alm').classList.remove('on'); } }, 5000);
   $('almGo').onclick = function () { go('list'); $('lSt').value = 'LATE'; drawList(); };
   $('snd').onclick = function () { SOUND = !SOUND; this.classList.toggle('on', SOUND); this.innerHTML = '&#128276; Alarm sound: ' + (SOUND ? 'ON' : 'OFF'); try { localStorage.setItem('ecwSound', SOUND ? '1' : '0'); } catch (e) {} if (SOUND) { siren(); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } };
   try { if (localStorage.getItem('ecwSound') === '1') { SOUND = true; $('snd').classList.add('on'); $('snd').innerHTML = '&#128276; Alarm sound: ON'; } } catch (e) {}
