@@ -249,7 +249,7 @@ section.card.cz{padding-bottom:14px}
   /* 01-Jan-2027: TS9 lay slip control (live) shows when TS9 is chosen */
   var ECWL = false;
   function ecwShow() { var on = F.fac === 'TS9', h = document.getElementById('ecw'); if (!h) return; h.style.display = on ? '' : 'none';
-    if (on && !ECWL) { ECWL = true; var sc = document.createElement('script'); sc.src = 'ecw-cc.js?v=5'; document.body.appendChild(sc); } }
+    if (on && !ECWL) { ECWL = true; var sc = document.createElement('script'); sc.src = 'ecw-cc.js?v=6'; document.body.appendChild(sc); } }
   function render() {
     ecwShow();
     bar(); if (F.view === 'day') return renderDay(); if (!D) return;
