@@ -388,7 +388,9 @@ canvas{width:100%;height:230px;display:block}
   document.addEventListener('click', function (e) { var t = e.target.closest('.tb[data-no]'); if (!t) return; if (OP) { go('ret'); openRet(t.dataset.no); } else { go('list'); $('lSt').value = ''; $('lQ').value = t.dataset.no; drawList(); } });
 
   /* ---------- ISSUE ---------- */
-  function lineBal(s) { var e = s.e; if (!e || !e.sizes) return 1; var b = 0; e.sizes.forEach(function (z) { b += (+e.coqS[z] || 0) - (+e.cutS[z] || 0); }); return b; }
+  /* a line stays in the list while ANY size still has balance, or it was cut in the last 30 days (running style), or it has a planned cut / open slip */
+  function lineBal(s) { var e = s.e; if (!e || !e.sizes) return 1; var any = 0; e.sizes.forEach(function (z) { if ((+e.coqS[z] || 0) - (+e.cutS[z] || 0) > 0) any++; });
+    if (any) return any; var l = (e.last || [])[e.last ? e.last.length - 1 : 0]; if (l && l.date && (Date.now() - new Date(l.date).getTime()) < 30 * 864e5) return 1; return 0; }
   function lines() { var all = $('iDone') && $('iDone').checked; return D.styles.filter(function (s) { return s.active && (CAT === 'ALL' || s.category === CAT) && (all || lineBal(s) > 0 || (s.e && s.e.plan && s.e.plan.length) || (D.used[s.key] && D.used[s.key].open)); }); }
   function opt(list, sel) { return list.map(function (v) { return '<option' + (v === sel ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join(''); }
   function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }).sort(); }
