@@ -51,7 +51,7 @@
     var L = r.late, top3 = L.slice(0, 3).map(function (x) { return esc(x.no) + ' · ' + esc(x.table) + ' · ' + esc(x.style) + ' (' + esc(x.cat) + ') · <b>' + x.min + ' min late</b>' + (x.lvl >= 3 ? ' · ESCALATED' : ''); }).join('<br>');
     document.getElementById('ecwT').innerHTML = (L[0].unit || 'TS9') + ' CUTTING — ' + L.length + ' LAY SLIP' + (L.length > 1 ? 'S' : '') + ' NOT RETURNED IN TIME<small>' + top3 + '</small>';
     el.classList.add('on');
-    if (fresh && Date.now() - lastSnd > 60000) { lastSnd = Date.now(); beep(); }
+    /* 01-Jan-2027: no sound on HO pages (Mr. Basan) - the siren icon and card are enough */
   }
   /* 01-Jan-2027: new lay slip / returned notifications on the HO dashboard (toast, top-right) */
   var seen = null, tw = document.createElement('div'); tw.id = 'ecwTw';
