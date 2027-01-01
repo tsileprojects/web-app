@@ -117,10 +117,7 @@ function ecwMeta_(p) {
   sl.forEach(s => { s.late = ecwLate_(s, now); });
   const mySec = ecwSec_(u, ''), slips = mySec ? sl.filter(s => s.unit === mySec) : sl;
   const rq = ecwReqs_(ss, +p.days || 45), reqs = mySec ? rq.filter(q => q.sec === mySec) : rq;
-  st.forEach(x => { if (!x.e) return; const c = x.e.cuts || [], done = c.filter(k => k.date), plan = c.filter(k => !k.date);
-    x.e = { sizes: x.e.sizes, oqS: x.e.oqS, coqS: x.e.coqS, cutS: x.e.cutS, balS: x.e.balS, pmPct: x.e.pmPct, toq: x.e.toq, cutTot: x.e.cutTot, sdesc: x.e.sdesc, subDesc: x.e.subDesc, tod: x.e.tod, fdesc: x.e.fdesc,
-      book: x.e.book, appr: x.e.appr, act: x.e.act, cutType: x.e.cutType, fileName: x.e.fileName, file: x.e.file, sheet: x.e.sheet, synced: x.e.synced, nCuts: done.length,
-      last: done.slice(-3), plan: plan, maxNo: c.reduce((a, k) => Math.max(a, ecwN_(k.no)), 0), lastEnd: c.reduce((a, k) => Math.max(a, ecwN_(k.end)), 0) }; });
+  st.forEach(ecwSlim_);
   let sync = {}; try { sync = JSON.parse(PropertiesService.getScriptProperties().getProperty('ECW_SYNC') || '{}'); } catch (e) {}
   const rqAll = ecwReqs_(ss, 3650); st.forEach(x => { const e = ecwExtraPcs_(rqAll, x.key); if (e) x.extra = e; });
   return { ok: true, user: { name: u.name || u.email, unit: u.unit || '', ho: ecwIsHo_(u), sec: mySec, op: !!ecwOp_(u) }, secs: ECW.SECS, cfg: cfg, styles: st, used: used, slips: slips, reqs: reqs, sync: sync, now: ecwIso_(new Date()) };
@@ -435,10 +432,7 @@ function ecwSync(budgetMs, dry) {
     const part = todo.slice(i, i + 8), got = ecmGet_(part.map(f => f.id), ECW_MR);
     part.forEach((f, k) => {
       if (got[k].err) { errs.push(f.name + ': ' + got[k].err); return; } read++;
-      ECW_MR.forEach((rg, m) => { const e = ecwParseM_(got[k][rg]); if (!e) return;
-        e.file = f.id; e.fileName = f.name; e.sheet = 'M' + (m + 1); e.mod = f.mod;
-        const key = ecwKey_({ unit: 'TS9', buyer: e.buyer, style: e.style, colour: e.colour, fabric: e.fabric, category: e.category });
-        if (!lines[key] || lines[key].mod < e.mod) lines[key] = e; });
+      ecwFileLines_(f, got[k]).forEach(([key, e]) => { if (!lines[key] || lines[key].mod < e.mod) lines[key] = e; });
     });
   }
   if (dry) { const st0 = ecwStyles_(ecwSS_()), by0 = {}; st0.forEach(x => by0[x.key] = 1); const ks = Object.keys(lines), nw = ks.filter(k => !by0[k]);
@@ -446,8 +440,26 @@ function ecwSync(budgetMs, dry) {
     return { files: files.length, skipped: skipped, todo: todo.length, read: read, lines: ks.length, match: ks.length - nw.length, newKeys: nw.slice(0, 40), buyers: bc, errs: errs, sample: lines[ks[0]] }; }
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    const ss = ecwSS_(), sh = ss.getSheetByName('Styles'), st = ecwStyles_(ss), by = {}; st.forEach(x => by[x.key] = x);
-    const now = new Date(), add = []; let upd = 0;
+    const ss = ecwSS_(), now = new Date(), w = ecwWriteLines_(ss, lines, now), add = w.add, upd = w.upd;
+    PropertiesService.getScriptProperties().setProperty('ECW_SYNC', JSON.stringify({ at: ecwIso_(now), files: files.length, unchanged: skipped, pending: todo.length - read - errs.length, read: read, lines: Object.keys(lines).length, added: add, updated: upd, errs: errs.slice(0, 10) }));
+    ecwLog_(ss, { name: 'e-Cutmax sync' }, 'sync', 'TS9', read + '/' + files.length + ' files, ' + Object.keys(lines).length + ' lines, +' + add + ' new, ' + upd + ' updated' + (errs.length ? ', errors ' + errs.length : ''));
+    return { ok: true, files: files.length, unchanged: skipped, pending: todo.length - read - errs.length, read: read, lines: Object.keys(lines).length, added: add, updated: upd, errs: errs };
+  } finally { lock.releaseLock(); }
+}
+/* one e-Cutmax file -> style lines. Two M sheets of the same colour / fabric / cut type (e.g. TOP and BOTTOM of a set)
+   are two different lines: the first keeps the plain key, the next ones get the sheet name ("Body_0M · M2") */
+function ecwFileLines_(f, grid) {
+  const out = [], seen = {};
+  ECW_MR.forEach((rg, m) => { const e = ecwParseM_(grid[rg]); if (!e) return;
+    e.file = f.id; e.fileName = f.name; e.sheet = 'M' + (m + 1); e.mod = f.mod;
+    let key = ecwKey_({ unit: 'TS9', buyer: e.buyer, style: e.style, colour: e.colour, fabric: e.fabric, category: e.category });
+    if (seen[key]) { e.fabric = e.fabric + ' · ' + e.sheet; key = ecwKey_({ unit: 'TS9', buyer: e.buyer, style: e.style, colour: e.colour, fabric: e.fabric, category: e.category }); }
+    seen[key] = 1; out.push([key, e]); });
+  return out;
+}
+function ecwWriteLines_(ss, lines, now) {
+    const sh = ss.getSheetByName('Styles'), st = ecwStyles_(ss), by = {}; st.forEach(x => by[x.key] = x);
+    const add = []; let upd = 0;
     Object.keys(lines).forEach(key => {
       const e = lines[key], ex = by[key], js = JSON.stringify(Object.assign({}, e, { synced: ecwIso_(now) }));
       const al = e.oqTot > 0 ? ecwR_((e.toq - e.oqTot) / e.oqTot * 100, 2) : 3;
@@ -459,10 +471,28 @@ function ecwSync(budgetMs, dry) {
       } else add.push([key, 'TS9', e.buyer, e.style, e.colour, e.fabric, e.category, 'm', e.appr.len || '', e.oqTot || '', al, e.appr.gsm || '', '', e.cutTot, 'Y', 'e-Cutmax sync', now, 'e-Cutmax', js.slice(0, 49000)]);
     });
     if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, ECW.ST_HDR.length).setValues(add);
-    PropertiesService.getScriptProperties().setProperty('ECW_SYNC', JSON.stringify({ at: ecwIso_(now), files: files.length, unchanged: skipped, pending: todo.length - read - errs.length, read: read, lines: Object.keys(lines).length, added: add.length, updated: upd, errs: errs.slice(0, 10) }));
-    ecwLog_(ss, { name: 'e-Cutmax sync' }, 'sync', 'TS9', read + '/' + files.length + ' files, ' + Object.keys(lines).length + ' lines, +' + add.length + ' new, ' + upd + ' updated' + (errs.length ? ', errors ' + errs.length : ''));
-    return { ok: true, files: files.length, unchanged: skipped, pending: todo.length - read - errs.length, read: read, lines: Object.keys(lines).length, added: add.length, updated: upd, errs: errs };
-  } finally { lock.releaseLock(); }
+    return { add: add.length, upd: upd };
+}
+/* 01-Jan-2027: fresh e-Cutmax data for the line being issued (reads only that one file, ~2 s) */
+function ecwSlim_(x) {
+  if (!x.e) return x; const c = x.e.cuts || [], done = c.filter(k => k.date), plan = c.filter(k => !k.date);
+  x.e = { sizes: x.e.sizes, oqS: x.e.oqS, coqS: x.e.coqS, cutS: x.e.cutS, balS: x.e.balS, pmPct: x.e.pmPct, toq: x.e.toq, cutTot: x.e.cutTot, sdesc: x.e.sdesc, subDesc: x.e.subDesc, tod: x.e.tod, fdesc: x.e.fdesc,
+    book: x.e.book, appr: x.e.appr, act: x.e.act, cutType: x.e.cutType, fileName: x.e.fileName, file: x.e.file, sheet: x.e.sheet, synced: x.e.synced, nCuts: done.length,
+    last: done.slice(-3), plan: plan, maxNo: c.reduce((a, k) => Math.max(a, ecwN_(k.no)), 0), lastEnd: c.reduce((a, k) => Math.max(a, ecwN_(k.end)), 0) };
+  return x;
+}
+function ecwLine_(p) {
+  const u = ecwUser_(p); if (!u) return { ok: false, error: 'signin' };
+  const ss = ecwSS_(), m = ecwStyles_(ss).find(x => x.key === String(p.key || ''));
+  if (!m || !m.e || !m.e.file) return { ok: true, styles: [] };
+  const f = { id: m.e.file, name: m.e.fileName }; try { const d = DriveApp.getFileById(f.id); f.name = d.getName(); f.mod = d.getLastUpdated().getTime(); } catch (e) { return { ok: false, error: 'e-Cutmax file not reachable' }; }
+  const got = ecmGet_([f.id], ECW_MR)[0]; if (got.err) return { ok: false, error: got.err };
+  const lines = {}; ecwFileLines_(f, got).forEach(([k, e]) => lines[k] = e);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { ecwWriteLines_(ss, lines, new Date()); } finally { lock.releaseLock(); }
+  const rqAll = ecwReqs_(ss, 3650), st = ecwStyles_(ss).filter(x => x.e && x.e.file === f.id).map(ecwSlim_);
+  st.forEach(x => { const e = ecwExtraPcs_(rqAll, x.key); if (e) x.extra = e; });
+  return { ok: true, styles: st, at: ecwIso_(new Date()) };
 }
 function ecwSyncNow_(p) {
   const u = ecwUser_(p); if (!u) return { ok: false, error: 'signin' };

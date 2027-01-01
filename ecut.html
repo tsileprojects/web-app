@@ -145,7 +145,7 @@ canvas{width:100%;height:230px;display:block}
       <div class="fg">
         <div><label class="f">Buyer</label><select class="in" id="iBuyer"></select></div>
         <div><label class="f">Style</label><select class="in" id="iStyle"></select></div>
-        <div><label class="f">Colour · Fabric</label><select class="in" id="iLine"></select></div>
+        <div><label class="f">Colour · Fabric</label><select class="in" id="iLine"></select><div id="iFr" style="font-size:11.5px;margin-top:4px"></div></div>
       </div>
       <label class="mu" style="display:block;margin-top:8px;font-size:12.5px"><input type="checkbox" id="iDone"> Show style lines that are already fully cut</label>
       <div class="info" id="iInfo"></div>
@@ -399,12 +399,35 @@ canvas{width:100%;height:230px;display:block}
     if (bs.indexOf(b) < 0) b = bs[0] || ''; $('iBuyer').innerHTML = opt(bs, b);
     var st = $('iStyle').value, ss = uniq(L.filter(function (s) { return s.buyer === b; }).map(function (s) { return s.style; })); if (ss.indexOf(st) < 0) st = ss[0] || ''; $('iStyle').innerHTML = opt(ss, st);
     var lk = $('iLine').value, ls = L.filter(function (s) { return s.buyer === b && s.style === st; });
-    $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === lk ? ' selected' : '') + '>' + esc(s.colour + ' · ' + s.fabric + ' · ' + s.category) + '</option>'; }).join('');
+    $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === lk ? ' selected' : '') + '>' + esc(s.colour + ' · ' + s.fabric + ' · ' + s.category + (s.e && s.e.sheet && s.fabric.indexOf(s.e.sheet) < 0 ? ' · ' + s.e.sheet : '')) + '</option>'; }).join('');
     var tabs = SEC === 'ALL' ? [] : secTables(), busy = {}; D.slips.forEach(function (s) { if (s.status === 'ISSUED') busy[s.table] = s.no; });
     var tv = $('iTable').value; $('iTable').innerHTML = tabs.map(function (t) { return '<option value="' + esc(t) + '"' + (busy[t] ? ' disabled' : '') + (t === tv && !busy[t] ? ' selected' : '') + '>' + esc(t) + (busy[t] ? ' — busy (' + busy[t] + ')' : '') + '</option>'; }).join('');
     if (!$('iAlw').value) $('iAlw').value = D.cfg.allowCm;
     if (!Object.keys(SZ).length) { ['S', 'M', 'L', 'XL'].forEach(function (k) { SZ[k] = ''; }); }
-    applyLine(); drawSz(); info(); prev();
+    applyLine(); drawSz(); info(); prev(); fresh();
+  }
+  /* 01-Jan-2027: read the latest balance / cut numbers from the e-Cutmax file of the chosen line (only that file, a few seconds) */
+  var FRESH = {}, FRBUSY = '', FRD = false;
+  $('v-issue').addEventListener('input', function () { FRD = true; });
+  function fresh(force) {
+    var m = cur(); if (!OP || !m || !m.e || !m.e.file) { $('iFr').innerHTML = ''; return; } var f = m.e.file;
+    if (FRBUSY === f) return;
+    if (!force && FRESH[f] && Date.now() - FRESH[f] < 120000) return;
+    FRBUSY = f; FRD = false; $('iFr').innerHTML = '<span class="mu">⟳ Reading latest balance and cut numbers from e-Cutmax…</span>';
+    A.call({ action: 'ecw_line', key: m.key }, function (r) {
+      FRBUSY = '';
+      if (!r || !r.ok || !(r.styles || []).length) { $('iFr').innerHTML = '<span style="color:var(--am)">Could not read e-Cutmax now — showing data of ' + esc((m.e && m.e.synced) || 'last sync') + '. <a href="#" data-fr="1">Try again</a></span>'; return; }
+      FRESH[f] = Date.now(); var keep = $('iLine').value, pl = $('iPlies').value;
+      D.styles = D.styles.filter(function (s) { return !(s.e && s.e.file === f); }).concat(r.styles);
+      D.SK = {}; D.styles.forEach(function (s) { D.SK[s.key] = s; });
+      var ls = lines().filter(function (s) { return s.buyer === $('iBuyer').value && s.style === $('iStyle').value; });
+      $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === keep ? ' selected' : '') + '>' + esc(s.colour + ' · ' + s.fabric + ' · ' + s.category + (s.e && s.e.sheet && s.fabric.indexOf(s.e.sheet) < 0 ? ' · ' + s.e.sheet : '')) + '</option>'; }).join('');
+      /* the user already started typing: keep what they typed, only move the cut № forward if e-Cutmax has newer cuts */
+      if (FRD && $('iLine').value === keep) { var e2 = (cur() || {}).e || {}; if (e2.maxNo && +$('xCut').value <= e2.maxNo && !(e2.plan || []).some(function (c) { return String(c.no) === $('xCut').value; })) $('xCut').value = e2.maxNo + 1; LASTKEY = keep; }
+      else { LASTKEY = ''; applyLine(); if ($('iLine').value === keep && pl) $('iPlies').value = pl; }
+      drawSz(); info(); prev();
+      if (cur() && cur().e && cur().e.file === f) $('iFr').innerHTML = '<span style="color:var(--ok)">✓ Live from e-Cutmax at ' + hm(new Date()) + '</span> · <a href="#" data-fr="1">Refresh</a>';
+    }, 60000);
   }
   function cur() { return D && D.SK[$('iLine').value]; }
   function info() {
@@ -469,7 +492,8 @@ canvas{width:100%;height:230px;display:block}
   $('iFiss').addEventListener('input', function () { this.dataset.typed = this.value === '' ? '' : '1'; });
   $('iCat').onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; CAT = b.dataset.c; [].forEach.call($('iCat').children, function (c) { c.classList.toggle('on', c === b); }); fillIssue(); };
   $('iBuyer').onchange = $('iStyle').onchange = $('iDone').onchange = function () { fillIssue(); };
-  $('iLine').onchange = function () { applyLine(); drawSz(); info(); prev(); };
+  $('iLine').onchange = function () { applyLine(); drawSz(); info(); prev(); fresh(); };
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-fr]')) { e.preventDefault(); FRESH = {}; fresh(true); } });
   $('sugBal').onclick = function () { var m = cur(), rs = rsum(); if (!m || !rs) return msg('err', 'Choose the style line and enter the size ratio first'); var u = D.used[m.key] || { cut: 0, open: 0 }, bal = Math.floor(m.oq * (1 + m.al / 100)) + (m.extra || 0) - m.open - u.cut - u.open; $('iPlies').value = Math.max(0, Math.min(400, Math.floor(bal / rs))); prev(); };
   $('sugFab').onclick = function () { var m = cur(), fi = +$('iFiss').value, ml = +$('iMl').value, alw = $('iAlw').value === '' ? D.cfg.allowCm : +$('iAlw').value; if (!m || !fi || !ml) return msg('err', 'Enter marker length and fabric issued first'); if (m.uom === 'kg' && !(m.gsm && m.width)) return msg('err', 'For kg fabric add GSM and width in Style Master to calculate plies'); var per = (ml + alw / 100) * (m.uom === 'kg' ? m.width / 100 * m.gsm / 1000 : 1); $('iPlies').value = Math.max(0, Math.min(400, Math.floor(fi / per))); prev(); };
   function showR(code) { var map = { ISSUE: 'rIssW', GSM: 'rGsmW', WIDTH: 'rWidW', OVERCUT: 'rOvrW' }; if (map[code]) { $(map[code]).classList.add('on'); var i = $(map[code]).querySelector('input'); i.classList.add('need'); i.focus(); } }
