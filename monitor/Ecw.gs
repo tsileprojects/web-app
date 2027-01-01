@@ -79,7 +79,7 @@ function ecwLog_(ss, u, act, key, det) { ss.getSheetByName('Log').appendRow([new
 function ecwStyles_(ss) {
   const sh = ss.getSheetByName('Styles'), n = sh.getLastRow() - 1; if (n < 1) return [];
   return sh.getRange(2, 1, n, ECW.ST_HDR.length).getValues().map((r, i) => ({ row: i + 2, key: String(r[0]), unit: String(r[1]), buyer: String(r[2]), style: String(r[3]), colour: String(r[4]),
-    fabric: String(r[5]), category: String(r[6]), uom: String(r[7] || 'm'), cons: ecwN_(r[8]), oq: ecwN_(r[9]), al: r[10] === '' ? 3 : ecwN_(r[10]), gsm: ecwN_(r[11]), width: ecwN_(r[12]),
+    fabric: String(r[5]), category: String(r[6]), uom: /^TS9/i.test(String(r[1])) ? 'kg' : String(r[7] || 'm'), cons: ecwN_(r[8]), oq: ecwN_(r[9]), al: r[10] === '' ? 3 : ecwN_(r[10]), gsm: ecwN_(r[11]), width: ecwN_(r[12]),
     open: ecwN_(r[13]), active: String(r[14] || 'Y').toUpperCase() !== 'N', src: String(r[17] || ''), e: (function () { try { return r[18] ? JSON.parse(r[18]) : null; } catch (x) { return null; } })() })).filter(x => x.key);
 }
 function ecwSlipObj_(r, i) {
@@ -191,7 +191,9 @@ function ecwIssue_(p) {
     if (after > base) { flags.push('OVERCUT-HO'); reasons.push('Within HO approved extra ' + extra + ' pcs'); }
     // fabric plan
     let fPlan = 0; const lenM = pp * (ml + alw / 100);
-    if (m.uom === 'kg') { if (m.gsm > 0 && m.width > 0) fPlan = lenM * (m.width / 100) * m.gsm / 1000; } else if (m.uom === 'pcs') fPlan = pcs; else fPlan = lenM;
+    /* 01-Jan-2027: knit fabric in kg like the e-Cutmax lay sheet - Req kg = plies x bit weight (kg per ply) */
+    let bw = 0, rk = 0; try { const xx = JSON.parse(p.x || '{}'); bw = ecwN_(xx.bitWt); rk = ecwN_(xx.reqKg); } catch (e) {}
+    if (m.uom === 'kg') { if (bw > 0) fPlan = pp * bw; else if (m.gsm > 20 && m.width > 0) fPlan = lenM * (m.width / 100) * m.gsm / 1000; else if (rk > 0) fPlan = rk; } else if (m.uom === 'pcs') fPlan = pcs; else fPlan = lenM;
     fPlan = ecwR_(fPlan, 2);
     const fIss = ecwN_(p.fiss); if (!(fIss > 0)) return { ok: false, error: 'Enter the fabric issued to this lay (' + m.uom + ')' };
     if (fPlan > 0 && fIss > fPlan * (1 + cfg.issueTol / 100)) {
@@ -492,10 +494,11 @@ function ecwWriteLines_(ss, lines, now) {
       const al = e.oqTot > 0 ? ecwR_((e.toq - e.oqTot) / e.oqTot * 100, 2) : 3;
       if (ex) {
         // e-Cutmax is the master for order qty, +/- %, cut till date; approved cons is kept when e-Cutmax has none
-        const cons = e.appr.len > 0 ? e.appr.len : ex.cons;
-        sh.getRange(ex.row, 9, 1, 6).setValues([[cons || '', e.oqTot || ex.oq || '', al, e.appr.gsm || ex.gsm || '', ex.width || '', e.cutTot]]);
+        const cons = e.appr.gsm > 0 ? e.appr.gsm : ex.cons;   // 01-Jan-2027: approved cons in KG / pc (e-Cutmax 'kg' column), not metres
+        if (ex.uom !== 'kg' || String(sh.getRange(ex.row, 8).getValue()) !== 'kg') sh.getRange(ex.row, 8).setValue('kg');
+        sh.getRange(ex.row, 9, 1, 6).setValues([[cons || '', e.oqTot || ex.oq || '', al, ex.gsm > 20 ? ex.gsm : '', ex.width || '', e.cutTot]]);
         sh.getRange(ex.row, 19).setValue(js.length < 49000 ? js : ecwCompact_(e, now)); upd++;
-      } else add.push([key, 'TS9', e.buyer, e.style, e.colour, e.fabric, e.category, 'm', e.appr.len || '', e.oqTot || '', al, e.appr.gsm || '', '', e.cutTot, 'Y', 'e-Cutmax sync', now, 'e-Cutmax', js.length < 49000 ? js : ecwCompact_(e, now)]);
+      } else add.push([key, 'TS9', e.buyer, e.style, e.colour, e.fabric, e.category, 'kg', e.appr.gsm || '', e.oqTot || '', al, '', '', e.cutTot, 'Y', 'e-Cutmax sync', now, 'e-Cutmax', js.length < 49000 ? js : ecwCompact_(e, now)]);
     });
     if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, ECW.ST_HDR.length).setValues(add);
     return { add: add.length, upd: upd };
@@ -624,5 +627,29 @@ function ecwSyncTrunc() {
   const ids = []; ecwStyles_(ecwSS_()).forEach(x => { if (x.e && x.e.file && !x.e.compact && (x.e.cuts || []).length >= 40 && ids.indexOf(x.e.file) < 0) ids.push(x.e.file); });
   if (!ids.length) { console.log('No trimmed lines - nothing to read'); return { ok: true, files: 0 }; }
   const r = ecwSync(240000, false, ids); console.log(ids.length + ' files with trimmed lines -> ' + JSON.stringify(r)); return r;
+}
+/* 01-Jan-2027: run by hand once - TS9 lay slips issued in metres are converted to KG with the lay sheet's own bit weight
+   (kg per ply / lay length per ply), like the e-Cutmax lay sheet. dry=true only lists. Old values go to the Log. */
+function ecwMigrateKgDry() { return ecwMigrateKg(true); }
+function ecwMigrateKg(dry) {
+  const ss = ecwSS_(), sh = ss.getSheetByName('Slips'), sl = ecwSlips_(ss, 0), c = h => ECW.SL_HDR.indexOf(h) + 1, st = ecwStyles_(ss), out = { conv: [], skip: [] };
+  sl.forEach(s => {
+    if (String(s.uom).toLowerCase() === 'kg' || !/^TS9/i.test(s.unit)) return;
+    const x = s.x || {}, bw = ecwN_(x.bitWt), ll = ecwN_(x.layLen) || (s.ml + (s.alw || 0) / 100), rk = ecwN_(x.reqKg);
+    const k = bw > 0 && ll > 0 ? bw / ll : (rk > 0 && s.fPlan > 0 ? rk / s.fPlan : 0);
+    if (!(k > 0)) { out.skip.push(s.no + ' (no bit weight on the lay sheet)'); return; }
+    const K = v => ecwR_(ecwN_(v) * k, 2), fPlan = K(s.fPlan), fIss = K(s.fIss), fRet = K(s.fRet), eb = K(s.eb);
+    const m = st.find(y => y.key === s.key) || {}, appr = m.cons || s.appr, act = s.status === 'CLOSED' && s.cut > 0 ? ecwR_((fIss - fRet) / s.cut, 4) : '', v = act && appr > 0 ? ecwR_((act - appr) / appr * 100, 2) : '';
+    out.conv.push(s.no + ': ' + s.fIss + ' m -> ' + fIss + ' kg (x ' + ecwR_(k, 4) + ')' + (act ? ', cons ' + Math.round(act * 1000) + ' g' : ''));
+    if (dry) return;
+    const upd = { 'UOM': 'kg', 'Fabric Plan': fPlan, 'Fabric Issued': fIss };
+    if (s.status === 'CLOSED') Object.assign(upd, { 'Fabric Returned': fRet, 'End Bits': eb, 'Actual Cons / pc': act, 'Approved Cons / pc': appr || '', 'Cons Var %': v });
+    upd['Remarks'] = ((s.rem ? s.rem + ' | ' : '') + 'Fabric converted m -> kg (bit weight ' + bw + ' / lay ' + ecwR_(ll, 3) + ' m)').slice(0, 500);
+    Object.keys(upd).forEach(h => { if (c(h) > 0) sh.getRange(s.row, c(h)).setValue(upd[h]); });
+    ecwLog_(ss, { name: 'm to kg' }, 'convert', s.no, JSON.stringify({ old: { uom: s.uom, fPlan: s.fPlan, fIss: s.fIss, fRet: s.fRet, eb: s.eb, act: s.act, v: s.var }, k: k }));
+  });
+  if (!dry) CacheService.getScriptCache().remove('ecw_alarm');
+  console.log((dry ? 'DRY RUN ' : '') + out.conv.length + ' converted, ' + out.skip.length + ' skipped\n' + out.conv.join('\n') + '\nSKIPPED: ' + out.skip.join(', '));
+  return out;
 }
 function ecwSyncFull() { return ecwSync(330000, false, true); }   // run once by hand: re-reads every e-Cutmax file (adds lines of duplicate M sheets)

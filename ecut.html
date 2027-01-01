@@ -255,8 +255,8 @@ canvas{width:100%;height:230px;display:block}
         <div><label class="f">Style</label><input class="in" id="sStyle"></div>
         <div><label class="f">Colour</label><input class="in" id="sCol"></div>
         <div><label class="f">Fabric (part)</label><input class="in" id="sFab" value="Body_0M"></div>
-        <div><label class="f">Fabric unit</label><select class="in" id="sUom"><option value="m">metre</option><option value="kg">kg</option></select></div>
-        <div><label class="f">Approved cons / pc</label><input class="in" id="sCons" type="number" step="0.0001"></div>
+        <div><label class="f">Fabric unit</label><select class="in" id="sUom"><option value="kg">kg</option><option value="m">metre</option></select></div>
+        <div><label class="f">Approved cons / pc (kg · 0.285 = 285 g)</label><input class="in" id="sCons" type="number" step="0.0001"></div>
         <div><label class="f">Order qty</label><input class="in" id="sOq" type="number"></div>
         <div><label class="f">Allowance %</label><input class="in" id="sAl" type="number" step="0.5" value="3"></div>
         <div><label class="f">GSM (order)</label><input class="in" id="sGsm" type="number"></div>
@@ -289,6 +289,8 @@ canvas{width:100%;height:230px;display:block}
   var OP = false, SEC = '', D = null, CAT = 'ALL', LASTKEY = '', SZ = {}, VIEW = 'dash', SOUND = false, LAST_ALARM = 0, mailSignIn = A.signIn;
   var CATC = { 'After Wash': 'aw', 'Direct Cut': 'dc', 'Bitting': 'bt' }, SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '2-3Y', '3-4Y', '4-5Y', '5-6Y', '6-7Y', '7-8Y', '9-10Y', '11-12Y', '13-14Y'];
   function n0(v) { return v == null || v === '' || isNaN(v) ? '-' : Math.round(v).toLocaleString('en-IN'); }
+  /* 01-Jan-2027: knit fabric is in KG; consumption per piece is shown in GRAMS (e-Cutmax style) */
+  function cpp(v, u) { if (!v) return '-'; return String(u || 'kg').toLowerCase() === 'kg' ? Math.round(v * 1000).toLocaleString('en-IN') + ' g' : n2(v, 4) + ' ' + esc(u); }
   function n2(v, d) { return v == null || v === '' || isNaN(v) ? '-' : (+v).toLocaleString('en-IN', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 }); }
   function T(s) { return s ? new Date(s + '+05:30') : null; }
   function hm(d) { return d ? ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) : '-'; }
@@ -466,7 +468,7 @@ canvas{width:100%;height:230px;display:block}
     var u = D.used[m.key] || { cut: 0, open: 0 }, cap = Math.floor(m.oq * (1 + m.al / 100)) + (m.extra || 0), done = m.open + u.cut, bal = cap - done - u.open;
     $('iInfo').innerHTML = '<div><span>Order qty</span><b>' + n0(m.oq) + '</b></div><div><span>Allowance</span><b>' + n2(m.al, 1) + '% → ' + n0(cap) + '</b></div><div><span>Already cut</span><b>' + n0(done) + '</b></div>' +
       '<div><span>On tables now</span><b>' + n0(u.open) + '</b></div><div><span>Balance to cut</span><b style="color:' + (bal <= 0 ? 'var(--rd)' : 'var(--ok)') + '">' + n0(bal) + '</b></div>' +
-      '<div><span>Approved cons / pc</span><b style="color:' + (m.cons ? 'inherit' : 'var(--rd)') + '">' + (m.cons ? n2(m.cons, 4) + ' ' + m.uom : 'MISSING') + '</b></div>' + (m.gsm ? '<div><span>GSM</span><b>' + m.gsm + '</b></div>' : '') + (m.width ? '<div><span>Width</span><b>' + m.width + ' cm</b></div>' : '');
+      '<div><span>Approved cons / pc</span><b style="color:' + (m.cons ? 'inherit' : 'var(--rd)') + '">' + (m.cons ? cpp(m.cons, m.uom) : 'MISSING') + '</b></div>' + (m.gsm ? '<div><span>GSM</span><b>' + m.gsm + '</b></div>' : '') + (m.width ? '<div><span>Width</span><b>' + m.width + ' cm</b></div>' : '');
     $('iFiss').placeholder = 'in ' + m.uom;
     var e = m.e, h = '';
     if (e && e.sizes) {
@@ -507,7 +509,9 @@ canvas{width:100%;height:230px;display:block}
   function rsum() { var r = ratio(); return Object.keys(r).reduce(function (a, k) { return a + r[k]; }, 0); }
   function plan() {
     var m = cur(), pp = +$('iPlies').value || 0, ml = +$('iMl').value || 0, alw = $('iAlw').value === '' ? D.cfg.allowCm : +$('iAlw').value, rs = rsum(), len = pp * (ml + alw / 100), f = 0;
-    if (m) { if (m.uom === 'kg') { var gw = m.width || (+$('xFw').value * 2.54) || 0, gg = m.gsm || +$('iGsm').value || 0; if (gg && gw) f = len * gw / 100 * gg / 1000; else if (+$('xKg').value) f = +$('xKg').value; } else f = len; }
+    if (m) { if (m.uom === 'kg') { var bw = +$('xBw').value || 0, gw = m.width || (+$('xFw').value * 2.54) || 0, gg = (m.gsm > 20 ? m.gsm : 0) || +$('iGsm').value || 0;
+        if (bw > 0) { f = pp * bw; if ($('xKg').dataset.typed !== '1') $('xKg').value = f ? (Math.round(f * 100) / 100) : ''; }   // e-Cutmax: Req kg = plies x bit weight
+        else if (gg && gw) f = len * gw / 100 * gg / 1000; else if (+$('xKg').value) f = +$('xKg').value; } else f = len; }
     return { pp: pp, ml: ml, alw: alw, rs: rs, pcs: pp * rs, fab: f, due: new Date(Date.now() + (pp * D.cfg.minPerPly + D.cfg.cutMin) * 60000), mins: pp * D.cfg.minPerPly + D.cfg.cutMin };
   }
   function prev() {
@@ -519,7 +523,8 @@ canvas{width:100%;height:230px;display:block}
     $('iPrev').innerHTML = '<div><span>Pieces in this lay</span><b>' + n0(p.pcs) + '</b></div><div><span>Fabric plan</span><b>' + (p.fab ? n2(p.fab) + ' ' + (m ? m.uom : '') : '-') + '</b></div>' +
       '<div><span>Laying + cutting time</span><b>' + p.pp * D.cfg.minPerPly + ' + ' + D.cfg.cutMin + ' = ' + p.mins + ' min</b></div><div><span>Return by</span><b style="color:var(--g1)">' + (p.pp ? hm(p.due) : '-') + '</b></div>' + warn;
   }
-  ['iPlies', 'iMl', 'iAlw', 'iFiss', 'xFw', 'xKg', 'iGsm'].forEach(function (id) { $(id).addEventListener('input', prev); });
+  ['iPlies', 'iMl', 'iAlw', 'iFiss', 'xFw', 'xKg', 'iGsm', 'xBw'].forEach(function (id) { $(id).addEventListener('input', prev); });
+  $('xKg').addEventListener('input', function () { this.dataset.typed = this.value ? '1' : ''; });
   $('iFiss').addEventListener('input', function () { this.dataset.typed = this.value === '' ? '' : '1'; });
   $('iCat').onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; CAT = b.dataset.c; [].forEach.call($('iCat').children, function (c) { c.classList.toggle('on', c === b); }); fillIssue(); };
   $('iBuyer').onchange = $('iStyle').onchange = $('iDone').onchange = function () { fillIssue(); };
@@ -538,7 +543,7 @@ canvas{width:100%;height:230px;display:block}
       b.disabled = false; b.textContent = 'ISSUE & PRINT LAY SLIP';
       if (!r) return msg('err', 'No connection - the slip was not issued. Try again.');
       if (!r.ok) { if (r.code === 'OVERCUT') { msg('err', '&#9888; ' + esc(r.error) + '<div style="margin-top:8px"><button class="gh" type="button" id="ovReq">Send over-cut request to HO (' + n0(r.need) + ' pcs)</button></div>'); $('ovReq').onclick = function () { ovReq(r); }; return; } msg('err', '&#9888; ' + esc(r.error)); showR(r.code); return; }
-      ['rIss', 'rGsm', 'rWid', 'rOvr', 'iRolls', 'iGsm', 'iWid', 'iRem', 'iFiss', 'xCut', 'xKg'].forEach(function (id) { $(id).value = ''; $(id).classList.remove('need'); }); $('iFiss').dataset.typed = '';
+      ['rIss', 'rGsm', 'rWid', 'rOvr', 'iRolls', 'iGsm', 'iWid', 'iRem', 'iFiss', 'xCut', 'xKg'].forEach(function (id) { $(id).value = ''; $(id).classList.remove('need'); }); $('iFiss').dataset.typed = ''; $('xKg').dataset.typed = '';
       [].forEach.call(document.querySelectorAll('#v-issue .rsn'), function (x) { x.classList.remove('on'); });
       msg('ok', '&#10003; Lay slip <b>' + esc(r.slip.no) + '</b> issued on ' + esc(r.slip.table) + ' · return by <b>' + hm(T(r.slip.due)) + '</b>');
       load(function () { printSlip(r.slip.no); });
@@ -649,8 +654,8 @@ canvas{width:100%;height:230px;display:block}
   function rprev(s) {
     var c = cutObj(), ret = +$('xR').value || 0, eb = +$('xE').value || 0, used = s.fIss - ret, act = c.t ? used / c.t : 0, ck = $('xC') && $('xC').value !== '?' ? $('xC').value : s.key, ap = (D.SK[ck] || {}).cons || s.appr, v = ap && act ? (act - ap) / ap * 100 : null, ebp = s.fIss ? eb / s.fIss * 100 : 0;
     $('xPrev').innerHTML = '<div><span>Pieces cut</span><b>' + n0(c.t) + (c.t !== s.pcsPlan ? ' <span style="color:var(--am);font-size:12px">(slip ' + s.pcsPlan + ')</span>' : '') + '</b></div>' +
-      '<div><span>Fabric used</span><b>' + n2(used) + ' ' + esc(s.uom) + '</b></div><div><span>Actual cons / pc</span><b>' + (act ? n2(act, 4) : '-') + '</b></div>' +
-      '<div style="' + (v != null && v > D.cfg.consAmber ? 'border-color:var(--rd)' : '') + '"><span>vs approved ' + (ap ? n2(ap, 4) : '(missing)') + '</span><b style="color:' + (v == null ? 'inherit' : v > D.cfg.consRed ? 'var(--rd)' : v > D.cfg.consAmber ? 'var(--am)' : 'var(--ok)') + '">' + (v == null ? '-' : (v > 0 ? '+' : '') + n2(v, 1) + '%') + '</b></div>' +
+      '<div><span>Fabric used</span><b>' + n2(used) + ' ' + esc(s.uom) + '</b></div><div><span>Actual cons / pc</span><b>' + (act ? cpp(act, s.uom) : '-') + '</b></div>' +
+      '<div style="' + (v != null && v > D.cfg.consAmber ? 'border-color:var(--rd)' : '') + '"><span>vs approved ' + (ap ? cpp(ap, s.uom) : '(missing)') + '</span><b style="color:' + (v == null ? 'inherit' : v > D.cfg.consRed ? 'var(--rd)' : v > D.cfg.consAmber ? 'var(--am)' : 'var(--ok)') + '">' + (v == null ? '-' : (v > 0 ? '+' : '') + n2(v, 1) + '%') + '</b></div>' +
       '<div><span>End bits</span><b style="color:' + (ebp > D.cfg.endBitMax ? 'var(--rd)' : 'var(--ok)') + '">' + n2(ebp, 1) + '%</b></div>';
   }
   function doRet(s) {
@@ -662,7 +667,7 @@ canvas{width:100%;height:230px;display:block}
       b.disabled = false; b.textContent = EDIT ? 'SAVE CHANGES' : 'RETURN & SAVE ACTUALS';
       if (!r) return msg('err', 'No connection - not saved. Try again.');
       if (!r.ok) { msg('err', '&#9888; ' + esc(r.error)); (r.need || []).forEach(function (n) { var w = $(n.f + 'W'), i = $(n.f); if (w) w.classList.add('on'); if (i) { i.classList.add('need'); } if (n.f === 'dmgR') $('xDr').classList.add('need'); }); var first = r.need && r.need[0] && $(r.need[0].f); if (first) first.focus(); return; }
-      msg('ok', '&#10003; ' + esc(r.no) + (r.edit ? ' changes saved · ' : ' returned · ') + n0(r.cut) + ' pcs · cons ' + n2(r.act, 4) + (r.var != null ? ' (' + (r.var > 0 ? '+' : '') + n2(r.var, 1) + '%)' : '') + (r.signoff ? ' · <b>sent for FM / HO sign-off</b>' : ''));
+      msg('ok', '&#10003; ' + esc(r.no) + (r.edit ? ' changes saved · ' : ' returned · ') + n0(r.cut) + ' pcs · cons ' + cpp(r.act, 'kg') + (r.var != null ? ' (' + (r.var > 0 ? '+' : '') + n2(r.var, 1) + '%)' : '') + (r.signoff ? ' · <b>sent for FM / HO sign-off</b>' : ''));
       $('rForm').hidden = true; $('rNo').value = ''; load();
     }, 60000);
   }
@@ -753,7 +758,7 @@ canvas{width:100%;height:230px;display:block}
     $('fT').innerHTML = r.length ? '<table><tr><th>Category</th><th>Buyer · style · colour</th><th class="r">Lays</th><th class="r">Order</th><th class="r">Cut (web)</th><th class="r">Issued</th><th class="r">Returned</th><th class="r">Used</th><th class="r">Actual cons</th><th class="r">Approved</th><th class="r">Var</th><th class="r">End bits</th><th class="r">Damage</th><th class="r">Flagged lays</th></tr>' +
       r.map(function (g) { var m = D.SK[g.s.key] || {}, used = g.iss - g.ret, act = g.cut ? used / g.cut : 0, ap = m.cons || g.s.appr, v = ap && act ? (act - ap) / ap * 100 : null;
         return '<tr><td>' + catPill(g.s.category) + '</td><td>' + esc(g.s.buyer) + ' · <b>' + esc(g.s.style) + '</b><br><span class="mu">' + esc(g.s.colour) + ' · ' + esc(g.s.fabric) + '</span></td><td class="r">' + g.n + '</td><td class="r">' + n0(m.oq) + '</td><td class="r">' + n0(g.cut) + '</td><td class="r">' + n2(g.iss) + '</td><td class="r">' + n2(g.ret) + '</td><td class="r">' + n2(used) + '</td>' +
-          '<td class="r">' + n2(act, 4) + '</td><td class="r">' + (ap ? n2(ap, 4) : '<span style="color:var(--rd)">missing</span>') + '</td><td class="r" style="color:' + (v == null ? 'inherit' : v > D.cfg.consAmber ? 'var(--rd)' : 'var(--ok)') + '">' + (v == null ? '-' : (v > 0 ? '+' : '') + n2(v, 1) + '%') + '</td>' +
+          '<td class="r">' + cpp(act, g.s.uom) + '</td><td class="r">' + (ap ? cpp(ap, g.s.uom) : '<span style="color:var(--rd)">missing</span>') + '</td><td class="r" style="color:' + (v == null ? 'inherit' : v > D.cfg.consAmber ? 'var(--rd)' : 'var(--ok)') + '">' + (v == null ? '-' : (v > 0 ? '+' : '') + n2(v, 1) + '%') + '</td>' +
           '<td class="r">' + (g.iss ? n2(g.eb / g.iss * 100, 1) + '%' : '-') + '</td><td class="r">' + n0(g.dmg) + '</td><td class="r">' + g.fl + '</td></tr>'; }).join('') + '</table>' : '<div class="empty">No returned lay slips yet. FCR builds up automatically from every returned slip.</div>';
   }
 
@@ -890,7 +895,7 @@ canvas{width:100%;height:230px;display:block}
     $('sSyncGo').onclick = function () { var b = this; b.disabled = true; b.textContent = 'Syncing… (up to 4 min)'; A.call({ action: 'ecw_sync' }, function (r) { b.disabled = false; if (r && r.ok) { msg('ok', 'e-Cutmax sync: ' + r.read + ' files read, ' + r.lines + ' lines, ' + r.added + ' new'); load(); } else msg('err', esc((r && r.error) || 'Sync did not finish - try again')); }, 300000); };
     $('sCnt').textContent = '· ' + r.length + ' of ' + D.styles.length + ' · ' + D.styles.filter(function (s) { return !s.cons; }).length + ' missing approved consumption';
     $('sT').innerHTML = '<table><tr><th>Category</th><th>Buyer</th><th>Style</th><th>Colour</th><th>Fabric</th><th class="r">Approved cons</th><th class="r">Order</th><th class="r">Allow %</th><th class="r">e-Cutmax cut</th><th class="r">Web cut</th><th>Source</th><th></th></tr>' +
-      r.slice(0, 600).map(function (s) { var u = D.used[s.key] || { cut: 0 }; return '<tr style="' + (s.active ? '' : 'opacity:.5') + '"><td>' + catPill(s.category) + '</td><td>' + esc(s.buyer) + '</td><td><b>' + esc(s.style) + '</b></td><td>' + esc(s.colour) + '</td><td>' + esc(s.fabric) + '</td><td class="r">' + (s.cons ? n2(s.cons, 4) + ' ' + esc(s.uom) : '<span style="color:var(--rd)">missing</span>') + '</td><td class="r">' + n0(s.oq) + '</td><td class="r">' + n2(s.al, 1) + '</td><td class="r">' + n0(s.open) + '</td><td class="r">' + n0(u.cut) + '</td><td class="mu">' + esc(s.src || 'web') + '</td><td><button class="gh" data-ed="' + esc(s.key) + '">Edit</button></td></tr>'; }).join('') + '</table>';
+      r.slice(0, 600).map(function (s) { var u = D.used[s.key] || { cut: 0 }; return '<tr style="' + (s.active ? '' : 'opacity:.5') + '"><td>' + catPill(s.category) + '</td><td>' + esc(s.buyer) + '</td><td><b>' + esc(s.style) + '</b></td><td>' + esc(s.colour) + '</td><td>' + esc(s.fabric) + '</td><td class="r">' + (s.cons ? cpp(s.cons, s.uom) : '<span style="color:var(--rd)">missing</span>') + '</td><td class="r">' + n0(s.oq) + '</td><td class="r">' + n2(s.al, 1) + '</td><td class="r">' + n0(s.open) + '</td><td class="r">' + n0(u.cut) + '</td><td class="mu">' + esc(s.src || 'web') + '</td><td><button class="gh" data-ed="' + esc(s.key) + '">Edit</button></td></tr>'; }).join('') + '</table>';
   }
   $('sT').addEventListener('click', function (e) { var b = e.target.closest('[data-ed]'); if (!b) return; var s = D.SK[b.dataset.ed]; $('sCat').value = s.category; $('sBuyer').value = s.buyer; $('sStyle').value = s.style; $('sCol').value = s.colour; $('sFab').value = s.fabric; $('sUom').value = s.uom === 'kg' ? 'kg' : 'm'; $('sCons').value = s.cons || ''; $('sOq').value = s.oq || ''; $('sAl').value = s.al; $('sGsm').value = s.gsm || ''; $('sWid').value = s.width || ''; $('sAct').value = s.active ? 'Y' : 'N'; window.scrollTo({ top: 0, behavior: 'smooth' }); });
   $('sClr').onclick = function () { ['sBuyer', 'sStyle', 'sCol', 'sCons', 'sOq', 'sGsm', 'sWid'].forEach(function (id) { $(id).value = ''; }); $('sFab').value = 'Body_0M'; $('sAl').value = 3; };
