@@ -443,7 +443,7 @@ function ecwSync(budgetMs, dry, all) {
   files.sort((a, b) => b.mod - a.mod);
   // incremental: a file is read again only when it changed after its last sync (Sheets API allows ~60 reads a minute)
   const known = {}; ecwStyles_(ecwSS_()).forEach(x => { if (x.e && x.e.file) known[x.e.file] = Math.min(known[x.e.file] || 9e15, x.e.mod || 0); });
-  const todo = all ? files : files.filter(f => !(known[f.id] >= f.mod));
+  const todo = Array.isArray(all) ? files.filter(f => all.indexOf(f.id) > -1) : all ? files : files.filter(f => !(known[f.id] >= f.mod));
   const lines = {}, errs = []; let read = 0, skipped = files.length - todo.length;
   for (let i = 0; i < todo.length; i += 8) {
     if (Date.now() - t0 > budget) break;
@@ -618,5 +618,11 @@ function ecwProd_(p) {
     Object.keys(sl.cutS || {}).forEach(z => { const v = Math.round(ecwN_(sl.cutS[z])); if (v) { L.S[z] = (L.S[z] || 0) + v; } }); L.pcs += sl.cut; L.plies += sl.pa; L.lays++; L.d[d] = (L.d[d] || 0) + sl.cut; if (d > L.last) L.last = d; L.cutTot += sl.cut;
   });
   return { ok: true, from: from, to: to, today: today, lines: lines, bad: bad.slice(0, 50), nBad: bad.length, sync: last, synced: sy, at: ecwIso_(new Date()) };
+}
+/* 01-Jan-2027: run by hand - re-reads only the e-Cutmax files whose cut history was trimmed in the web copy (older than the compact format) */
+function ecwSyncTrunc() {
+  const ids = []; ecwStyles_(ecwSS_()).forEach(x => { if (x.e && x.e.file && !x.e.compact && (x.e.cuts || []).length >= 40 && ids.indexOf(x.e.file) < 0) ids.push(x.e.file); });
+  if (!ids.length) { console.log('No trimmed lines - nothing to read'); return { ok: true, files: 0 }; }
+  const r = ecwSync(240000, false, ids); console.log(ids.length + ' files with trimmed lines -> ' + JSON.stringify(r)); return r;
 }
 function ecwSyncFull() { return ecwSync(330000, false, true); }   // run once by hand: re-reads every e-Cutmax file (adds lines of duplicate M sheets)
