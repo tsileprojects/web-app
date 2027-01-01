@@ -210,7 +210,9 @@ function ecwIssue_(p) {
     }
     const cf = ss.getSheetByName('Config'), cv = cf.getRange(2, 1, cf.getLastRow() - 1, 2).getValues(), sk = 'seq_' + sec; let seqRow = cv.findIndex(r => String(r[0]) === sk);
     if (seqRow < 0) { cf.appendRow([sk, 0, 'last ' + sec + ' lay slip number - do not edit']); seqRow = cf.getLastRow() - 2; }
-    const seq = Math.round(ecwN_(cv[seqRow] ? cv[seqRow][1] : 0)) + 1; cf.getRange(seqRow + 2, 2).setValue(seq);
+    /* 01-Jan-2027 guard: never reuse a slip number - next = max(counter, highest number already in Slips) + 1 */
+    const slSh = ss.getSheetByName('Slips'), pre = sec + '-LS-', maxNo = slSh.getLastRow() > 1 ? slSh.getRange(2, 1, slSh.getLastRow() - 1, 1).getValues().reduce((a, r) => { const v = String(r[0]); return v.indexOf(pre) === 0 ? Math.max(a, +v.slice(pre.length) || 0) : a; }, 0) : 0;
+    const seq = Math.max(Math.round(ecwN_(cv[seqRow] ? cv[seqRow][1] : 0)) || 0, maxNo) + 1; cf.getRange(seqRow + 2, 2).setValue(seq);
     const no = sec + '-LS-' + ('00000' + seq).slice(-5), now = new Date(), due = new Date(now.getTime() + (pp * cfg.minPerPly + cfg.cutMin) * 60000);
     const row = [no, sec, 'ISSUED', table, m.category, m.buyer, m.style, m.colour, m.fabric, m.uom, m.key, String(p.marker || '').trim(), ml, alw, JSON.stringify(R), rs, pp, pcs, fPlan, fIss,
       String(p.rolls || '').trim().slice(0, 300), gA || '', wA || '', u.name || u.email, now, due, '', '', '', '', '', '', '', '', '', m.cons, '', flags.join(' '), reasons.join(' | '), '', '', '', '', '', '', String(p.rem || '').trim().slice(0, 300), 0, ecwExtra_(p.x)];
