@@ -773,12 +773,17 @@ canvas{width:100%;height:230px;display:block}
     A.call({ action: 'ecw_prod', from: f, to: t }, function (r) {
       if (next()) return; if (!r || !r.ok) { $('pSt').innerHTML = '<span style="color:var(--rd)">&#9888; ' + esc((r && r.error) || 'No connection - showing the last loaded data') + '</span>'; return; }
       PR = r; prodDraw();
-      if (sync && prodAge() > 5) { PRB = true; $('pSt').innerHTML += ' · <span style="color:var(--am)">reading the latest e-Cutmax entries…</span>';
-        A.call({ action: 'ecw_prod', from: f, to: t, sync: '1' }, function (r2) { if (next()) return; if (r2 && r2.ok && $('pFrom').value === f && ($('pTo').value || f) === t) { PR = r2; prodDraw(); } else prodStat(); }, 120000); }
+      if (sync && (prodAge() > 5 || (PR.sync && PR.sync.pending > 0) || sync === 'force')) { PRB = true; var round = 0;
+        var pull = function () { round++; $('pSt').innerHTML += ' · <span style="color:var(--am)">reading the latest e-Cutmax entries' + (PR.sync && PR.sync.pending > 0 ? ' (' + PR.sync.pending + ' files left)' : '') + '…</span>';
+          A.call({ action: 'ecw_prod', from: f, to: t, sync: '1', force: sync === 'force' && round === 1 ? '1' : '' }, function (r2) { if (next()) return; var same = $('pFrom').value === f && ($('pTo').value || f) === t;
+            if (r2 && r2.ok && same) { PR = r2; prodDraw(); if (r2.sync && r2.sync.pending > 0 && round < 15) { PRB = true; pull(); } } else prodStat(); }, 120000); };
+        pull(); }
     }, 60000);
   }
   function prodStat() { if (!PR) return; var sa = PR.sync && PR.sync.at, pend = PR.sync && PR.sync.pending;
-    $('pSt').innerHTML = '<b style="color:var(--g1)">' + dmy(PR.from) + (PR.to !== PR.from ? ' → ' + dmy(PR.to) : '') + '</b> · source: TS9 e-Cutmax files (cut rows with date) · e-Cutmax read at <b>' + (sa ? esc(sa.replace('T', ' ').slice(0, 16)) : '-') + '</b>' + (pend > 0 ? ' · <span style="color:var(--am)">' + pend + ' changed files still to read - press Refresh</span>' : '') + ' · page loaded ' + esc(String(PR.at).slice(11, 16)) + ' · auto-refresh every 5 min'; }
+    $('pSt').innerHTML = '<b style="color:var(--g1)">' + dmy(PR.from) + (PR.to !== PR.from ? ' → ' + dmy(PR.to) : '') + '</b> · source: TS9 e-Cutmax files (cut rows with date) · e-Cutmax read at <b>' + (sa ? esc(sa.replace('T', ' ').slice(0, 16)) : '-') + '</b>' + (pend > 0 ? ' · <span style="color:var(--am)">' + pend + ' changed files still to read - press Refresh</span>' : '') + ' · page loaded ' + esc(String(PR.at).slice(11, 16)) + ' · auto-refresh every 5 min' +
+      (PR.nBad ? '<div style="margin-top:6px;color:var(--rd);font-weight:700">&#9888; ' + PR.nBad + ' cut row(s) in e-Cutmax have a cut date that is not a date - they are NOT in any day. Correct the date in the file: ' + PR.bad.slice(0, 8).map(function (b) { return esc(b.style + ' · ' + b.colour + ' · cut ' + b.no + ' "' + b.date + '"'); }).join(', ') + (PR.nBad > 8 ? ' …' : '') + '</div>' : '') +
+      (PR.lines.some(function (l) { return l.part; }) ? '<div style="margin-top:4px;color:var(--am)">Some lines show "partial" - older cuts of those lines will come after the next full e-Cutmax read.</div>' : ''); }
   function prodRows() {
     if (!PR) return []; var ca = $('pCat').value, bu = $('pBuy').value, q = $('pQ').value.trim().toLowerCase();
     return PR.lines.filter(function (l) { return (!ca || l.cat === ca) && (!bu || l.buyer === bu) && (!q || [l.vg, l.buyer, l.style, l.colour, l.fabric].join(' ').toLowerCase().indexOf(q) > -1); });
@@ -814,7 +819,7 @@ canvas{width:100%;height:230px;display:block}
         '<div class="n"><div>Garments<b>' + n0(v.g) + '</b></div><div>Bitting<b>' + n0(v.b) + '</b></div><div>Lays<b>' + n0(v.lays) + '</b></div></div></div><div class="pb">' +
         v.st.map(function (s) { var Z = s.sizes, tot = {}; Z.forEach(function (z) { tot[z] = 0; });
           var body = s.lines.map(function (l) { var bal = (l.toq || 0) - (l.cutTot || 0); if (garm(l)) Z.forEach(function (z) { tot[z] += l.S[z] || 0; });
-            return '<tr><td><b>' + esc(l.colour) + '</b><br><span class="mu">' + esc(l.fabric) + '</span></td><td>' + catPill(l.cat) + '</td><td class="r">' + l.lays + '</td><td class="r">' + n0(l.plies) + '</td>' + Z.map(function (z) { return '<td class="r' + (l.S[z] ? '' : ' z') + '">' + (l.S[z] ? n0(l.S[z]) : '·') + '</td>'; }).join('') +
+            return '<tr><td><b>' + esc(l.colour) + '</b><br><span class="mu">' + esc(l.fabric) + '</span>' + (l.src === 'web lay slip' ? ' <span class="pill p-am">web lay slips</span>' : '') + '</td><td>' + catPill(l.cat) + '</td><td class="r">' + l.lays + '</td><td class="r">' + n0(l.plies) + '</td>' + Z.map(function (z) { return '<td class="r' + (l.S[z] ? '' : ' z') + '">' + (l.S[z] ? n0(l.S[z]) : '·') + '</td>'; }).join('') +
               '<td class="r"><b style="color:' + (garm(l) ? 'var(--ok)' : l.cat === 'Bitting' ? 'var(--bt)' : 'var(--am)') + '">' + n0(l.pcs) + '</b></td><td class="r">' + n0(l.oq) + '</td><td class="r">' + n0(l.toq) + '</td><td class="r">' + n0(l.cutTot) + '</td><td class="r" style="color:' + (bal < 0 ? 'var(--rd)' : 'inherit') + '">' + (bal < 0 ? '+' + n0(-bal) + ' over' : n0(bal)) + '</td><td class="mu">' + dmy(l.last) + (l.part ? ' <span class="pill p-am" title="older cuts of this line are not in the web copy">partial</span>' : '') + '</td></tr>'; }).join('');
           return '<div class="ps"><div class="sh">' + esc(s.style) + ' <span>· ' + esc(s.buyer) + ' · garments ' + n0(s.g) + (s.b ? ' · bitting ' + n0(s.b) : '') + (s.p ? ' · parts ' + n0(s.p) : '') + '</span></div><div class="tw" style="max-height:none"><table><tr><th>Colour · fabric</th><th>Type</th><th class="r">Lays</th><th class="r">Plies</th>' + Z.map(function (z) { return '<th class="r">' + esc(z) + '</th>'; }).join('') + '<th class="r">Cut in period</th><th class="r">Order</th><th class="r">Cut order</th><th class="r">Cut till date</th><th class="r">Balance</th><th>Last cut</th></tr>' + body +
             '<tr class="zt"><td>Garments (body · after wash + direct)</td><td></td><td></td><td></td>' + Z.map(function (z) { return '<td class="r">' + (tot[z] ? n0(tot[z]) : '·') + '</td>'; }).join('') + '<td class="r">' + n0(s.g) + '</td><td colspan="5"></td></tr></table></div></div>'; }).join('') + '</div></div>'; }).join('');
@@ -823,7 +828,7 @@ canvas{width:100%;height:230px;display:block}
   $('pQk').addEventListener('click', function (e) { var b = e.target.closest('[data-pq]'); if (b) pQuick(b.dataset.pq); });
   ['pFrom', 'pTo'].forEach(function (id) { $(id).addEventListener('change', function () { [].forEach.call(document.querySelectorAll('#pQk [data-pq]'), function (b) { b.classList.remove('on'); }); if ($('pTo').value < $('pFrom').value) $('pTo').value = $('pFrom').value; prodLoad(true); }); });
   ['pCat', 'pBuy'].forEach(function (id) { $(id).addEventListener('change', prodDraw); }); $('pQ').addEventListener('input', prodDraw);
-  $('pRef').onclick = function () { if (PR && PR.sync) PR.sync.at = ''; prodLoad(true); };
+  $('pRef').onclick = function () { prodLoad('force'); };
   function prodLib(src, test, cb) { if (test()) return cb(); var s = document.createElement('script'); s.src = src; s.onload = cb; s.onerror = function () { msg('err', 'Could not load the download library - check the internet and try again'); }; document.head.appendChild(s); }
   function prodName(ext) { return 'TS9_Cutting_Production_' + dmy(PR.from) + (PR.to !== PR.from ? '_to_' + dmy(PR.to) : '') + '.' + ext; }
   $('pXl').onclick = function () { if (!PR) return; var b = this; b.disabled = true;
