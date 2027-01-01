@@ -202,7 +202,8 @@ canvas{width:100%;height:230px;display:block}
       <div class="rsn" id="rGsmW"><label class="f">Reason / approval · GSM outside tolerance</label><input class="in" id="rGsm"></div>
       <div class="rsn" id="rWidW"><label class="f">Reason · width narrower than marker</label><input class="in" id="rWid"></div>
       <input type="hidden" id="rOvr"><div id="rOvrW" hidden></div>
-      <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="go" id="iGo" type="button">ISSUE & PRINT LAY SLIP</button><span class="mu" id="iNote"></span></div>
+      <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="go" id="iGo" type="button">ISSUE & PRINT LAY SLIP</button><button class="gh" id="iCx" type="button" style="border-color:rgba(251,113,133,.55);color:#FB7185">&#10005; CANCEL A LAY SLIP</button><span class="mu" id="iNote"></span></div>
+      <div id="iCxP" hidden style="margin-top:12px;border:1px solid rgba(251,113,133,.4);border-radius:12px;padding:10px 12px;background:rgba(251,113,133,.06)"></div>
     </div>
   </section>
   <!-- RETURN -->
@@ -553,11 +554,26 @@ canvas{width:100%;height:230px;display:block}
       if (!r.ok) { if (r.code === 'OVERCUT') { msg('err', '&#9888; ' + esc(r.error) + '<div style="margin-top:8px"><button class="gh" type="button" id="ovReq">Send over-cut request to HO (' + n0(r.need) + ' pcs)</button></div>'); $('ovReq').onclick = function () { ovReq(r); }; return; } msg('err', '&#9888; ' + esc(r.error)); showR(r.code); return; }
       ['rIss', 'rGsm', 'rWid', 'rOvr', 'iRolls', 'iGsm', 'iWid', 'iRem', 'iFiss', 'xCut', 'xKg'].forEach(function (id) { $(id).value = ''; $(id).classList.remove('need'); }); $('iFiss').dataset.typed = ''; $('xKg').dataset.typed = '';
       [].forEach.call(document.querySelectorAll('#v-issue .rsn'), function (x) { x.classList.remove('on'); });
-      msg('ok', '&#10003; Lay slip <b>' + esc(r.slip.no) + '</b> issued on ' + esc(r.slip.table) + ' · return by <b>' + hm(T(r.slip.due)) + '</b>');
+      msg('ok', '&#10003; Lay slip <b>' + esc(r.slip.no) + '</b> issued on ' + esc(r.slip.table) + ' · return by <b>' + hm(T(r.slip.due)) + '</b> <button class="gh" type="button" data-cxno="' + esc(r.slip.no) + '" style="margin-left:10px;padding:4px 12px;color:#FB7185;border-color:rgba(251,113,133,.55)">&#10005; Cancel this slip (issued by mistake)</button>');
       load(function () { printSlip(r.slip.no); });
     }, 60000);
   };
 
+
+  /* ---------- 01-Jan-2027: cancel a lay slip issued by mistake (only ISSUED, not returned; reason is kept in the Log) ---------- */
+  function cxSlip(no) {
+    var r = prompt('Cancel lay slip ' + no + '?\nFabric must go back to the store. Reason:', 'Issued by mistake'); if (r == null) return; r = String(r).trim();
+    if (r.length < 4) return msg('err', 'Give the reason for cancelling (at least 4 letters)');
+    A.call({ action: 'ecw_cancel', no: no, reason: r }, function (x) { if (x && x.ok) { msg('ok', '&#10003; Lay slip <b>' + esc(no) + '</b> cancelled - the table is free again'); $('iCxP').hidden = true; load(); } else msg('err', '&#9888; ' + esc((x && x.error) || 'No connection - not cancelled')); });
+  }
+  function cxList() {
+    var p = $('iCxP'), L = (D && D.slips || []).filter(function (s) { return s.status === 'ISSUED' && (SEC === 'ALL' || s.unit === SEC); }).sort(function (a, b) { return T(b.at) - T(a.at); });
+    p.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="color:#FB7185;letter-spacing:.08em">CANCEL A LAY SLIP</b><span class="mu" style="font-size:12px">only slips not yet returned · newest first</span><span class="sp" style="flex:1"></span><button class="gh" type="button" id="iCxX" style="padding:4px 10px">Close</button></div>' +
+      (L.length ? '<div class="tw" style="max-height:320px"><table><tr><th>Slip</th><th>Table</th><th>Style · colour</th><th class="r">Plies</th><th class="r">Pcs</th><th>Issued</th><th></th></tr>' + L.map(function (s) { return '<tr><td><b>' + esc(s.no) + '</b></td><td>' + esc(s.table) + '</td><td>' + esc(s.style) + '<br><span class="mu">' + esc(s.colour) + ' · ' + esc(s.category) + '</span></td><td class="r">' + n0(s.pp) + '</td><td class="r">' + n0(s.pcsPlan) + '</td><td class="mu">' + hm(T(s.at)) + ' · ' + esc(s.by || '') + '</td><td><button class="gh" type="button" data-cxno="' + esc(s.no) + '" style="padding:4px 12px;color:#FB7185;border-color:rgba(251,113,133,.55)">&#10005; Cancel</button></td></tr>'; }).join('') + '</table></div>' : '<div class="empty">No issued lay slips to cancel.</div>');
+    p.hidden = false; $('iCxX').onclick = function () { p.hidden = true; };
+  }
+  $('iCx').onclick = function () { if ($('iCxP').hidden) cxList(); else $('iCxP').hidden = true; };
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-cxno]'); if (b) { e.preventDefault(); cxSlip(b.dataset.cxno); } });
   /* ---------- PRINT ---------- */
   function printSlip(no) {
     var s = D.slips.find(function (x) { return x.no === no; }); if (!s) return;
