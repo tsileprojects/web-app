@@ -597,30 +597,40 @@ function ecwProd_(p) {
     if (age > 3 * 60000 || ecwN_(last.pending) > 0 || String(p.force) === '1') { try { sy = ecwSync(20000); } catch (e) { sy = { ok: false, error: String(e && e.message || e) }; } try { last = JSON.parse(props.getProperty('ECW_SYNC') || '{}'); } catch (e) {} }
     else sy = { ok: true, fresh: true };
   }
-  const st = ecwStyles_(ecwSS_()), vg = ecwVgMap_(), lines = [], bad = [], inEcm = {}, web = {};
+  /* 01-Jan-2027: from the day the web lay slips started (Config webFrom, default 2027-01-01) a lay counts as CUT only when its lay slip is RETURNED
+     (actual pcs, on the return date). Issued slips still on the table are shown separately and are not counted. Before that day the e-Cutmax cut rows count. */
+  const ss = ecwSS_(), cfg = ecwCfg_(ss), GL = re.test(String(cfg.webFrom || '')) ? String(cfg.webFrom) : '2027-01-01';
+  const st = ecwStyles_(ss), vg = ecwVgMap_(), lines = [], bad = [], byKey = {}, sl = ecwSlips_(ss, 0), SK = {}; st.forEach(y => SK[y.key] = y);
+  const mk = (x, e) => ({ key: x.key, vg: (e && vg[e.file]) || '', buyer: x.buyer, style: x.style, colour: x.colour, fabric: x.fabric, cat: x.category, sizes: (e && e.sizes) || Object.keys(x.ratio || {}), S: {}, pcs: 0, plies: 0, lays: 0, d: {},
+    oq: (e && e.oqTot) || x.oq || 0, toq: (e && e.toq) || (x.oq ? Math.floor(x.oq * (1 + (x.al || 0) / 100)) : 0), oqS: (e && e.oqS) || {}, coqS: (e && e.coqS) || {}, cutTot: 0, last: '', file: (e && e.fileName) || 'web lay slips', sheet: (e && e.sheet) || '',
+    src: e ? 'e-Cutmax' : 'web lay slip', part: false, open: 0, openN: 0, ePlan: 0 });
   st.forEach(x => {
     const e = x.e; if (!e || !e.cuts || String(x.unit).indexOf('TS9') !== 0) return;
-    const S = {}, D = {}; let pcs = 0, plies = 0, lays = 0, lastD = '', minNo = 9e9, sumAll = 0;
+    const L = mk(x, e); let minNo = 9e9, sumAll = 0;
     e.cuts.forEach(k => { const no = ecwN_(k.no); if (no && no < minNo) minNo = no;
       if (k.date && !re.test(k.date)) { bad.push({ style: x.style, colour: x.colour, cat: x.category, no: k.no, date: k.date, file: e.fileName }); return; }
-      if (!k.date) return; if (k.date > lastD) lastD = k.date;
-      let q = 0; const add = {}; Object.keys(k.ratio || {}).forEach(s => { const v = Math.round(ecwN_(k.ratio[s]) * ecwN_(k.plies)); if (v) { add[s] = v; q += v; } });
-      if (!q && ecwN_(k.qty) > 0) { q = Math.round(ecwN_(k.qty)); add['(no size)'] = q; }   // cut row with qty but no size ratio
-      sumAll += q; if (k.date < from || k.date > to || !q) return;
-      Object.keys(add).forEach(s => S[s] = (S[s] || 0) + add[s]); pcs += q; plies += ecwN_(k.plies); lays++; D[k.date] = (D[k.date] || 0) + q; });
-    if (!pcs && String(p.all) !== '1') return;
-    lines.push({ key: x.key, vg: vg[e.file] || '', buyer: x.buyer, style: x.style, colour: x.colour, fabric: x.fabric, cat: x.category, sizes: e.sizes || [], S: S, pcs: pcs, plies: plies, lays: lays, d: D,
-      oq: e.oqTot || x.oq || 0, toq: e.toq || 0, oqS: e.oqS || {}, coqS: e.coqS || {}, cutS: e.cutS || {}, cutTot: e.cutTot || 0, last: lastD, file: e.fileName || '', sheet: e.sheet || '', src: 'e-Cutmax', part: !e.compact && minNo > 1 && minNo < 9e9 && e.cuts.length >= 40 && sumAll < (e.cutTot || 0) });
-    if (e.cuts && e.cuts.length) inEcm[x.key] = 1;
+      if (!k.date) return;
+      let q = 0; const add = {}; Object.keys(k.ratio || {}).forEach(z => { const v = Math.round(ecwN_(k.ratio[z]) * ecwN_(k.plies)); if (v) { add[z] = v; q += v; } });
+      if (!q && ecwN_(k.qty) > 0) { q = Math.round(ecwN_(k.qty)); add['(no size)'] = q; }
+      sumAll += q; if (!q) return;
+      if (k.date >= GL) { if (k.date >= from && k.date <= to) L.ePlan += q; return; }   // after go-live: e-Cutmax row = planned lay, counted when its slip is returned
+      L.cutTot += q; if (k.date > L.last) L.last = k.date;
+      if (k.date < from || k.date > to) return;
+      Object.keys(add).forEach(z => L.S[z] = (L.S[z] || 0) + add[z]); L.pcs += q; L.plies += ecwN_(k.plies); L.lays++; L.d[k.date] = (L.d[k.date] || 0) + q; });
+    L.part = !e.compact && minNo > 1 && minNo < 9e9 && e.cuts.length >= 40 && sumAll < (e.cutTot || 0);
+    byKey[x.key] = L;
   });
-  /* returned web lay slips of lines that have no e-Cutmax cut data (manual style lines) - so no cutting is missed */
-  ecwSlips_(ecwSS_(), 0).forEach(sl => {
-    if (sl.status !== 'CLOSED' || inEcm[sl.key]) return; const d = String(sl.cAt || sl.at || '').slice(0, 10); if (!re.test(d) || d < from || d > to) return;
-    let L = web[sl.key]; if (!L) { const m = st.find(y => y.key === sl.key) || {}; L = web[sl.key] = { key: sl.key, vg: '', buyer: sl.buyer, style: sl.style, colour: sl.colour, fabric: sl.fabric, cat: sl.category, sizes: Object.keys(sl.ratio || {}), S: {}, pcs: 0, plies: 0, lays: 0, d: {},
-      oq: m.oq || 0, toq: m.oq ? Math.floor(m.oq * (1 + (m.al || 0) / 100)) : 0, oqS: {}, coqS: {}, cutS: {}, cutTot: 0, last: '', file: 'web lay slips', sheet: '', src: 'web lay slip', part: false }; lines.push(L); }
-    Object.keys(sl.cutS || {}).forEach(z => { const v = Math.round(ecwN_(sl.cutS[z])); if (v) { L.S[z] = (L.S[z] || 0) + v; } }); L.pcs += sl.cut; L.plies += sl.pa; L.lays++; L.d[d] = (L.d[d] || 0) + sl.cut; if (d > L.last) L.last = d; L.cutTot += sl.cut;
+  sl.forEach(s => {
+    if (s.status !== 'CLOSED' && s.status !== 'ISSUED') return;
+    let L = byKey[s.key]; if (!L) { const m = SK[s.key] || s; L = byKey[s.key] = mk(Object.assign({}, m, { ratio: s.ratio }), m.e || null); if (!L.vg && m.e) L.vg = vg[m.e.file] || ''; }
+    if (s.status === 'ISSUED') { const di = String(s.at || '').slice(0, 10); if (di <= to) { L.open += s.pcsPlan; L.openN++; } return; }
+    const d = String(s.cAt || s.at || '').slice(0, 10); if (!re.test(d)) return;
+    L.cutTot += s.cut; if (d > L.last) L.last = d;
+    if (d < from || d > to) return;
+    Object.keys(s.cutS || {}).forEach(z => { const v = Math.round(ecwN_(s.cutS[z])); if (v) L.S[z] = (L.S[z] || 0) + v; }); L.pcs += s.cut; L.plies += s.pa; L.lays++; L.d[d] = (L.d[d] || 0) + s.cut;
   });
-  return { ok: true, from: from, to: to, today: today, lines: lines, bad: bad.slice(0, 50), nBad: bad.length, sync: last, synced: sy, at: ecwIso_(new Date()) };
+  Object.keys(byKey).forEach(k => { const L = byKey[k]; if (L.pcs || L.open || L.ePlan || String(p.all) === '1') lines.push(L); });
+  return { ok: true, from: from, to: to, today: today, webFrom: GL, lines: lines, bad: bad.slice(0, 50), nBad: bad.length, sync: last, synced: sy, at: ecwIso_(new Date()) };
 }
 /* 01-Jan-2027: run by hand - re-reads only the e-Cutmax files whose cut history was trimmed in the web copy (older than the compact format) */
 function ecwSyncTrunc() {
