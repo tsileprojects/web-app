@@ -431,7 +431,7 @@ canvas{width:100%;height:230px;display:block}
   }
   /* fill the lay plan from e-Cutmax when a line is chosen: planned cut if there is one, else the last cut */
   function applyLine(force, idx) {
-    var m = cur(); if (!m || (!force && m.key === LASTKEY)) return; LASTKEY = m.key;
+    var m = cur(); if (!m || (!force && m.key === LASTKEY)) return; LASTKEY = m.key; $('iFiss').dataset.typed = '';
     var e = m.e || {}, c = (e.plan && e.plan[idx || 0]) || (e.last && e.last[e.last.length - 1]) || null, isPlan = !!(e.plan && e.plan[idx || 0]);
     SZ = {}; (e.sizes || ['S', 'M', 'L', 'XL']).forEach(function (z) { SZ[z] = c && c.ratio[z] ? String(c.ratio[z]) : ''; });
     var set = function (id, v) { if ($(id)) $(id).value = v == null || v === 0 ? '' : v; };
@@ -451,16 +451,20 @@ canvas{width:100%;height:230px;display:block}
   function rsum() { var r = ratio(); return Object.keys(r).reduce(function (a, k) { return a + r[k]; }, 0); }
   function plan() {
     var m = cur(), pp = +$('iPlies').value || 0, ml = +$('iMl').value || 0, alw = $('iAlw').value === '' ? D.cfg.allowCm : +$('iAlw').value, rs = rsum(), len = pp * (ml + alw / 100), f = 0;
-    if (m) { if (m.uom === 'kg') { if (m.gsm && m.width) f = len * m.width / 100 * m.gsm / 1000; } else f = len; }
+    if (m) { if (m.uom === 'kg') { var gw = m.width || (+$('xFw').value * 2.54) || 0, gg = m.gsm || +$('iGsm').value || 0; if (gg && gw) f = len * gw / 100 * gg / 1000; else if (+$('xKg').value) f = +$('xKg').value; } else f = len; }
     return { pp: pp, ml: ml, alw: alw, rs: rs, pcs: pp * rs, fab: f, due: new Date(Date.now() + (pp * D.cfg.minPerPly + D.cfg.cutMin) * 60000), mins: pp * D.cfg.minPerPly + D.cfg.cutMin };
   }
   function prev() {
-    if (!D) return; var p = plan(), m = cur(), fi = +$('iFiss').value || 0, warn = '';
+    if (!D) return; var p = plan(), m = cur(), warn = '';
+    /* fabric issued is filled from the plan until the user types a value (e-Cutmax style: issue = requirement) */
+    if ($('iFiss').dataset.typed !== '1') $('iFiss').value = p.fab ? (Math.round(p.fab * 100) / 100) : '';
+    var fi = +$('iFiss').value || 0;
     if (m && p.fab && fi > p.fab * (1 + D.cfg.issueTol / 100)) warn = '<div style="color:var(--rd)"><span>Issue vs plan</span><b>+' + n2((fi / p.fab - 1) * 100, 1) + '%</b></div>';
     $('iPrev').innerHTML = '<div><span>Pieces in this lay</span><b>' + n0(p.pcs) + '</b></div><div><span>Fabric plan</span><b>' + (p.fab ? n2(p.fab) + ' ' + (m ? m.uom : '') : '-') + '</b></div>' +
       '<div><span>Laying + cutting time</span><b>' + p.pp * D.cfg.minPerPly + ' + ' + D.cfg.cutMin + ' = ' + p.mins + ' min</b></div><div><span>Return by</span><b style="color:var(--g1)">' + (p.pp ? hm(p.due) : '-') + '</b></div>' + warn;
   }
-  ['iPlies', 'iMl', 'iAlw', 'iFiss'].forEach(function (id) { $(id).addEventListener('input', prev); });
+  ['iPlies', 'iMl', 'iAlw', 'iFiss', 'xFw', 'xKg', 'iGsm'].forEach(function (id) { $(id).addEventListener('input', prev); });
+  $('iFiss').addEventListener('input', function () { this.dataset.typed = this.value === '' ? '' : '1'; });
   $('iCat').onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; CAT = b.dataset.c; [].forEach.call($('iCat').children, function (c) { c.classList.toggle('on', c === b); }); fillIssue(); };
   $('iBuyer').onchange = $('iStyle').onchange = $('iDone').onchange = function () { fillIssue(); };
   $('iLine').onchange = function () { applyLine(); drawSz(); info(); prev(); };
@@ -477,7 +481,7 @@ canvas{width:100%;height:230px;display:block}
       b.disabled = false; b.textContent = 'ISSUE & PRINT LAY SLIP';
       if (!r) return msg('err', 'No connection - the slip was not issued. Try again.');
       if (!r.ok) { if (r.code === 'OVERCUT') { msg('err', '&#9888; ' + esc(r.error) + '<div style="margin-top:8px"><button class="gh" type="button" id="ovReq">Send over-cut request to HO (' + n0(r.need) + ' pcs)</button></div>'); $('ovReq').onclick = function () { ovReq(r); }; return; } msg('err', '&#9888; ' + esc(r.error)); showR(r.code); return; }
-      ['rIss', 'rGsm', 'rWid', 'rOvr', 'iRolls', 'iGsm', 'iWid', 'iRem', 'iFiss', 'xCut', 'xKg'].forEach(function (id) { $(id).value = ''; $(id).classList.remove('need'); });
+      ['rIss', 'rGsm', 'rWid', 'rOvr', 'iRolls', 'iGsm', 'iWid', 'iRem', 'iFiss', 'xCut', 'xKg'].forEach(function (id) { $(id).value = ''; $(id).classList.remove('need'); }); $('iFiss').dataset.typed = '';
       [].forEach.call(document.querySelectorAll('#v-issue .rsn'), function (x) { x.classList.remove('on'); });
       msg('ok', '&#10003; Lay slip <b>' + esc(r.slip.no) + '</b> issued on ' + esc(r.slip.table) + ' · return by <b>' + hm(T(r.slip.due)) + '</b>');
       load(function () { printSlip(r.slip.no); });
