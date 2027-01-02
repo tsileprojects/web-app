@@ -100,7 +100,7 @@ canvas{width:100%;height:230px;display:block}
 .ls .lh{display:flex;align-items:center;gap:10px;background:#0b1f3a;color:#fff;padding:7px 10px;border-bottom:3px solid #c9a13b}
 .ls .lh>div:first-child{flex:1}.ls .lk{font:700 7.5px Arial;letter-spacing:.2em;color:#e7c873}.ls .lt{font:800 17px Georgia,serif;letter-spacing:.04em}.ls .lsub{font-size:9.5px;color:#cbd5e1;margin-top:1px}
 .ls .lno{text-align:center;border:1.5px solid #c9a13b;padding:3px 9px;border-radius:4px}.ls .lno span{display:block;font:700 7px Arial;letter-spacing:.16em;color:#e7c873}.ls .lno b{font:900 17px 'Courier New',monospace;color:#fff}.ls .lno i{display:block;font:900 9px Arial;color:#fecaca;font-style:normal}
-.ls .lqr{background:#fff;padding:3px;border-radius:3px;width:90px;height:90px}
+.ls .lqr{background:#fff;padding:3px;border-radius:3px;width:90px;height:90px;overflow:hidden;flex:0 0 90px;box-sizing:border-box}.ls .lqr canvas{display:none!important}.ls .lqr img{width:84px!important;height:84px!important;display:block!important}
 .ls .ltr{display:flex;border:1.5px solid #000;border-top:0}.ls .ltr div{flex:1;padding:3px 6px;border-right:1px solid #000}.ls .ltr div:last-child{border-right:0}
 .ls .ltr span{display:block;font:700 7px Arial;letter-spacing:.1em}.ls .ltr b{font:900 11px 'Courier New',monospace;white-space:nowrap}.ls .ltr .rb{background:#000;color:#fff}.ls .ltr b.w{display:block;height:13px}
 .ls table.g{width:100%;border-collapse:collapse;margin-top:3px}.ls table.g td,.ls table.g th{border:1px solid #000;padding:2px 3px;color:#000;background:#fff;position:static;font-size:8.6px;text-align:left;letter-spacing:0;text-transform:none;vertical-align:middle}
@@ -634,7 +634,9 @@ canvas{width:100%;height:230px;display:block}
       '<table class="g sg"><tr><th>Fabric Issued By</th><th>Cutting QC</th><th>QC IC / Manager</th><th>Returned to e-Cutmax (date · time · sign)</th></tr><tr><td class="wb"></td><td class="wb"></td><td class="wb"></td><td class="wb"></td></tr></table>' +
       '<div class="lf">Printed ' + dfull(new Date()) + ' · ' + esc(s.no) + ' · Return this lay sheet to the e-Cutmax desk by the RETURN BY time. Late lay sheets raise an alarm on the HO dashboard. Scan the QR to open the return form.</div></div>';
     $('printArea').innerHTML = h;
-    try { new QRCode(document.getElementById('qr'), { text: url, width: 84, height: 84, correctLevel: QRCode.CorrectLevel.M }); } catch (e2) {}
+    /* 02-Jan-2027: one fixed-size QR image (qrcode.js shows canvas + img together for a moment - printing at once made it double-size and cover the sheet) */
+    try { var qd = document.getElementById('qr'), qt = document.createElement('div'); new QRCode(qt, { text: url, width: 168, height: 168, correctLevel: QRCode.CorrectLevel.M }); var qc = qt.querySelector('canvas'), qi = qt.querySelector('img');
+      var src = qc && qc.toDataURL ? qc.toDataURL('image/png') : (qi && qi.src) || ''; qd.innerHTML = src ? '<img alt="QR" src="' + src + '" style="width:84px;height:84px;display:block">' : ''; if (!src && qt.firstChild) { qd.appendChild(qt.querySelector('table') || qt.firstChild); } } catch (e2) {}
     if (now) { try { window.print(); } catch (e4) {} } else setTimeout(function () { window.print(); }, 450);
   }
 
