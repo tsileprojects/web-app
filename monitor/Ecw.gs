@@ -517,10 +517,33 @@ function ecwWriteLines_(ss, lines, now) {
 }
 /* 01-Jan-2027: fresh e-Cutmax data for the line being issued (reads only that one file, ~2 s) */
 /* 01-Jan-2027: VG number of the line's e-Cutmax file (from the audit index), for the lay slip issue screen */
-let ECW_VGM = null;
-function ecwVgOf_(file) { if (!file) return ''; if (!ECW_VGM) { try { ECW_VGM = ecwVgMap_(); } catch (e) { ECW_VGM = {}; } } return ECW_VGM[file] || ''; }
+/* 02-Jan-2027: one e-Cutmax file can hold more than one VG (1st / 2nd lot) - a VG set per colour line (sheet 'VG') wins over the file's VG */
+let ECW_VGM = null, ECW_VGO = null;
+function ecwVgO_() { if (ECW_VGO) return ECW_VGO; ECW_VGO = {}; try { const sh = ecwSS_().getSheetByName('VG'); if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(r => { if (r[0] && String(r[1]).trim()) ECW_VGO[String(r[0])] = String(r[1]).trim(); }); } catch (e) {} return ECW_VGO; }
+function ecwVgOf_(file, key) { if (key && ecwVgO_()[key]) return ECW_VGO[key]; if (!file) return ''; if (!ECW_VGM) { try { ECW_VGM = ecwVgMap_(); } catch (e) { ECW_VGM = {}; } } return ECW_VGM[file] || ''; }
+function ecwVgSet_(ss, u, key, vg) {
+  let sh = ss.getSheetByName('VG'); if (!sh) { sh = ss.insertSheet('VG'); sh.getRange(1, 1, 1, 4).setValues([['Style Key', 'VG No.', 'Set By', 'Set At']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  const n = sh.getLastRow(), keys = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0])) : [], i = keys.indexOf(key), row = [key, vg, u.name || u.email || '', ecwIso_(new Date())];
+  if (i > -1) sh.getRange(i + 2, 1, 1, 4).setValues([row]); else sh.getRange(n + 1, 1, 1, 4).setValues([row]);
+  ECW_VGO = null; CacheService.getScriptCache().remove('ecw_meta'); ecwLog_(ss, u, 'vg', key, vg);
+}
+function ecwVg_(p) {
+  const u = ecwUser_(p); if (!u) return { ok: false, error: 'signin' };
+  const key = String(p.key || '').trim(), vg = String(p.vg || '').replace(/\s+/g, '').slice(0, 40);
+  if (!key) return { ok: false, error: 'Choose the colour line' }; if (vg && !/^[0-9]{4,6}(\/[0-9]{4,6})*$/.test(vg)) return { ok: false, error: 'VG No. must be numbers, e.g. 28023 or 27999/28023' };
+  const ss = ecwSS_(), m = ecwStyles_(ss).find(x => x.key === key); if (!m) return { ok: false, error: 'Style line not found' };
+  const all = ecwStyles_(ss).filter(x => x.unit === m.unit && x.buyer === m.buyer && x.style === m.style && x.colour === m.colour).map(x => x.key);   // every fabric / cut type of that colour
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); try { all.forEach(k => ecwVgSet_(ss, u, k, vg)); } finally { lock.releaseLock(); }
+  return { ok: true, key: key, keys: all, vg: vg || ecwVgOf_(m.e && m.e.file, '') };
+}
+/* one-off 02-Jan-2027: 5193 SUMMER-27 2nd lot (cutting sheet of 02-Jan) is VG 28023 - the e-Cutmax files say 27999 */
+function ecwVgSeed1() {
+  const ss = ecwSS_(), u = { name: 'HO (cutting sheet 02-Jan)' }, st = ecwStyles_(ss), out = [];
+  st.forEach(x => { if (x.buyer === 'AEO' && (x.style === '5193 SUM' && /CW16 BLUE/.test(x.colour) || x.style === '5193 SUMMER' && /(CW24 OLIVE|CW6 NAVY)/.test(x.colour))) { ecwVgSet_(ss, u, x.key, '28023'); out.push(x.key); } });
+  console.log(out.length + ' lines set to VG 28023:\n' + out.join('\n')); return out;
+}
 function ecwSlim_(x) {
-  if (!x.e) return x; x.vg = ecwVgOf_(x.e.file); const c = x.e.cuts || [], done = c.filter(k => k.date), plan = c.filter(k => !k.date);
+  if (!x.e) return x; x.vg = ecwVgOf_(x.e.file, x.key); const c = x.e.cuts || [], done = c.filter(k => k.date), plan = c.filter(k => !k.date);
   x.e = { sizes: x.e.sizes, oqS: x.e.oqS, coqS: x.e.coqS, cutS: x.e.cutS, balS: x.e.balS, pmPct: x.e.pmPct, toq: x.e.toq, cutTot: x.e.cutTot, sdesc: x.e.sdesc, subDesc: x.e.subDesc, tod: x.e.tod, fdesc: x.e.fdesc,
     book: x.e.book, appr: x.e.appr, act: x.e.act, cutType: x.e.cutType, fileName: x.e.fileName, file: x.e.file, sheet: x.e.sheet, synced: x.e.synced, nCuts: done.length,
     last: done.slice(-3), plan: plan, maxNo: c.reduce((a, k) => Math.max(a, ecwN_(k.no)), 0), lastEnd: c.reduce((a, k) => Math.max(a, ecwN_(k.end)), 0) };
@@ -703,7 +726,7 @@ function ecwProd_(p) {
      e-Cutmax rows before the go-live day have no section - they show only in the all-sections view */
   const mySec = ecwOp_(u) || (/^TS9[AB]$/.test(String(p.sec || '').toUpperCase()) ? String(p.sec).toUpperCase() : ''), ALLV = !mySec;
   const st = ecwStyles_(ss), vg = ecwVgMap_(), lines = [], bad = [], byKey = {}, sl = ecwSlips_(ss, 0), SK = {}; st.forEach(y => SK[y.key] = y);
-  const mk = (x, e) => ({ key: x.key, vg: (e && vg[e.file]) || '', buyer: x.buyer, style: x.style, colour: x.colour, fabric: x.fabric, cat: x.category, sizes: (e && e.sizes) || Object.keys(x.ratio || {}), S: {}, pcs: 0, plies: 0, lays: 0, d: {},
+  const mk = (x, e) => ({ key: x.key, vg: ecwVgOf_(e && e.file, x.key) || (e && vg[e.file]) || '', buyer: x.buyer, style: x.style, colour: x.colour, fabric: x.fabric, cat: x.category, sizes: (e && e.sizes) || Object.keys(x.ratio || {}), S: {}, pcs: 0, plies: 0, lays: 0, d: {},
     oq: (e && e.oqTot) || x.oq || 0, toq: (e && e.toq) || (x.oq ? Math.floor(x.oq * (1 + (x.al || 0) / 100)) : 0), oqS: (e && e.oqS) || {}, coqS: (e && e.coqS) || {}, cutTot: 0, last: '', file: (e && e.fileName) || 'web lay slips', sheet: (e && e.sheet) || '',
     src: e ? 'e-Cutmax' : 'web lay slip', part: false, open: 0, openN: 0, ePlan: 0 });
   st.forEach(x => {
