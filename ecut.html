@@ -429,18 +429,24 @@ canvas{width:100%;height:230px;display:block}
   function lines() { var all = $('iDone') && $('iDone').checked; return D.styles.filter(function (s) { return s.active && (CAT === 'ALL' || s.category === CAT) && (all || lineBal(s) > 0 || (s.e && s.e.plan && s.e.plan.length) || (D.used[s.key] && D.used[s.key].open)); }); }
   function opt(list, sel) { return list.map(function (v) { return '<option' + (v === sel ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join(''); }
   function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }).sort(); }
+  /* colour shown cleanly: 'BRIGHT WHITE CW16 BLUE)' -> 'BRIGHT WHITE (CW16 BLUE)'; style added when the VG spans two style names */
+  function cName(c) { c = String(c || '').replace(/\s+/g, ' ').trim(); if (c.indexOf(')') > -1 && c.indexOf('(') < 0) c = c.replace(/\s*(CW[- ]?\d.*?)\)\s*$/i, ' ($1)'); return c.replace(/\(\s*/g, '(').replace(/\s*\)/g, ')').replace(/(\S)\(/g, '$1 ('); }
+  function lineLab(s, st) { return (st && s.style !== st ? s.style + ' › ' : '') + cName(s.colour) + ' · ' + s.fabric + ' · ' + s.category + (s.e && s.e.sheet && s.fabric.indexOf(s.e.sheet) < 0 ? ' · ' + s.e.sheet : ''); }
+  var VGLS = null;
   function fillIssue() {
     if (!D) return; var L = lines(), b = $('iBuyer').value, bs = uniq(L.map(function (s) { return s.buyer; }));
     if (VGPICK) { b = VGPICK.buyer; $('iStyle').innerHTML = '<option selected>' + esc(VGPICK.style) + '</option>'; VGF = VGPICK.vg; VGPICK = null; }
     if (bs.indexOf(b) < 0) b = bs[0] || ''; $('iBuyer').innerHTML = opt(bs, b);
     var st = $('iStyle').value, ss = uniq(L.filter(function (s) { return s.buyer === b; }).map(function (s) { return s.style; })); if (ss.indexOf(st) < 0) st = ss[0] || ''; $('iStyle').innerHTML = opt(ss, st);
-    var lk = $('iLine').value, ls = L.filter(function (s) { return s.buyer === b && s.style === st; });
+    var lk = $('iLine').value, ls = L.filter(function (s) { return s.buyer === b && s.style === st; }), LB = L.filter(function (s) { return s.buyer === b; });
     /* VG No.: every VG of the open lines (a line can carry 27999/28023); choosing one jumps to its buyer + style and shows only its colours */
     var vgsOf = function (x) { return String(x.vg || '').split(/[\/,;\s]+/).filter(Boolean); }, VL = {}; L.forEach(function (x) { vgsOf(x).forEach(function (v) { if (!VL[v]) VL[v] = x; }); });
-    if (VGF && ls.some(function (x) { return vgsOf(x).indexOf(VGF) > -1; })) ls = ls.filter(function (x) { return vgsOf(x).indexOf(VGF) > -1; }); else VGF = '';
+    /* 02-Jan-2027: a VG can sit in two e-Cutmax files / style names (5193 SUM + 5193 SUMMER) - show every colour of that VG for the buyer */
+    if (VGF && LB.some(function (x) { return vgsOf(x).indexOf(VGF) > -1; })) ls = LB.filter(function (x) { return vgsOf(x).indexOf(VGF) > -1; }); else VGF = '';
+    VGLS = VGF ? ls.map(function (x) { return x.key; }) : null;
     var myVg = VGF || (ls.map(function (x) { return vgsOf(x)[0]; }).filter(Boolean)[0]) || '';
-    $('iVg').innerHTML = '<option value="">' + (myVg ? '' : '— no VG —') + '</option>' + Object.keys(VL).sort().map(function (v) { return '<option value="' + esc(v) + '"' + (v === myVg ? ' selected' : '') + '>VG ' + esc(v) + ' · ' + esc(VL[v].buyer + ' ' + VL[v].style) + '</option>'; }).join('');
-    $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === lk ? ' selected' : '') + '>' + esc(s.colour + ' · ' + s.fabric + ' · ' + s.category + (s.e && s.e.sheet && s.fabric.indexOf(s.e.sheet) < 0 ? ' · ' + s.e.sheet : '')) + '</option>'; }).join('');
+    $('iVg').innerHTML = '<option value="">' + (myVg ? '' : '— no VG —') + '</option>' + Object.keys(VL).sort().map(function (v) { var sts = uniq(L.filter(function (x) { return vgsOf(x).indexOf(v) > -1; }).map(function (x) { return x.style; })); return '<option value="' + esc(v) + '"' + (v === myVg ? ' selected' : '') + '>VG ' + esc(v) + ' · ' + esc(VL[v].buyer + ' ' + sts.join(' / ')) + '</option>'; }).join('');
+    $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === lk ? ' selected' : '') + '>' + esc(lineLab(s, st)) + '</option>'; }).join('');
     var tabs = SEC === 'ALL' ? [] : secTables(), busy = {}; D.slips.forEach(function (s) { if (s.status === 'ISSUED') busy[s.table] = s.no; });
     var tv = $('iTable').value; $('iTable').innerHTML = tabs.map(function (t) { return '<option value="' + esc(t) + '"' + (busy[t] ? ' disabled' : '') + (t === tv && !busy[t] ? ' selected' : '') + '>' + esc(t) + (busy[t] ? ' — busy (' + busy[t] + ')' : '') + '</option>'; }).join('');
     if (!$('iAlw').value) $('iAlw').value = D.cfg.allowCm;
@@ -461,8 +467,8 @@ canvas{width:100%;height:230px;display:block}
       FRESH[f] = Date.now(); var keep = $('iLine').value, pl = $('iPlies').value;
       D.styles = D.styles.filter(function (s) { return !(s.e && s.e.file === f); }).concat(r.styles);
       D.SK = {}; D.styles.forEach(function (s) { D.SK[s.key] = s; });
-      var ls = lines().filter(function (s) { return s.buyer === $('iBuyer').value && s.style === $('iStyle').value; });
-      $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === keep ? ' selected' : '') + '>' + esc(s.colour + ' · ' + s.fabric + ' · ' + s.category + (s.e && s.e.sheet && s.fabric.indexOf(s.e.sheet) < 0 ? ' · ' + s.e.sheet : '')) + '</option>'; }).join('');
+      var ls = lines().filter(function (s) { return VGLS ? VGLS.indexOf(s.key) > -1 || s.key === keep : s.buyer === $('iBuyer').value && s.style === $('iStyle').value; });
+      $('iLine').innerHTML = ls.map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === keep ? ' selected' : '') + '>' + esc(lineLab(s, $('iStyle').value)) + '</option>'; }).join('');
       /* the user already started typing: keep what they typed, only move the cut № forward if e-Cutmax has newer cuts */
       if (FRD && $('iLine').value === keep) { var e2 = (cur() || {}).e || {}; if (e2.maxNo && +$('xCut').value <= e2.maxNo && !(e2.plan || []).some(function (c) { return String(c.no) === $('xCut').value; })) $('xCut').value = e2.maxNo + 1; LASTKEY = keep; }
       else { LASTKEY = ''; applyLine(); if ($('iLine').value === keep && pl) $('iPlies').value = pl; }
