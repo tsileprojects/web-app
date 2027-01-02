@@ -16,5 +16,3 @@
     } catch (e) {}
 })();
 
-/* 26-Dec-2026: Happy New Year 2027 strip (switches itself off after 10-Jan-2027) */
-(function () { try { if (window.top !== window.self || Date.now() > 1799605799000) return; var s = document.createElement('script'); s.src = 'ny-strip.js?t=' + Math.floor(Date.now() / 3e5); (document.body || document.documentElement).appendChild(s); } catch (e) {} })();
