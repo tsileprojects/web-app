@@ -559,8 +559,11 @@ canvas{width:100%;height:230px;display:block}
       if (!r.ok) { if (r.code === 'OVERCUT') { msg('err', '&#9888; ' + esc(r.error) + '<div style="margin-top:8px"><button class="gh" type="button" id="ovReq">Send over-cut request to HO (' + n0(r.need) + ' pcs)</button></div>'); $('ovReq').onclick = function () { ovReq(r); }; return; } msg('err', '&#9888; ' + esc(r.error)); showR(r.code); return; }
       ['rIss', 'rGsm', 'rWid', 'rOvr', 'iRolls', 'iGsm', 'iWid', 'iRem', 'iFiss', 'xCut', 'xKg'].forEach(function (id) { $(id).value = ''; $(id).classList.remove('need'); }); $('iFiss').dataset.typed = ''; $('xKg').dataset.typed = '';
       [].forEach.call(document.querySelectorAll('#v-issue .rsn'), function (x) { x.classList.remove('on'); });
-      msg('ok', '&#10003; Lay slip <b>' + esc(r.slip.no) + '</b> issued on ' + esc(r.slip.table) + ' · return by <b>' + hm(T(r.slip.due)) + '</b> <button class="gh" type="button" data-cxno="' + esc(r.slip.no) + '" style="margin-left:10px;padding:4px 12px;color:#FB7185;border-color:rgba(251,113,133,.55)">&#10005; Cancel this slip (issued by mistake)</button>');
-      load(function () { printSlip(r.slip.no); });
+      msg('ok', '&#10003; Lay slip <b>' + esc(r.slip.no) + '</b> issued on ' + esc(r.slip.table) + ' · return by <b>' + hm(T(r.slip.due)) + '</b> <button class="gh" type="button" data-cxno="' + esc(r.slip.no) + '" style="margin-left:10px;padding:4px 12px;color:#FB7185;border-color:rgba(251,113,133,.55)">&#10005; Cancel this slip (issued by mistake)</button> <button class="gh" type="button" data-pr="' + esc(r.slip.no) + '" style="margin-left:6px;padding:4px 12px">&#128424; Print lay sheet again</button>');
+      /* 02-Jan-2027: print straight from the issue answer (do not wait for the full reload - a slow reload left the lay sheet unprinted) */
+      if (D && D.slips && !D.slips.some(function (x) { return x.no === r.slip.no; })) D.slips.unshift(r.slip);
+      printSlip(r.slip.no, r.slip);
+      load();
     }, 60000);
   };
 
@@ -579,9 +582,11 @@ canvas{width:100%;height:230px;display:block}
   }
   $('iCx').onclick = function () { if ($('iCxP').hidden) cxList(); else $('iCxP').hidden = true; };
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-cxno]'); if (b) { e.preventDefault(); cxSlip(b.dataset.cxno); } });
+  document.addEventListener('click', function (e) { var b = e.target.closest('#msg [data-pr]'); if (b) { e.preventDefault(); printSlip(b.dataset.pr); } });
   /* ---------- PRINT ---------- */
-  function printSlip(no) {
-    var s = D.slips.find(function (x) { return x.no === no; }); if (!s) return;
+  function printSlip(no, obj) {
+    var s = (D && D.slips || []).find(function (x) { return x.no === no; }) || obj; if (!s) return msg('err', 'Lay slip ' + esc(no) + ' not found - press Refresh and print from Lay Slips');
+    s.x = typeof s.x === 'string' ? (function () { try { return JSON.parse(s.x); } catch (e) { return {}; } })() : (s.x || {}); s.ratio = typeof s.ratio === 'string' ? (function () { try { return JSON.parse(s.ratio); } catch (e) { return {}; } })() : (s.ratio || {});
     A.call({ action: 'ecw_print', no: no }, function () {});
     var printedBefore = s.prints; s.prints = (s.prints || 0) + 1;
     var x = s.x || {}, sz = Object.keys(s.ratio), url = location.origin + location.pathname + '#r=' + s.no, e = function (v) { return v == null || v === '' ? '' : esc(v); };
