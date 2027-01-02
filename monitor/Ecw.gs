@@ -474,6 +474,7 @@ function ecwSync(budgetMs, dry, all) {
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     const ss = ecwSS_(), now = new Date(), w = ecwWriteLines_(ss, lines, now), add = w.add, upd = w.upd;
+    try { if (!dry) ecwApprFill_(ss, false); } catch (e) {}
     PropertiesService.getScriptProperties().setProperty('ECW_SYNC', JSON.stringify({ at: ecwIso_(now), files: files.length, unchanged: skipped, pending: todo.length - read - errs.length, read: read, lines: Object.keys(lines).length, added: add, updated: upd, errs: errs.slice(0, 10) }));
     ecwLog_(ss, { name: 'e-Cutmax sync' }, 'sync', 'TS9', read + '/' + files.length + ' files, ' + Object.keys(lines).length + ' lines, +' + add + ' new, ' + upd + ' updated' + (errs.length ? ', errors ' + errs.length : ''));
     return { ok: true, files: files.length, unchanged: skipped, pending: todo.length - read - errs.length, read: read, lines: Object.keys(lines).length, added: add, updated: upd, errs: errs };
@@ -699,6 +700,34 @@ function ecwFixCons2() {
   CacheService.getScriptCache().remove('ecw_alarm');
   console.log(out.length + ' corrected:\n' + out.join('\n')); return out;
 }
+/* 02-Jan-2027: approved consumption missing in the web -> taken from the FCR (F2) of the same e-Cutmax file (approved GROSS kg / pc), per colour +
+   fabric + cut type. After Wash lines lay washed bitting panels, so their approved = the Bitting approved of the same colour when the FCR has only a
+   token After Wash value. Only EMPTY approved cons is filled - values already entered are never changed. Reads the audit index (Drive JSON) only. */
+function ecwApprFill_(ss, dry) {
+  ss = ss || ecwSS_(); const ix = ecmLoadIndex_(), sh = ss.getSheetByName('Styles'), st = ecwStyles_(ss), out = [], none = [];
+  const N = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), T = c => /bitt/i.test(c) ? 'Bitting' : /after/i.test(c) ? 'After Wash' : 'Direct Cut';
+  const M = {}; Object.keys(ix.files || {}).forEach(fid => (ix.files[fid].cats || []).forEach(c => { const fab = String(c.cat || '').replace(/\((after\s*wash|bitting|direct\s*cut)\)/ig, '').trim(); M[fid + '|' + N(c.col) + '|' + N(fab) + '|' + T(c.cat)] = c; }));
+  st.forEach(x => {
+    if (String(x.unit).indexOf('TS9') !== 0 || x.cons > 0 || !x.e || !x.e.file) return;
+    const k = x.e.file + '|' + N(x.colour) + '|' + N(x.fabric) + '|', c = M[k + x.category], b = M[k + 'Bitting'];
+    let v = c && ecwN_(c.ag) > 0 ? ecwN_(c.ag) : 0, how = 'FCR approved gross';
+    if (x.category === 'After Wash' && b && ecwN_(b.ag) > 0 && (!v || v < ecwN_(b.ag) * 0.3)) { v = ecwN_(b.ag); how = 'FCR approved gross of the Bitting line (after wash lays the washed panels)'; }
+    if (!(v > 0)) { none.push(x.buyer + ' ' + x.style + ' · ' + x.colour + ' · ' + x.category); return; }
+    out.push({ row: x.row, key: x.key, v: ecwR_(v, 4), how: how, t: x.style + ' · ' + x.colour + ' · ' + x.category + ' = ' + Math.round(v * 1000) + ' g' });
+  });
+  if (!dry && out.length) { const now = ecwIso_(new Date());
+    out.forEach(o => { sh.getRange(o.row, 9).setValue(o.v); sh.getRange(o.row, 16, 1, 2).setValues([['FCR approved cons', now]]); });
+    ecwLog_(ss, { name: 'approved cons from FCR' }, 'appr', out.length + ' lines', out.map(o => o.t).join('; ').slice(0, 3900));
+    /* lay slips of those lines that were issued with no approved cons get it now (cons var recalculated, NO-CONS flag removed) */
+    const V = {}; out.forEach(o => V[o.key] = o.v); const ssh = ss.getSheetByName('Slips'), c = h => ECW.SL_HDR.indexOf(h) + 1; let ns = 0;
+    ecwSlips_(ss, 0).forEach(sl => { const v = V[sl.key]; if (!v || sl.appr > 0 || String(sl.uom).toLowerCase() !== 'kg' || sl.status === 'CANCELLED') return;
+      const va = sl.status === 'CLOSED' && sl.act > 0 ? ecwR_((sl.act - v) / v * 100, 2) : '', fl = (sl.flags || '').split(' ').filter(z => z && z !== 'NO-CONS').join(' ');
+      ssh.getRange(sl.row, c('Approved Cons / pc')).setValue(v); ssh.getRange(sl.row, c('Cons Var %')).setValue(va); ssh.getRange(sl.row, c('Flags')).setValue(fl); ns++; });
+    if (ns) { ecwLog_(ss, { name: 'approved cons from FCR' }, 'appr-slips', ns + ' slips', ''); CacheService.getScriptCache().remove('ecw_alarm'); } }
+  return { filled: out.map(o => o.t + (o.how.indexOf('Bitting') > 0 ? ' (from bitting)' : '')), stillMissing: none };
+}
+function ecwApprFillDry() { const r = ecwApprFill_(null, true); console.log(r.filled.length + ' can be filled:\n' + r.filled.join('\n') + '\n\n' + r.stillMissing.length + ' still missing (no approved cons in the FCR):\n' + r.stillMissing.join('\n')); return r; }
+function ecwApprFill() { const lock = LockService.getScriptLock(); lock.waitLock(30000); try { const r = ecwApprFill_(null, false); console.log(r.filled.length + ' filled. ' + r.stillMissing.length + ' still missing in FCR too:\n' + r.stillMissing.join('\n')); return r; } finally { lock.releaseLock(); } }
 function ecwImportOldDry() { const r = ecwImportOld_(ecwSS_(), true); console.log(r.length + ' old-sheet lays to bring in:\n' + r.join('\n')); return r; }
 function ecwImportOld() { const lock = LockService.getScriptLock(); lock.waitLock(30000); try { const r = ecwImportOld_(ecwSS_(), false); console.log(r.length + ' imported:\n' + r.join('\n')); return r; } finally { lock.releaseLock(); } }
 function ecwVgMap_() {
