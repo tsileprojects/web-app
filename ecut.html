@@ -280,6 +280,7 @@ canvas{width:100%;height:230px;display:block}
   <p style="margin-top:12px">HO staff: you can also sign in with your company email code. <a href="#" id="lgMail">Use email code</a></p></div></div>
 <!-- generic modal -->
 <div class="ov" id="md"><div class="mb" id="mdB"></div></div>
+<div class="ov" id="pq"><div class="mb" style="max-width:460px;text-align:center"><div style="font-size:13px;letter-spacing:.14em;color:var(--g1);font-weight:800">LAY SLIP ISSUED</div><div id="pqNo" style="font:900 30px 'Courier New',monospace;margin:8px 0 4px"></div><div id="pqT" class="mu" style="margin-bottom:16px"></div><button class="go" type="button" id="pqGo" style="font-size:18px;padding:14px 34px">&#128424; PRINT LAY SHEET</button><div style="margin-top:12px"><button class="gh" type="button" id="pqX">Close</button></div><div class="mu" style="font-size:11.5px;margin-top:10px">If the print window does not open, press Ctrl+P.</div></div></div>
 
 <script src="js/tspl-config.js?v=20261122e"></script>
 <script src="js/tspl-app.js"></script>
@@ -567,8 +568,9 @@ canvas{width:100%;height:230px;display:block}
       [].forEach.call(document.querySelectorAll('#v-issue .rsn'), function (x) { x.classList.remove('on'); });
       msg('ok', '&#10003; Lay slip <b>' + esc(r.slip.no) + '</b> issued on ' + esc(r.slip.table) + ' · return by <b>' + hm(T(r.slip.due)) + '</b> <button class="gh" type="button" data-cxno="' + esc(r.slip.no) + '" style="margin-left:10px;padding:4px 12px;color:#FB7185;border-color:rgba(251,113,133,.55)">&#10005; Cancel this slip (issued by mistake)</button> <button class="gh" type="button" data-pr="' + esc(r.slip.no) + '" style="margin-left:6px;padding:4px 12px">&#128424; Print lay sheet again</button>');
       /* 02-Jan-2027: print straight from the issue answer (do not wait for the full reload - a slow reload left the lay sheet unprinted) */
-      if (D && D.slips && !D.slips.some(function (x) { return x.no === r.slip.no; })) D.slips.unshift(r.slip);
-      printSlip(r.slip.no, r.slip);
+      if (D) [D.ALL, D.slips].forEach(function (A2) { if (A2 && !A2.some(function (x) { return x.no === r.slip.no; })) A2.unshift(r.slip); });
+      /* 02-Jan-2027: print from a big button (a click = the browser always allows the print window; an automatic print after the server answer was being blocked on some PCs) */
+      PQ = r.slip; $('pqNo').textContent = r.slip.no; $('pqT').textContent = (r.slip.style || '') + ' · ' + (r.slip.colour || '') + ' · ' + (r.slip.table || ''); $('pq').classList.add('on'); try { $('pqGo').focus(); } catch (e3) {}
       load();
     }, 60000);
   };
@@ -588,9 +590,13 @@ canvas{width:100%;height:230px;display:block}
   }
   $('iCx').onclick = function () { if ($('iCxP').hidden) cxList(); else $('iCxP').hidden = true; };
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-cxno]'); if (b) { e.preventDefault(); cxSlip(b.dataset.cxno); } });
-  document.addEventListener('click', function (e) { var b = e.target.closest('#msg [data-pr]'); if (b) { e.preventDefault(); printSlip(b.dataset.pr); } });
+  document.addEventListener('click', function (e) { var b = e.target.closest('#msg [data-pr]'); if (b) { e.preventDefault(); printSlip(b.dataset.pr, PQ && PQ.no === b.dataset.pr ? PQ : null, true); } });
   /* ---------- PRINT ---------- */
-  function printSlip(no, obj) {
+  var PQ = null;
+  $('pqGo').onclick = function () { if (PQ) printSlip(PQ.no, PQ, true); };
+  $('pqX').onclick = function () { $('pq').classList.remove('on'); };
+  window.addEventListener('afterprint', function () { $('pq').classList.remove('on'); });
+  function printSlip(no, obj, now) {
     var s = (D && (D.ALL || D.slips) || []).find(function (x) { return x.no === no; }) || obj; if (!s) return msg('err', 'Lay slip ' + esc(no) + ' not found - press Refresh and print from Lay Slips');
     s.x = typeof s.x === 'string' ? (function () { try { return JSON.parse(s.x); } catch (e) { return {}; } })() : (s.x || {}); s.ratio = typeof s.ratio === 'string' ? (function () { try { return JSON.parse(s.ratio); } catch (e) { return {}; } })() : (s.ratio || {});
     A.call({ action: 'ecw_print', no: no }, function () {});
@@ -629,7 +635,7 @@ canvas{width:100%;height:230px;display:block}
       '<div class="lf">Printed ' + dfull(new Date()) + ' · ' + esc(s.no) + ' · Return this lay sheet to the e-Cutmax desk by the RETURN BY time. Late lay sheets raise an alarm on the HO dashboard. Scan the QR to open the return form.</div></div>';
     $('printArea').innerHTML = h;
     try { new QRCode(document.getElementById('qr'), { text: url, width: 84, height: 84, correctLevel: QRCode.CorrectLevel.M }); } catch (e2) {}
-    setTimeout(function () { window.print(); }, 450);
+    if (now) { try { window.print(); } catch (e4) {} } else setTimeout(function () { window.print(); }, 450);
   }
 
   /* ---------- RETURN ---------- */
@@ -690,7 +696,7 @@ canvas{width:100%;height:230px;display:block}
       if ($('xR').dataset.typed !== '1' && perPly > 0) $('xR').value = p < s.pp ? Math.round((s.pp - p) * perPly * 100) / 100 : 0; rprev(s); };
     ['xL', 'xR', 'xE', 'xD'].forEach(function (id) { $(id).oninput = function () { rprev(s); }; });
     $('xGo').onclick = function () { doRet(s); };
-    $('xPr').onclick = function () { printSlip(s.no); };
+    $('xPr').onclick = function () { printSlip(s.no, s, true); };
     if ($('xCx')) $('xCx').onclick = function () { var r = prompt('Reason for cancelling ' + s.no + ' (fabric not laid, wrong style ...)'); if (!r) return; A.call({ action: 'ecw_cancel', no: s.no, reason: r }, function (x) { if (x && x.ok) { msg('ok', 'Cancelled ' + esc(s.no)); f.hidden = true; load(); } else msg('err', esc((x && x.error) || 'Could not cancel')); }); };
     rprev(s); f.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -789,7 +795,7 @@ canvas{width:100%;height:230px;display:block}
   }
   $('lT').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.ret) { go('ret'); openRet(b.dataset.ret); } else if (b.dataset.cor) { go('apr'); openCorr(b.dataset.cor); } else if (b.dataset.pr) printSlip(b.dataset.pr);
+    if (b.dataset.ret) { go('ret'); openRet(b.dataset.ret); } else if (b.dataset.cor) { go('apr'); openCorr(b.dataset.cor); } else if (b.dataset.pr) printSlip(b.dataset.pr, null, true);
     else if (b.dataset.so) { var ok = confirm('Approve the consumption / quantity of ' + b.dataset.so + '?\nOK = approve, Cancel = reject'); var note = prompt('Note (optional)') || ''; A.call({ action: 'ecw_signoff', no: b.dataset.so, ok: ok ? '1' : '0', note: note }, function (r) { if (r && r.ok) { msg('ok', 'Signed off ' + esc(b.dataset.so)); load(); } else msg('err', esc((r && r.error) || 'Could not sign off')); }); }
   });
 
