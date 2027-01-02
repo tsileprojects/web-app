@@ -585,7 +585,7 @@ canvas{width:100%;height:230px;display:block}
   document.addEventListener('click', function (e) { var b = e.target.closest('#msg [data-pr]'); if (b) { e.preventDefault(); printSlip(b.dataset.pr); } });
   /* ---------- PRINT ---------- */
   function printSlip(no, obj) {
-    var s = (D && D.slips || []).find(function (x) { return x.no === no; }) || obj; if (!s) return msg('err', 'Lay slip ' + esc(no) + ' not found - press Refresh and print from Lay Slips');
+    var s = (D && (D.ALL || D.slips) || []).find(function (x) { return x.no === no; }) || obj; if (!s) return msg('err', 'Lay slip ' + esc(no) + ' not found - press Refresh and print from Lay Slips');
     s.x = typeof s.x === 'string' ? (function () { try { return JSON.parse(s.x); } catch (e) { return {}; } })() : (s.x || {}); s.ratio = typeof s.ratio === 'string' ? (function () { try { return JSON.parse(s.ratio); } catch (e) { return {}; } })() : (s.ratio || {});
     A.call({ action: 'ecw_print', no: no }, function () {});
     var printedBefore = s.prints; s.prints = (s.prints || 0) + 1;
