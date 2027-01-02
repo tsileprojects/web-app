@@ -193,10 +193,9 @@ function ecwIssue_(p) {
     if (!(m.cons > 0)) flags.push('NO-CONS');   // no approved consumption in the master yet: allowed, but shown to HO
     // order qty + allowance
     const q = ecwUsed_(sl, m.key, ''), extra = ecwExtraPcs_(ecwReqs_(ss, 3650), m.key), base = Math.floor(m.oq * (1 + m.al / 100)), cap = base + extra, after = m.open + q.cut + q.open + pcs;
-    if (after > cap) {
-      return { ok: false, error: 'Over cut blocked: order ' + m.oq + ' + ' + m.al + '%' + (extra ? ' + HO approved ' + extra : '') + ' = ' + cap + ' pcs. Already cut ' + (m.open + q.cut) + ', open slips ' + q.open + ', this slip ' + pcs + ' = ' + after + '. Reduce plies or send an over-cut request to HO.', code: 'OVERCUT', cap: cap, now: m.open + q.cut + q.open, need: after - cap, key: m.key };
-    }
-    if (after > base) { flags.push('OVERCUT-HO'); reasons.push('Within HO approved extra ' + extra + ' pcs'); }
+    /* 02-Jan-2027 (Rahul): cutting logins have full rights - over cut is no longer blocked, the slip is issued and flagged OVERCUT for HO to see */
+    if (after > cap) { flags.push('OVERCUT'); reasons.push('Over cut ' + (after - cap) + ' pcs: order ' + m.oq + ' + ' + m.al + '%' + (extra ? ' + HO extra ' + extra : '') + ' = ' + cap + ', cut ' + (m.open + q.cut) + ' + open ' + q.open + ' + this ' + pcs + ' = ' + after); }
+    else if (after > base) { flags.push('OVERCUT-HO'); reasons.push('Within HO approved extra ' + extra + ' pcs'); }
     // fabric plan
     let fPlan = 0; const lenM = pp * (ml + alw / 100);
     /* 01-Jan-2027: knit fabric in kg like the e-Cutmax lay sheet - Req kg = plies x bit weight (kg per ply) */
